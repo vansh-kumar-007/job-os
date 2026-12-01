@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #e9e2d0;
+  --bg-surface: #f7f3ea;
+  --bg-elevated: #fdfbf6;
+  --bg-sidebar: #292d28;
+  --text-primary: #292d28;
+  --text-secondary: #51584f;
+  --text-on-dark: #e9e2d0;
+  --accent-forest: #354c3c;
+  --accent-forest-hover: #2b3e31;
+  --accent-sage: #879078;
+  --accent-earth: #754b39;
+  --border-subtle: rgba(135, 144, 120, 0.38);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #222621;
+  --bg-surface: #292d28;
+  --bg-elevated: #31362f;
+  --bg-sidebar: #1c1f1b;
+  --text-primary: #e9e2d0;
+  --text-secondary: #b6bea9;
+  --text-on-dark: #e9e2d0;
+  --accent-forest: #4e6e58;
+  --accent-forest-hover: #3f5b48;
+  --accent-sage: #879078;
+  --accent-earth: #a86f57;
+  --border-subtle: rgba(135, 144, 120, 0.3);
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family:
+    "Inter",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tabular {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}

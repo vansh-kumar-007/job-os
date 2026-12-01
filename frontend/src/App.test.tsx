@@ -1,0 +1,167 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+const MOCK_HEALTH = {
+  status: "ok",
+  version: "0.1.0",
+  environment: "test",
+  python_version: "3.13.13",
+  data_dir: {
+    path: "D:\\JobOS_Data",
+    exists: true,
+    writable: true,
+  },
+  database: {
+    connected: true,
+    db_path: "D:\\JobOS_Data\\System\\job_os.db",
+    journal_mode: "wal",
+    foreign_keys_enabled: true,
+    migrations_applied: 1,
+    error: null,
+  },
+  disk_headroom: [
+    { drive: "C:", total_gb: 157.74, free_gb: 2.21 },
+    { drive: "D:", total_gb: 158.24, free_gb: 77.57 },
+    { drive: "E:", total_gb: 158.24, free_gb: 87.38 },
+  ],
+  timestamp: "2026-12-02T00:00:00Z",
+};
+
+const MOCK_SETTINGS = {
+  runtime: {
+    jobos_env: "test",
+    jobos_log_level: "INFO",
+    jobos_data_dir: "D:\\JobOS_Data",
+    sqlite_db_path: "D:\\JobOS_Data\\System\\job_os.db",
+    jobos_api_host: "127.0.0.1",
+    jobos_api_port: 8000,
+    jobos_frontend_url: "http://127.0.0.1:5173",
+    cache_paths: {
+      uv_cache_dir: "E:\\JobOS_Cache\\uv",
+      playwright_browsers_path: "E:\\JobOS_Cache\\playwright",
+      ollama_models: "E:\\JobOS_Models",
+      jobos_latex_cache_dir: "E:\\JobOS_Cache\\latex",
+    },
+    ai: {
+      default_provider: "ollama",
+      ollama_base_url: "http://127.0.0.1:11434",
+      ollama_default_model: null,
+      gemini_default_model: "gemini-3.5-flash-lite",
+      gemini_allow_sensitive_data: false,
+      gemini_require_approval_for_pii: true,
+      gemini_disable_grounding: true,
+    },
+    github_username: "vansh-kumar-007",
+    jobos_automation_mode: "approval_gated",
+    credentials_configured: {
+      gemini_api_key: false,
+      github_token: false,
+      himalayas_api_key: false,
+      the_muse_api_key: false,
+      adzuna_credentials: false,
+    },
+  },
+  preferences: {
+    theme: "light" as const,
+    default_follow_up_days: 7,
+    compact_tables: false,
+  },
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+  window.history.pushState({}, "", "/");
+});
+
+describe("JOB OS Frontend Foundation", () => {
+  it("renders Overview with live health diagnostics and navigates across routes", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(MOCK_HEALTH), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      if (url.endsWith("/settings")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(MOCK_SETTINGS), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText("API: Connected")).toBeInTheDocument();
+    });
+    expect(screen.getByText("CONNECTED")).toBeInTheDocument();
+    expect(screen.getByText("WRITABLE")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: /Job Discovery/i }));
+    expect(screen.getByText(/Planned · Phase 2/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: /Settings/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Secrets Masked")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/vansh-kumar-007/)).toBeInTheDocument();
+  });
+
+  it("renders error state cleanly when backend is unreachable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("Connection refused"))),
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Backend Diagnostics Unavailable")).toBeInTheDocument();
+    });
+    expect(screen.getByText("API: Offline")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+  });
+
+  it("supports Quick Jump shortcut and Heritage & Forest theme toggle", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify(MOCK_HEALTH), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        ),
+      ),
+    );
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText("API: Connected")).toBeInTheDocument();
+    });
+
+    const toggleBtn = screen.getByRole("button", { name: /Toggle color theme/i });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: /Quick navigation/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText(/Jump to module/i), {
+      target: { value: "Resume Vault" },
+    });
+    const quickJumpMatches = screen.getAllByText("Resume Vault");
+    fireEvent.click(quickJumpMatches[quickJumpMatches.length - 1]);
+    expect(screen.getByText(/Planned · Phase 5 \(Ingestion\)/i)).toBeInTheDocument();
+  });
+});

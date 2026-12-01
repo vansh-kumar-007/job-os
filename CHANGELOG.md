@@ -8,7 +8,20 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 1 (`P1.05`–`P1.06`):** React/Vite/Tailwind Heritage & Forest UI shell, health/settings API integration, and full end-to-end foundation tests.
+- **Phase 1 (`P1.06`):** `/api/v1/settings` endpoints, full frontend-backend live integration, and end-to-end verification tests.
+
+---
+
+## [0.1.0-p1.05] — 2026-12-02 (Milestone P1.05 — Verified)
+
+### Added
+- Initialized React 19 + Vite + TypeScript + Tailwind CSS v4 frontend (`frontend/`) with `pnpm` store on `E:\JobOS_Cache\pnpm\`.
+- Implemented **Heritage & Forest** design tokens (`#292D28`, `#354C3C`, `#879078`, `#E9E2D0`, `#754B39`) with Warm Parchment light mode and Charcoal dark mode toggle.
+- Built responsive `AppShell` (`frontend/src/components/AppShell.tsx`) with 18 grouped sidebar routes, `Ctrl+K` quick navigation modal, reusable loading/error/empty/confirmation components, typed `/api/v1` client (`frontend/src/api/`), live `OverviewPage`, `SettingsPage`, and honest `Planned` module views (`ModuleRoadmapPage`).
+
+### Verified
+- `tsc -b && vite build` succeeded cleanly (`1651` modules bundled).
+- `vitest run` (`frontend/src/App.test.tsx`): `3 passed` covering Overview health render, route navigation, backend-offline error state, Charcoal/Parchment theme switch, and `Ctrl+K` quick navigation.
 
 ---
 

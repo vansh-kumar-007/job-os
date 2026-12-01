@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 1 In Progress (`P1.04` Verified — Secure external workspace vault manager confined to `D:\JobOS_Data\`).  
+> **Status:** Phase 1 In Progress (`P1.05` Verified — React + Vite + TypeScript frontend shell with Heritage & Forest design system).  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -31,7 +31,7 @@ Status taxonomy used across all JOB OS trackers:
 | Area | Current State | Notes |
 | :--- | :--- | :--- |
 | **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
-| **Phase 1: Project Foundation** | **In progress** | `P1.01`–`P1.04` **Verified** (`.venv`, FastAPI, SQLite WAL, external Vault manager). Next (`P1.05`): React + Vite frontend shell. |
+| **Phase 1: Project Foundation** | **In progress** | `P1.01`–`P1.05` **Verified** (`.venv`, FastAPI, SQLite WAL, Vault manager, React/Tailwind Heritage & Forest UI). Next (`P1.06`): `/settings` & full E2E integration. |
 | **Phase 2–3: Early Usable Career Core & Dashboard** | **Planned** | Profile CRUD, URL/JD import, Company folder auto-gen, deterministic eligibility/fit score, app tracker, follow-ups, live overview. |
 | **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
 
@@ -94,7 +94,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P1.02` — Initialize FastAPI backend skeleton, structured logging, and strict config validation — **Verified**
 - [x] `P1.03` — Initialize SQLite (`WAL`, `foreign_keys=ON`) + versioned SQL migration runner — **Verified**
 - [x] `P1.04` — Implement `JOBOS_DATA_DIR` external filesystem workspace manager with path-traversal protection — **Verified**
-- [ ] `P1.05` — Initialize React + Vite + TypeScript + Tailwind frontend with Heritage & Forest shell & routing — **Planned**
+- [x] `P1.05` — Initialize React + Vite + TypeScript + Tailwind frontend with Heritage & Forest shell & routing — **Verified**
 - [ ] `P1.06` — Add `/health` and `/settings` API endpoints + foundation unit/API/UI tests — **Planned**
 
 ### Phase 2 — Early Usable Career & Application Core

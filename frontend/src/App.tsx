@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { fetchHealth, type HealthResponse } from "./api/system";
+import { AppShell } from "./components/AppShell";
+import { NAV_ITEMS } from "./navigation";
+import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
+import { OverviewPage } from "./pages/OverviewPage";
+import { SettingsPage } from "./pages/SettingsPage";
+
+export function AppContent() {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    const saved = window.localStorage.getItem("jobos-theme");
+    return saved === "dark" ? "dark" : "light";
+  });
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthLoading, setHealthLoading] = useState(true);
+  const [healthError, setHealthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    window.localStorage.setItem("jobos-theme", theme);
+  }, [theme]);
+
+  const loadHealth = useCallback(async () => {
+    setHealthLoading(true);
+    setHealthError(null);
+    try {
+      const data = await fetchHealth();
+      setHealth(data);
+    } catch (err) {
+      setHealth(null);
+      setHealthError(
+        err instanceof Error ? err.message : "Failed to reach JOB OS backend.",
+      );
+    } finally {
+      setHealthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadHealth();
+  }, [loadHealth]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  };
+
+  return (
+    <AppShell
+      theme={theme}
+      onToggleTheme={toggleTheme}
+      backendHealthy={health ? health.status === "ok" : healthLoading ? null : false}
+    >
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <OverviewPage
+              health={health}
+              loading={healthLoading}
+              error={healthError}
+              onRefresh={() => void loadHealth()}
+            />
+          }
+        />
+        <Route
+          path="/settings"
+          element={<SettingsPage onThemeSync={(next) => setTheme(next)} />}
+        />
+        {NAV_ITEMS.filter((item) => item.path !== "/" && item.path !== "/settings").map(
+          (item) => (
+            <Route
+              key={item.id}
+              path={item.path}
+              element={<ModuleRoadmapPage item={item} />}
+            />
+          ),
+        )}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
+  );
+}
+
+export default App;

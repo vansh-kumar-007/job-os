@@ -1,0 +1,279 @@
+export type NavGroupId = "CORE" | "CAREER" | "INTELLIGENCE" | "SYSTEM";
+
+export interface NavItem {
+  id: string;
+  label: string;
+  path: string;
+  group: NavGroupId;
+  phaseLabel: string;
+  status: "active" | "planned";
+  summary: string;
+  plannedCapabilities: string[];
+}
+
+export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
+  { id: "CORE", label: "WORKSPACE" },
+  { id: "CAREER", label: "CAREER" },
+  { id: "INTELLIGENCE", label: "INTELLIGENCE" },
+  { id: "SYSTEM", label: "SYSTEM" },
+];
+
+export const NAV_ITEMS: NavItem[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    path: "/",
+    group: "CORE",
+    phaseLabel: "Phase 1 (Live System) · Phase 3 (Full KPIs)",
+    status: "active",
+    summary:
+      "Live system health, SQLite database diagnostics, disk headroom, and milestone readiness.",
+    plannedCapabilities: [
+      "Live API, database, and external vault status",
+      "Phase 3: Funnel conversion, due follow-ups, and eligible job queue",
+    ],
+  },
+  {
+    id: "jobs",
+    label: "Job Discovery",
+    path: "/jobs",
+    group: "CORE",
+    phaseLabel: "Phase 2 (Manual Import) · Phase 4 (ATS Feeds)",
+    status: "planned",
+    summary:
+      "Manual URL/JD/CSV import, permitted ATS feeds (Greenhouse/Lever/Ashby), eligibility check, and explainable fit scoring.",
+    plannedCapabilities: [
+      "Import job from URL or pasted JD text",
+      "Deterministic Civil/2027/CGPA/YOE eligibility check",
+      "Transparent +/- job-fit score breakdown",
+      "Multi-signal job deduplication",
+    ],
+  },
+  {
+    id: "applications",
+    label: "My Applications",
+    path: "/applications",
+    group: "CORE",
+    phaseLabel: "Phase 2",
+    status: "planned",
+    summary:
+      "16-state application lifecycle tracker with immutable application_events history and follow-up reminders.",
+    plannedCapabilities: [
+      "State transition validation across 16 hiring stages",
+      "Append-only application_events timeline",
+      "Follow-up due date rules & reminders",
+    ],
+  },
+  {
+    id: "companies",
+    label: "Companies",
+    path: "/companies",
+    group: "CORE",
+    phaseLabel: "Phase 2 (Folders) · Phase 6 (Research)",
+    status: "planned",
+    summary:
+      "Company directory synced with D:\\JobOS_Data\\Companies\\ workspaces, requirements, and contacts.",
+    plannedCapabilities: [
+      "Automatic company workspace creation on demand",
+      "Path-jailed company document browser",
+      "Company-specific contacts and notes",
+    ],
+  },
+  {
+    id: "interviews",
+    label: "Interview Center",
+    path: "/interviews",
+    group: "CORE",
+    phaseLabel: "Phase 9",
+    status: "planned",
+    summary:
+      "Interactive 1-question-at-a-time mock interviews, project deep dives, rubric scoring, and weak-topic tracking.",
+    plannedCapabilities: [
+      "Technical, Python, SQL, ML, Backend, and HR mock rounds",
+      "30s / 2m / architecture project walkthrough prep",
+      "Rubric scores & ideal answer comparison",
+    ],
+  },
+  {
+    id: "profile",
+    label: "My Profile",
+    path: "/profile",
+    group: "CAREER",
+    phaseLabel: "Phase 2",
+    status: "planned",
+    summary:
+      "Dynamic Candidate Profile and Education editor (never hardcoded into application logic).",
+    plannedCapabilities: [
+      "Editable education, CGPA, batch year, and role targets",
+      "Location and work-mode preferences",
+    ],
+  },
+  {
+    id: "skills",
+    label: "My Skills",
+    path: "/skills",
+    group: "CAREER",
+    phaseLabel: "Phase 2 (Matrix) · Phase 8 (Assessments)",
+    status: "planned",
+    summary:
+      "Evidence-backed skills inventory using standardized L0–L5 proficiency levels and practical validations.",
+    plannedCapabilities: [
+      "L0–L5 skill matrix linked to concrete evidence",
+      "Quiz and practical assessment history",
+    ],
+  },
+  {
+    id: "learning",
+    label: "Learning Plans",
+    path: "/learning",
+    group: "CAREER",
+    phaseLabel: "Phase 8",
+    status: "planned",
+    summary:
+      "Deduplicated shared learning tracks connecting recurring job skill gaps to free study resources.",
+    plannedCapabilities: [
+      "One shared track per skill across N target companies",
+      "Daily and weekly adaptive preparation schedule",
+    ],
+  },
+  {
+    id: "projects",
+    label: "GitHub Projects",
+    path: "/projects",
+    group: "CAREER",
+    phaseLabel: "Phase 5",
+    status: "planned",
+    summary:
+      "Verified portfolio inventory for vansh-kumar-007 inspecting actual code, tests, and commits rather than README claims alone.",
+    plannedCapabilities: [
+      "GitHub REST API sync + shallow local repository inspection",
+      "Role-aware project relevance ranking",
+    ],
+  },
+  {
+    id: "certifications",
+    label: "Certifications",
+    path: "/certifications",
+    group: "CAREER",
+    phaseLabel: "Phase 5",
+    status: "planned",
+    summary:
+      "Credentials tracker distinguishing genuinely free courses/certificates from paid exams.",
+    plannedCapabilities: [
+      "Free vs paid exam cost tracking",
+      "Skill-gap aligned certification recommendations",
+    ],
+  },
+  {
+    id: "resumes",
+    label: "Resume Vault",
+    path: "/resumes",
+    group: "CAREER",
+    phaseLabel: "Phase 5 (Ingestion) · Phase 7 (Tailoring)",
+    status: "planned",
+    summary:
+      "Original PDF/LaTeX master resume storage, job-traceable tailored .tex/.pdf generation, and PDF QA checks.",
+    plannedCapabilities: [
+      "Preserve original LaTeX layout and typography",
+      "Evidence-traced bullet adjustments & keyword coverage report",
+      "PDF text, hyperlink, spelling, and page-count checks",
+    ],
+  },
+  {
+    id: "research",
+    label: "Company Research",
+    path: "/research",
+    group: "INTELLIGENCE",
+    phaseLabel: "Phase 6",
+    status: "planned",
+    summary:
+      "Source-cited company intelligence marked Verified, Likely, or Unverified with prompt-injection quarantine.",
+    plannedCapabilities: [
+      "Mandatory source URL and verification date per claim",
+      "Tech stack, products, and hiring practice notes",
+    ],
+  },
+  {
+    id: "agents",
+    label: "AI Agents",
+    path: "/agents",
+    group: "INTELLIGENCE",
+    phaseLabel: "Phase 6",
+    status: "planned",
+    summary:
+      "Central orchestrator controls, RTX 3050 6 GB VRAM Ollama benchmarks, and opt-in Gemini Free privacy/quota guardrails.",
+    plannedCapabilities: [
+      "Deterministic / Local Ollama / Opt-In Gemini Free routing",
+      "Explicit PII approval gate & zero-cost Search Grounding lock",
+    ],
+  },
+  {
+    id: "insights",
+    label: "Market Insights",
+    path: "/insights",
+    group: "INTELLIGENCE",
+    phaseLabel: "Phase 8 · Phase 12",
+    status: "planned",
+    summary:
+      "Recurring skill demand and requirement patterns aggregated directly from saved job descriptions.",
+    plannedCapabilities: [
+      "Most requested languages, frameworks, and tools",
+      "Repeated skill gaps across eligible roles",
+    ],
+  },
+  {
+    id: "analytics",
+    label: "Analytics",
+    path: "/analytics",
+    group: "INTELLIGENCE",
+    phaseLabel: "Phase 12",
+    status: "planned",
+    summary:
+      "Application funnel conversion, role/source/resume-version performance, and transparent readiness indicators.",
+    plannedCapabilities: [
+      "Response, interview, and offer conversion rates",
+      "Readiness, Competitiveness, and Pipeline Health indicators",
+    ],
+  },
+  {
+    id: "activity",
+    label: "Agent Activity",
+    path: "/activity",
+    group: "SYSTEM",
+    phaseLabel: "Phase 6",
+    status: "planned",
+    summary:
+      "Searchable agent_runs audit log tracking provider used, mutations, duration, and errors.",
+    plannedCapabilities: [
+      "Full provenance for every automated or AI-assisted step",
+    ],
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    path: "/settings",
+    group: "SYSTEM",
+    phaseLabel: "Phase 1 (Active)",
+    status: "active",
+    summary:
+      "Non-secret runtime settings, external data/cache path diagnostics, and safe preference updates.",
+    plannedCapabilities: [
+      "Live environment & E: cache path verification",
+      "Theme and non-secret preference persistence",
+    ],
+  },
+  {
+    id: "backups",
+    label: "Backups",
+    path: "/backups",
+    group: "SYSTEM",
+    phaseLabel: "Phase 12",
+    status: "planned",
+    summary:
+      "Atomic SQLite hot backups, D:\\JobOS_Data snapshots, SHA-256 verification, and CSV/JSON export.",
+    plannedCapabilities: [
+      "One-click backup creation & checksum verification",
+      "Database restore drill & CSV/JSON export",
+    ],
+  },
+];
