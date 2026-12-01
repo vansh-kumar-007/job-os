@@ -1,0 +1,65 @@
+"""FastAPI application factory and lifespan management for JOB OS."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.api.v1.router import api_v1_router
+from app.core.config import Settings, get_settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import configure_logging
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    enable_file_logging: bool = True,
+) -> FastAPI:
+    """Create and configure a FastAPI application instance."""
+    resolved_settings = settings or get_settings()
+    logger = configure_logging(resolved_settings, enable_file_logging=enable_file_logging)
+
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI):
+        logger.info(
+            "JOB OS backend starting",
+            extra={
+                "version": __version__,
+                "environment": resolved_settings.jobos_env,
+                "data_dir": str(resolved_settings.jobos_data_dir),
+            },
+        )
+        try:
+            yield
+        finally:
+            logger.info("JOB OS backend shutting down")
+            for handler in list(logger.handlers):
+                handler.flush()
+
+    application = FastAPI(
+        title="JOB OS API",
+        version=__version__,
+        description="Local-first Career & Placement Operating System API",
+        lifespan=lifespan,
+    )
+    application.state.settings = resolved_settings
+    application.state.logger = logger
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Accept"],
+    )
+
+    register_exception_handlers(application)
+    application.include_router(api_v1_router)
+    return application
+
+
+app = create_app()

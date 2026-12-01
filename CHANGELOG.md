@@ -8,7 +8,20 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 1 (`P1.02`–`P1.06`):** FastAPI backend skeleton, SQLite WAL migrations, `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and initial test suite.
+- **Phase 1 (`P1.03`–`P1.06`):** SQLite WAL migrations, `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and integration tests.
+
+---
+
+## [0.1.0-p1.02] — 2026-12-02 (Milestone P1.02 — Verified)
+
+### Added
+- Created `backend/pyproject.toml` and `backend/uv.lock` with Python 3.13 dependencies (`fastapi`, `uvicorn`, `pydantic-settings`, dev: `pytest`, `httpx`).
+- Implemented typed Pydantic `Settings` (`backend/app/core/config.py`) loading `.env` / environment variables with `SecretStr` masking and `safe_public_summary()`.
+- Implemented structured JSON logging (`backend/app/core/logging.py`) with secret redaction filter and rotating log file output under `${JOBOS_DATA_DIR}\System\Agent_Logs\`.
+- Implemented uniform error envelopes and exception handlers (`backend/app/core/exceptions.py`), localhost-restricted CORS, lifespan lifecycle (`backend/app/main.py`), and `/api/v1/health` (`backend/app/api/v1/health.py`).
+
+### Verified
+- `pytest` (`test_p1_02_foundation.py`): `4 passed` covering env/secret masking, JSON log redaction, `/api/v1/health` + CORS policy, and `400`/`404`/`422`/`500` error envelopes.
 
 ---
 
