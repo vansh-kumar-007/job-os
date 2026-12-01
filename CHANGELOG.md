@@ -8,7 +8,20 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 1 (`P1.04`–`P1.06`):** `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and integration tests.
+- **Phase 1 (`P1.05`–`P1.06`):** React/Vite/Tailwind Heritage & Forest UI shell, health/settings API integration, and full end-to-end foundation tests.
+
+---
+
+## [0.1.0-p1.04] — 2026-12-02 (Milestone P1.04 — Verified)
+
+### Added
+- Implemented `WorkspaceVaultManager` (`backend/app/services/vault.py`) confined strictly to `JOBOS_DATA_DIR` (`D:\JobOS_Data\`).
+- Enforced path normalization, null-byte/UNC/cross-drive/traversal rejection (`PathSecurityError`), Windows reserved device name checks, extension allowlists, byte-size limits, atomic file writes, on-demand company workspace folder generation (`ensure_company_workspace`), and Career Vault section helpers.
+- Wired automatic base skeleton initialization into FastAPI startup (`backend/app/main.py`).
+
+### Verified
+- `pytest` (`test_p1_02` + `test_p1_03` + `test_p1_04_vault.py`): `19 passed` including 7 parameterized path-traversal/escape cases, reserved filenames, unsafe extensions, company workspace generation, and controlled file CRUD.
+- Initialized external `D:\JobOS_Data\` workspace skeleton (`Companies/`, `Career_Vault/`, `Skills/`, `Applications/`, `Interview_Records/`, `Certifications/`, `Analytics/`, `System/`) with zero dummy company folders.
 
 ---
 

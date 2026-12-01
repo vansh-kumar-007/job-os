@@ -13,6 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import DatabaseError, register_exception_handlers
 from app.core.logging import configure_logging
 from app.db import DatabaseManager, apply_migrations
+from app.services.vault import WorkspaceVaultManager
 
 
 def create_app(
@@ -20,14 +21,26 @@ def create_app(
     *,
     enable_file_logging: bool = True,
     init_db: bool = True,
+    init_vault: bool = True,
 ) -> FastAPI:
     """Create and configure a FastAPI application instance."""
     resolved_settings = settings or get_settings()
     logger = configure_logging(resolved_settings, enable_file_logging=enable_file_logging)
     db_manager = DatabaseManager(resolved_settings.sqlite_db_path)
+    vault_manager = WorkspaceVaultManager(resolved_settings.jobos_data_dir)
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
+        if init_vault:
+            try:
+                created_dirs = vault_manager.initialize_workspace()
+                if created_dirs:
+                    logger.info(
+                        "Workspace vault initialized",
+                        extra={"created_dirs": len(created_dirs)},
+                    )
+            except OSError as exc:
+                logger.error("Workspace vault initialization failed: %s", type(exc).__name__)
         if init_db:
             try:
                 result = apply_migrations(db_manager)
@@ -65,6 +78,7 @@ def create_app(
     application.state.settings = resolved_settings
     application.state.logger = logger
     application.state.db = db_manager
+    application.state.vault = vault_manager
 
     application.add_middleware(
         CORSMiddleware,
