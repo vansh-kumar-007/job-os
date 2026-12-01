@@ -12,7 +12,14 @@ from fastapi import APIRouter, Request
 
 from app import __version__
 from app.core.config import Settings
-from app.schemas.system import DiskDriveStatus, HealthDataDirStatus, HealthResponse
+from app.core.exceptions import DatabaseError
+from app.db import DatabaseManager
+from app.schemas.system import (
+    DiskDriveStatus,
+    HealthDatabaseStatus,
+    HealthDataDirStatus,
+    HealthResponse,
+)
 
 router = APIRouter(tags=["system"])
 
@@ -51,16 +58,53 @@ def _disk_headroom() -> list[DiskDriveStatus]:
     return drives
 
 
+def _probe_database(request: Request, settings: Settings) -> HealthDatabaseStatus:
+    db: DatabaseManager | None = getattr(request.app.state, "db", None)
+    if db is None:
+        return HealthDatabaseStatus(
+            connected=False,
+            db_path=str(settings.sqlite_db_path),
+            error="Database manager not initialized",
+        )
+    if not db.db_path.is_file():
+        return HealthDatabaseStatus(
+            connected=False,
+            db_path=str(db.db_path),
+            error="Database file does not exist yet",
+        )
+    try:
+        info = db.check_integrity()
+        with db.connection() as conn:
+            mig_count = conn.execute("SELECT COUNT(*) FROM schema_migrations;").fetchone()[0]
+        return HealthDatabaseStatus(
+            connected=info["integrity"] == "ok",
+            db_path=str(db.db_path),
+            journal_mode=str(info["journal_mode"]),
+            foreign_keys_enabled=bool(info["foreign_keys_enabled"]),
+            migrations_applied=int(mig_count),
+        )
+    except (DatabaseError, Exception) as exc:
+        return HealthDatabaseStatus(
+            connected=False,
+            db_path=str(db.db_path),
+            error=type(exc).__name__,
+        )
+
+
 @router.get("/health", response_model=HealthResponse)
 def get_health(request: Request) -> HealthResponse:
-    """Report application, storage, and disk headroom diagnostics."""
+    """Report application, storage, database, and disk headroom diagnostics."""
     settings: Settings = request.app.state.settings
+    data_status = _probe_data_dir(settings.jobos_data_dir)
+    db_status = _probe_database(request, settings)
+    overall = "ok" if (data_status.writable and db_status.connected) else "degraded"
     return HealthResponse(
-        status="ok",
+        status=overall,
         version=__version__,
         environment=settings.jobos_env,
         python_version=platform.python_version(),
-        data_dir=_probe_data_dir(settings.jobos_data_dir),
+        data_dir=data_status,
+        database=db_status,
         disk_headroom=_disk_headroom(),
         timestamp=datetime.now(timezone.utc).isoformat(),
     )

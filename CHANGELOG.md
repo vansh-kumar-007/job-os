@@ -8,7 +8,20 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 1 (`P1.03`–`P1.06`):** SQLite WAL migrations, `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and integration tests.
+- **Phase 1 (`P1.04`–`P1.06`):** `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and integration tests.
+
+---
+
+## [0.1.0-p1.03] — 2026-12-02 (Milestone P1.03 — Verified)
+
+### Added
+- Implemented `DatabaseManager` (`backend/app/db/connection.py`) enforcing `PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`, `PRAGMA synchronous=NORMAL`, `PRAGMA busy_timeout=5000`, and atomic `BEGIN IMMEDIATE` transactions.
+- Implemented forward-only SQL migration runner (`backend/app/db/migrator.py`) with SHA-256 tamper detection and `0001_foundation.sql` (`settings` table + `schema_migrations` registry).
+- Integrated SQLite migration startup and live DB integrity diagnostics into `create_app` lifespan and `/api/v1/health`.
+
+### Verified
+- `pytest` (`test_p1_02_foundation.py` + `test_p1_03_database.py`): `8 passed` covering WAL/FK pragmas, transaction rollback on FK failure, migration idempotency, checksum tamper rejection, and `/api/v1/health` DB status.
+- Initialized and verified `D:\JobOS_Data\System\job_os.db` (`integrity = ok`, `journal_mode = wal`, `foreign_keys_enabled = True`), outside the Git repository.
 
 ---
 

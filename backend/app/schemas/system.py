@@ -29,11 +29,21 @@ class HealthDataDirStatus(BaseModel):
     writable: bool
 
 
+class HealthDatabaseStatus(BaseModel):
+    connected: bool
+    db_path: str
+    journal_mode: str | None = None
+    foreign_keys_enabled: bool | None = None
+    migrations_applied: int | None = None
+    error: str | None = None
+
+
 class HealthResponse(BaseModel):
     status: str
     version: str
     environment: str
     python_version: str
     data_dir: HealthDataDirStatus
+    database: HealthDatabaseStatus
     disk_headroom: list[DiskDriveStatus]
     timestamp: str

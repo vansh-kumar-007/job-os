@@ -10,21 +10,37 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
-from app.core.exceptions import register_exception_handlers
+from app.core.exceptions import DatabaseError, register_exception_handlers
 from app.core.logging import configure_logging
+from app.db import DatabaseManager, apply_migrations
 
 
 def create_app(
     settings: Settings | None = None,
     *,
     enable_file_logging: bool = True,
+    init_db: bool = True,
 ) -> FastAPI:
     """Create and configure a FastAPI application instance."""
     resolved_settings = settings or get_settings()
     logger = configure_logging(resolved_settings, enable_file_logging=enable_file_logging)
+    db_manager = DatabaseManager(resolved_settings.sqlite_db_path)
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
+        if init_db:
+            try:
+                result = apply_migrations(db_manager)
+                logger.info(
+                    "SQLite database ready",
+                    extra={
+                        "db_path": str(db_manager.db_path),
+                        "applied_migrations": result.applied,
+                        "total_migrations": result.total_applied,
+                    },
+                )
+            except DatabaseError as exc:
+                logger.error("Database initialization failed: %s", exc.message)
         logger.info(
             "JOB OS backend starting",
             extra={
@@ -48,6 +64,7 @@ def create_app(
     )
     application.state.settings = resolved_settings
     application.state.logger = logger
+    application.state.db = db_manager
 
     application.add_middleware(
         CORSMiddleware,

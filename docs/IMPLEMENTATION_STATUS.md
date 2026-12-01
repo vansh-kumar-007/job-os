@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P1.02`)  
+> **Last Verified:** 2026-12-02 (Milestone `P1.03`)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -25,8 +25,8 @@
 | `P0.01` | Phase 0 | Git Init (`main`), `.gitignore`, `.env.example`, Living `README`, Complete `docs/` & `FREE_SERVICES_REGISTER` | **Verified** | Documentation consistency & privacy checks passed |
 | `P1.01` | Phase 1 | Python 3.13 `uv` `.venv` + `E:` cache configuration | **Verified** | `D:\JobOS\.venv` (3.13.13) activated & verified; `E:` caches active; zero `C:` cache writes |
 | `P1.02` | Phase 1 | FastAPI skeleton, settings validation & logging | **Verified** | `test_p1_02_foundation.py` (`4 passed`): config masking, JSON logs, CORS, `/api/v1/health`, error envelopes |
-| `P1.03` | Phase 1 | SQLite WAL + versioned SQL migration runner | **Planned** | Next milestone |
-| `P1.04` | Phase 1 | `JOBOS_DATA_DIR` file vault manager + `PathGuard` | **Planned** | — |
+| `P1.03` | Phase 1 | SQLite WAL + versioned SQL migration runner | **Verified** | `test_p1_03_database.py` (`8/8` total passed); `D:\JobOS_Data\System\job_os.db` initialized & checked |
+| `P1.04` | Phase 1 | `JOBOS_DATA_DIR` file vault manager + `PathGuard` | **Planned** | Next milestone |
 | `P1.05` | Phase 1 | React + Vite + TS + Tailwind Heritage & Forest shell | **Planned** | — |
 | `P1.06` | Phase 1 | `/health`, `/settings` endpoints + foundation tests | **Planned** | — |
 | `P2.01`–`P2.09` | Phase 2 | Early Usable Career & Application Core | **Planned** | Profile, skills, manual URL/JD import, auto company folders, eligibility, explainable fit, 16-state app tracker, follow-ups |
