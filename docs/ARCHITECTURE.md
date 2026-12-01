@@ -30,8 +30,8 @@ All filesystem paths are driven by environment variables (`.env` / `.env.example
 | **Source Repo** | *(workspace root)* | `D:\JobOS\` | Version-controlled code, tests, docs only |
 | **Python `.venv`** | *(uv local venv)* | `D:\JobOS\.venv` | Isolated Python 3.13 environment |
 | **Personal Data Root** | `JOBOS_DATA_DIR` | `D:\JobOS_Data\` | SQLite DB, resumes, companies, apps, backups |
-| **uv Cache** | `UV_CACHE_DIR` | `E:\JobOS_Cache\uv` | Python wheel & package cache |
-| **pnpm Store** | `PNPM_STORE_DIR` | `E:\JobOS_Cache\pnpm` | Node package store |
+| **uv Cache / Python / Tools** | `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`, `UV_TOOL_DIR` | `E:\JobOS_Cache\uv` | Python wheel cache, standalone Pythons & tools |
+| **pnpm Store / Cache / State** | `pnpm_config_store_dir`, `pnpm_config_cache_dir`, `pnpm_config_state_dir` | `E:\JobOS_Cache\pnpm` | Node package store & cache (pnpm 11+) |
 | **Playwright Browsers** | `PLAYWRIGHT_BROWSERS_PATH` | `E:\JobOS_Cache\playwright` | Chromium binary (~400 MB) |
 | **LaTeX Packages** | `JOBOS_LATEX_CACHE_DIR` | `E:\JobOS_Cache\latex` | Portable TeX packages/cache |
 | **Ollama Weights** | `OLLAMA_MODELS` | `E:\JobOS_Models` | Local quantized LLM weights |

@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 0 Architecture & Documentation Complete (`P0.01` — no application runtime code implemented yet).  
+> **Status:** Phase 1 In Progress (`P1.01` Verified — Python 3.13.13 isolated `.venv` & `E:` cache configuration; no application source code implemented yet).  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -31,7 +31,7 @@ Status taxonomy used across all JOB OS trackers:
 | Area | Current State | Notes |
 | :--- | :--- | :--- |
 | **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
-| **Phase 1: Project Foundation** | **Planned** | Next milestone (`P1.01`): Python 3.13 `uv` `.venv`, FastAPI/SQLite core, Vite/React shell, `D:\JobOS_Data` manager. |
+| **Phase 1: Project Foundation** | **In progress** | `P1.01` **Verified** (`D:\JobOS\.venv` Python 3.13.13 + `E:` cache dirs & User env vars). Next (`P1.02`): FastAPI skeleton. |
 | **Phase 2–3: Early Usable Career Core & Dashboard** | **Planned** | Profile CRUD, URL/JD import, Company folder auto-gen, deterministic eligibility/fit score, app tracker, follow-ups, live overview. |
 | **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
 
@@ -60,8 +60,8 @@ D:\JobOS_Data\               # External personal workspace (configured via JOBOS
 └── Analytics\               # Generated reports
 
 E:\JobOS_Cache\              # Heavy caches (configured via env vars, never hardcoded)
-├── uv\                      # UV_CACHE_DIR
-├── pnpm\                    # PNPM_STORE_DIR
+├── uv\                      # UV_CACHE_DIR (+ uv\python, uv\tools)
+├── pnpm\                    # pnpm_config_store_dir (+ pnpm\cache, pnpm\state)
 ├── playwright\              # PLAYWRIGHT_BROWSERS_PATH
 └── latex\                   # JOBOS_LATEX_CACHE_DIR (Tectonic / MiKTeX portable cache)
 E:\JobOS_Models\             # OLLAMA_MODELS (local LLM weights)
@@ -90,7 +90,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P0.01` — Initialize Git repository (`main`), `.gitignore`, `.env.example`, living `README.md`, `CHANGELOG.md`, and complete `docs/` blueprint + `FREE_SERVICES_REGISTER.md` — **Verified**
 
 ### Phase 1 — Project Foundation
-- [ ] `P1.01` — Configure Python 3.13 `uv` `.venv` + `E:` cache environment configuration — **Planned**
+- [x] `P1.01` — Configure Python 3.13 `uv` `.venv` + `E:` cache environment configuration — **Verified**
 - [ ] `P1.02` — Initialize FastAPI backend skeleton, structured logging, and strict config validation — **Planned**
 - [ ] `P1.03` — Initialize SQLite (`WAL`, `foreign_keys=ON`) + versioned SQL migration runner — **Planned**
 - [ ] `P1.04` — Implement `JOBOS_DATA_DIR` external filesystem workspace manager with path-traversal protection — **Planned**
@@ -184,16 +184,16 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ## Installation & Running
 
-> **Not yet runnable:** Application source code begins in **Phase 1 (`P1.01–P1.06`)**.
+> **Runtime Status:** Isolated Python `3.13.13` virtual environment (`D:\JobOS\.venv`) and `E:\JobOS_Cache\*` / `E:\JobOS_Models` are configured (`P1.01`). Application backend/frontend code begins in **`P1.02`–`P1.06`**.
 
-Planned local workflow once Phase 1 is implemented:
-1. Copy `.env.example` to `.env` and confirm `JOBOS_DATA_DIR=D:\JobOS_Data` and `E:\JobOS_Cache\*` paths.
-2. Create isolated Python 3.13 environment via `uv venv --python 3.13 D:\JobOS\.venv`.
-3. Install verified backend & frontend dependencies (with caches on `E:`).
-4. Run FastAPI backend on `http://127.0.0.1:8000` and Vite frontend on `http://127.0.0.1:5173`.
+Verified local environment setup (`P1.01`):
+1. Copy `.env.example` to `.env` (already configured locally in `D:\JobOS\.env` and User environment variables).
+2. Create isolated Python 3.13 environment via `uv venv --python 3.13 --no-python-downloads D:\JobOS\.venv` (leaves global Python `3.14.5` untouched).
+3. Activate in PowerShell via `D:\JobOS\.venv\Scripts\Activate.ps1` (verifies Python `3.13.13` with `SQLite 3.51.2`).
+4. Backend/frontend dependency installation and local server startup commands (`http://127.0.0.1:8000` and `http://127.0.0.1:5173`) will be added in `P1.02`–`P1.06`.
 
-## Known Limitations (Current Phase 0 State)
+## Known Limitations (Current Phase 1.01 State)
 
-- Application runtime, database migrations, and UI do not exist yet (`P1.01+`).
+- Application backend (`P1.02+`), database migrations (`P1.03`), and frontend UI (`P1.05`) do not exist yet.
 - Major Indian job portals (Naukri, LinkedIn, Indeed, Wellfound, Internshala, Unstop, Foundit, Cutshort) lack free open candidate APIs and forbid scraping; permanent manual URL/JD/CSV import handles these sources compliantly.
-- `C:` drive free space (~2.96 GB) requires strict adherence to `D:`/`E:` path environment variables.
+- `C:` drive free space (~2.21 GB free during `P1.01`) requires strict adherence to the configured `E:` cache and `D:` data environment variables.

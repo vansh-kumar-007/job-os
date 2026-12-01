@@ -17,8 +17,11 @@
 
 ## 2. Python, Node & Storage Hygiene
 
-- **Python Isolation:** Always execute backend commands inside `D:\JobOS\.venv` (Python 3.13 managed via `uv`). Never pollute global `Python 3.14.5` or rely on `py` defaulting to `3.14t`.
-- **Disk Space Protection:** Before installing dependencies, Playwright browsers, LaTeX packages, or Ollama weights, verify free space and confirm environment variables route caches to `E:\JobOS_Cache\*` / `E:\JobOS_Models\`, never `C:`.
+- **Python Isolation:** Always execute backend commands inside `D:\JobOS\.venv` (Python `3.13.13` created via `uv venv --python 3.13 --no-python-downloads D:\JobOS\.venv`). Activate in PowerShell with `D:\JobOS\.venv\Scripts\Activate.ps1`. Never install dependencies into global `Python 3.14.5` or Miniconda base, and never rely on `py` defaulting to `3.14t`.
+- **Disk Space Protection:** Before installing dependencies, Playwright browsers, LaTeX packages, or Ollama weights, verify free space and confirm environment variables route caches to `E:\JobOS_Cache\*` / `E:\JobOS_Models\`, never `C:`:
+  - `uv`: `UV_CACHE_DIR=E:\JobOS_Cache\uv`, `UV_PYTHON_INSTALL_DIR=E:\JobOS_Cache\uv\python`, `UV_TOOL_DIR=E:\JobOS_Cache\uv\tools`
+  - `pnpm 11+`: `pnpm_config_store_dir=E:\JobOS_Cache\pnpm`, `pnpm_config_cache_dir=E:\JobOS_Cache\pnpm\cache`, `pnpm_config_state_dir=E:\JobOS_Cache\pnpm\state` (note: pnpm 11 ignores `npm_config_store_dir`)
+  - Playwright / Ollama / LaTeX: `PLAYWRIGHT_BROWSERS_PATH`, `OLLAMA_MODELS`, `JOBOS_LATEX_CACHE_DIR`
 - **External Data Separation:** All runtime personal data reads/writes resolve relative to `JOBOS_DATA_DIR` (`D:\JobOS_Data\` by default). Never require personal data inside `D:\JobOS\`.
 
 ---

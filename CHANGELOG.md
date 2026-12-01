@@ -8,7 +8,17 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 1 (`P1.01`–`P1.06`):** Python 3.13 `uv` environment setup, FastAPI backend skeleton, SQLite WAL migrations, `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and initial test suite.
+- **Phase 1 (`P1.02`–`P1.06`):** FastAPI backend skeleton, SQLite WAL migrations, `JOBOS_DATA_DIR` file vault manager, React/Vite/Tailwind Heritage & Forest UI shell, health/settings endpoints, and initial test suite.
+
+---
+
+## [0.1.0-p1.01] — 2026-12-02 (Milestone P1.01 — Verified)
+
+### Added / Configured
+- Created `E:\JobOS_Cache\{uv,uv\python,uv\tools,pnpm,pnpm\cache,pnpm\state,playwright,latex}` and `E:\JobOS_Models` directories.
+- Configured persistent Windows User environment variables (`HKCU\Environment`) and local gitignored `.env` for `JOBOS_DATA_DIR`, `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`, `UV_TOOL_DIR`, `pnpm_config_store_dir`, `pnpm_config_cache_dir`, `pnpm_config_state_dir`, `PLAYWRIGHT_BROWSERS_PATH`, `OLLAMA_MODELS`, and `JOBOS_LATEX_CACHE_DIR`.
+- Updated `.env.example`, `docs/ARCHITECTURE.md`, and `docs/DEVELOPMENT_GUIDELINES.md` with empirically verified `pnpm 11` (`pnpm_config_*`) and `uv` (`UV_PYTHON_INSTALL_DIR`, `UV_TOOL_DIR`) variables.
+- Created isolated virtual environment `D:\JobOS\.venv` via `uv` using Python `3.13.13` (`SQLite 3.51.2`), verified activation (`D:\JobOS\.venv\Scripts\Activate.ps1`), empty `site-packages`, zero global Python `3.14.5` modification, and zero cache writes to `C:`.
 
 ---
 

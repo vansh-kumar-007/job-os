@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P0.01`)  
+> **Last Verified:** 2026-12-02 (Milestone `P1.01`)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -10,8 +10,10 @@
 
 - **OS:** Windows 11 (`10.0.26300-SP0`, AMD64)
 - **CPU / RAM / GPU:** Intel Core i5-12450HX (12 logical processors) · 15.71 GB RAM · NVIDIA GeForce RTX 3050 6 GB Laptop GPU (6144 MiB VRAM)
-- **Disk Space:** `C:` 2.96 GB free (protected) · `D:` 77.57 GB free (`D:\JobOS\`, `D:\JobOS_Data\`) · `E:` 87.38 GB free (`E:\JobOS_Cache\`, `E:\JobOS_Models\`)
-- **Tooling Present:** Git `2.54.0` (`vansh-kumar-007`, GCM `2.7.3`), `uv 0.11.28`, Miniconda Python `3.13.13`, global Python `3.14.5`, Node `v24.16.0`, `pnpm 11.17.0`, SQLite `3.50.4`, Poppler `26.02.0`, Tesseract, LibreOffice
+- **Disk Space:** `C:` 2.21 GB free (protected) · `D:` 77.57 GB free (`D:\JobOS\`, `D:\JobOS_Data\`) · `E:` 87.38 GB free (`E:\JobOS_Cache\`, `E:\JobOS_Models\`)
+- **Project Python Environment (`P1.01`):** `D:\JobOS\.venv` (`CPython 3.13.13`, `SQLite 3.51.2`, `OpenSSL 3.5.6`, `include-system-site-packages = false`, `0` third-party packages installed)
+- **Tooling Present:** Git `2.54.0` (`vansh-kumar-007`, GCM `2.7.3`), `uv 0.11.28`, Miniconda Python `3.13.13` (base interpreter for `.venv`), global Python `3.14.5` (untouched), Node `v24.16.0`, `pnpm 11.17.0`, Poppler `26.02.0`, Tesseract, LibreOffice
+- **Cache Env Configured (`HKCU\Environment` + `.env`):** `JOBOS_DATA_DIR`, `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`, `UV_TOOL_DIR`, `pnpm_config_store_dir`, `pnpm_config_cache_dir`, `pnpm_config_state_dir`, `PLAYWRIGHT_BROWSERS_PATH`, `OLLAMA_MODELS`, `JOBOS_LATEX_CACHE_DIR`
 - **Pending Future Installs (Deferred to Relevant Milestones):** Portable LaTeX (`MiKTeX Portable` or `Tectonic` in Phase 7), Ollama (`E:\JobOS_Models` in Phase 6), Playwright Chromium (`E:\JobOS_Cache\playwright` in Phase 11)
 
 ---
@@ -20,9 +22,9 @@
 
 | Milestone | Phase | Title | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `P0.01` | Phase 0 | Git Init (`main`), `.gitignore`, `.env.example`, Living `README`, Complete `docs/` & `FREE_SERVICES_REGISTER` | **Verified** | Documentation consistency & privacy checks run prior to commit |
-| `P1.01` | Phase 1 | Python 3.13 `uv` `.venv` + `E:` cache configuration | **Planned** | Next milestone awaiting approval |
-| `P1.02` | Phase 1 | FastAPI skeleton, settings validation & logging | **Planned** | — |
+| `P0.01` | Phase 0 | Git Init (`main`), `.gitignore`, `.env.example`, Living `README`, Complete `docs/` & `FREE_SERVICES_REGISTER` | **Verified** | Documentation consistency & privacy checks passed |
+| `P1.01` | Phase 1 | Python 3.13 `uv` `.venv` + `E:` cache configuration | **Verified** | `D:\JobOS\.venv` (3.13.13) activated & verified; `E:` caches active; zero `C:` cache writes |
+| `P1.02` | Phase 1 | FastAPI skeleton, settings validation & logging | **Planned** | Next milestone awaiting approval |
 | `P1.03` | Phase 1 | SQLite WAL + versioned SQL migration runner | **Planned** | — |
 | `P1.04` | Phase 1 | `JOBOS_DATA_DIR` file vault manager + `PathGuard` | **Planned** | — |
 | `P1.05` | Phase 1 | React + Vite + TS + Tailwind Heritage & Forest shell | **Planned** | — |
