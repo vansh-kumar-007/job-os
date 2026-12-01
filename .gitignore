@@ -1,0 +1,71 @@
+# === Environment & Secrets ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
+
+# === Python / uv ===
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# === Frontend / Node / pnpm ===
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.pnpm-store/
+*.local
+
+# === Local Career Data & Backups (Primary storage is JOBOS_DATA_DIR=D:\JobOS_Data) ===
+data/
+JOBOS_DATA/
+Companies/
+Career_Vault/
+Skills/
+Applications/
+Interview_Records/
+Certifications/
+Analytics/
+System/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.bak
+*.zip
+
+# === Resumes & LaTeX Artifacts (Prevent accidental PII commits) ===
+*.pdf
+*.tex
+*.aux
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.log
+
+# === Tooling / IDE / OS ===
+.gravitas/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

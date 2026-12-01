@@ -1,0 +1,199 @@
+# JOB OS — Personal AI-Powered Career & Placement Operating System
+
+> **Status:** Phase 0 Architecture & Documentation Complete (`P0.01` — no application runtime code implemented yet).  
+> **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
+
+---
+
+## Problem Statement
+
+Job searching as a non-CS undergraduate targeting software, backend, and AI/ML engineering roles is fragmented across disconnected spreadsheets, static resumes, untracked job tabs, and unverified advice. Generic AI wrappers either hallucinate skills, overwrite historical records, break original resume typography, or depend on paid SaaS APIs.
+
+## Core Objectives
+
+1. **Maximize Interviews & Offers:** Focus the entire system around eligible job discovery, accurate fit evaluation, evidence-backed resume tailoring, timely follow-ups, interview readiness, and funnel conversion analysis.
+2. **Evidence-Only Integrity:** Never fabricate qualifications, skills, metrics, or project claims. Every resume claim traces to verified Career Vault artifacts or real GitHub source inspections (`vansh-kumar-007`).
+3. **Early Practical Usability:** Prioritize a working daily job-hunting workflow in Phase 2–3 (profile, manual URL/JD import, company folder creation, eligibility, explainable fit scoring, application tracking, follow-ups, live dashboard) before advanced automation.
+4. **Local-First & Privacy-First (₹0):** Run deterministically on local SQLite + Python + React. Default AI inference to local Ollama (preserving candidate PII), with Gemini API Free Tier strictly opt-in under explicit privacy and zero-cost guardrails.
+
+---
+
+## Features Status Overview
+
+Status taxonomy used across all JOB OS trackers:
+- **Planned** — Designed and scoped; implementation not started.
+- **In progress** — Actively being built or verified.
+- **Implemented** — Code written; awaiting full test/QA verification.
+- **Tested** — Automated tests pass; awaiting end-to-end acceptance sign-off.
+- **Verified** — Implemented, tested, manually/E2E verified, documented, and committed.
+- **Blocked** — Prevented by an explicit technical, legal, or credential dependency.
+
+| Area | Current State | Notes |
+| :--- | :--- | :--- |
+| **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
+| **Phase 1: Project Foundation** | **Planned** | Next milestone (`P1.01`): Python 3.13 `uv` `.venv`, FastAPI/SQLite core, Vite/React shell, `D:\JobOS_Data` manager. |
+| **Phase 2–3: Early Usable Career Core & Dashboard** | **Planned** | Profile CRUD, URL/JD import, Company folder auto-gen, deterministic eligibility/fit score, app tracker, follow-ups, live overview. |
+| **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
+
+---
+
+## Architecture & Storage Layout
+
+JOB OS cleanly separates source code, personal career data, and heavy tool caches across drives to protect the `C:` OS partition (measured at ~2.96 GB free during environment audit):
+
+```text
+D:\JobOS\                    # Git repository (main branch) — source code & docs ONLY
+├── .gitignore               # Blocks .env, .venv, node_modules, personal PDFs/TeX, DBs
+├── .env.example             # Environment variable template (zero secrets)
+├── README.md                # Living project & progress tracker
+├── CHANGELOG.md             # Milestone-by-milestone change log
+└── docs\                    # Complete architecture, DB, API, UI, agent & ₹0 specs
+
+D:\JobOS_Data\               # External personal workspace (configured via JOBOS_DATA_DIR)
+├── System\job_os.db         # Authoritative SQLite 3.50.4 (WAL + FTS5) database
+├── System\Backups\          # Atomic SQLite backups + workspace snapshots
+├── Career_Vault\            # Master resume (.pdf + .tex), versions, certificates, GitHub clones
+├── Companies\               # Auto-generated Company Workspaces (00_Company_Intelligence..10_Notes)
+├── Applications\            # Exported CSV views, follow-ups, submission records
+├── Skills\                  # Skill matrix & learning evidence
+├── Interview_Records\       # Mock/real interview transcripts & feedback
+└── Analytics\               # Generated reports
+
+E:\JobOS_Cache\              # Heavy caches (configured via env vars, never hardcoded)
+├── uv\                      # UV_CACHE_DIR
+├── pnpm\                    # PNPM_STORE_DIR
+├── playwright\              # PLAYWRIGHT_BROWSERS_PATH
+└── latex\                   # JOBOS_LATEX_CACHE_DIR (Tectonic / MiKTeX portable cache)
+E:\JobOS_Models\             # OLLAMA_MODELS (local LLM weights)
+```
+
+### Planned Technology Stack (Evaluated for Local Windows 11 + ₹0)
+- **Backend:** Python 3.13 (isolated in `D:\JobOS\.venv` via `uv`, keeping global Python 3.14.5 untouched), FastAPI, Pydantic v2, SQLite 3.50.4 (`WAL` + `FTS5`).
+- **Frontend:** React, Vite, TypeScript, Tailwind CSS, Recharts (MIT), TanStack Query, **Heritage & Forest** palette (`#292D28`, `#354C3C`, `#879078`, `#E9E2D0`, `#754B39`).
+- **AI Providers:**
+  1. **Deterministic Python Engine (Baseline):** Rules, scoring, state transitions, ATS readability & math run with zero AI dependency.
+  2. **Local Ollama (Default AI):** Runs locally for private candidate data, resume tailoring, and private repos (model selection benchmarked against local RTX 3050 6 GB VRAM / 15.71 GB RAM before locking defaults).
+  3. **Gemini API Free Tier (Opt-In Cloud Assist):** Google AI Studio free models (`gemini-3.5-flash-lite` / Gemini 3.x Flash family) with billing disabled, Search Grounding disabled, local quota tracking, fallback to Ollama/Deterministic, and explicit PII warning/approval gate.
+- **Resume Engine:** Preserves user's original `.tex` layout & typography via portable LaTeX (`MiKTeX Portable` or `Tectonic` on `E:`) + PDF visual/text/link verification (`pdfplumber`, `pypdfium2`, `poppler`).
+- **Automation:** Playwright (Chromium cached on `E:`), strictly `approval_gated` by default.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md), [docs/AGENT_DESIGN.md](docs/AGENT_DESIGN.md), and [docs/FREE_SERVICES_REGISTER.md](docs/FREE_SERVICES_REGISTER.md) for complete specifications.
+
+---
+
+## Development Roadmap & Progress Checklist
+
+> Every milestone below uses the explicit status tags: `Planned`, `In progress`, `Implemented`, `Tested`, `Verified`, `Blocked`.  
+> Synchronized with [CHANGELOG.md](CHANGELOG.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+
+### Phase 0 — Planning & Architecture
+- [x] `P0.01` — Initialize Git repository (`main`), `.gitignore`, `.env.example`, living `README.md`, `CHANGELOG.md`, and complete `docs/` blueprint + `FREE_SERVICES_REGISTER.md` — **Verified**
+
+### Phase 1 — Project Foundation
+- [ ] `P1.01` — Configure Python 3.13 `uv` `.venv` + `E:` cache environment configuration — **Planned**
+- [ ] `P1.02` — Initialize FastAPI backend skeleton, structured logging, and strict config validation — **Planned**
+- [ ] `P1.03` — Initialize SQLite (`WAL`, `foreign_keys=ON`) + versioned SQL migration runner — **Planned**
+- [ ] `P1.04` — Implement `JOBOS_DATA_DIR` external filesystem workspace manager with path-traversal protection — **Planned**
+- [ ] `P1.05` — Initialize React + Vite + TypeScript + Tailwind frontend with Heritage & Forest shell & routing — **Planned**
+- [ ] `P1.06` — Add `/health` and `/settings` API endpoints + foundation unit/API/UI tests — **Planned**
+
+### Phase 2 — Early Usable Career & Application Core
+- [ ] `P2.01` — Candidate profile & education CRUD (editable Career Vault baseline) — **Planned**
+- [ ] `P2.02` — Skills matrix (L0–L5) and verified evidence linking — **Planned**
+- [ ] `P2.03` — Manual job import (URL fetch where permitted + raw JD paste + structured extraction) — **Planned**
+- [ ] `P2.04` — Company record creation + automatic `Companies/<Name>/` workspace folder generation — **Planned**
+- [ ] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Planned**
+- [ ] `P2.06` — Deterministic eligibility checker — **Planned**
+- [ ] `P2.07` — Explainable job-fit scoring engine (`+/-` factor breakdown) — **Planned**
+- [ ] `P2.08` — Application lifecycle tracker (16-state machine) & immutable `application_events` history — **Planned**
+- [ ] `P2.09` — Follow-up date management & due reminders — **Planned**
+
+### Phase 3 — Master Dashboard & Daily Command Center
+- [ ] `P3.01` — Database-backed KPI and funnel aggregation endpoints — **Planned**
+- [ ] `P3.02` — Overview dashboard UI (funnel, weekly activity, due follow-ups, eligible queue) — **Planned**
+- [ ] `P3.03` — Global search, filtering, sorting, and verified empty/error states — **Planned**
+
+### Phase 4 — Automated Job Discovery & Deduplication
+- [ ] `P4.01` — Official/public ATS connectors (Greenhouse, Lever, Ashby) — **Planned**
+- [ ] `P4.02` — Permitted free job feed connectors (Remotive, Himalayas, Jobicy, The Muse, optional personal Adzuna `in`) — **Planned**
+- [ ] `P4.03` — Bulk CSV job importer + normalization pipeline — **Planned**
+- [ ] `P4.04` — Multi-signal job deduplication engine — **Planned**
+
+### Phase 5 — Career Vault Documents & GitHub Portfolio Intelligence
+- [ ] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Planned**
+- [ ] `P5.02` — GitHub REST API discovery + shallow local clone manager (`vansh-kumar-007`) — **Planned**
+- [ ] `P5.03` — Source code, dependency, test & commit analyzer (code reality vs README claims) — **Planned**
+- [ ] `P5.04` — Project-to-job relevance ranker — **Planned**
+
+### Phase 6 — Company Intelligence & Research Engine
+- [ ] `P6.01` — Central orchestrator & `agent_runs` execution ledger + AI provider router (Deterministic / Ollama / Gemini Free + PII gate) — **Planned**
+- [ ] `P6.02` — Ollama hardware benchmark harness on RTX 3050 6 GB VRAM — **Planned**
+- [ ] `P6.03` — Prompt-injection quarantined company research fetcher (source URL + `Verified`/`Likely`/`Unverified` confidence) — **Planned**
+- [ ] `P6.04` — Resource manager & company workspace file synchronization — **Planned**
+
+### Phase 7 — Resume Intelligence (Original LaTeX Format Preservation)
+- [ ] `P7.01` — Portable LaTeX compiler setup (`MiKTeX Portable` or `Tectonic` on `E:`) — **Planned**
+- [ ] `P7.02` — JD keyword/responsibility extraction & evidence mapping — **Planned**
+- [ ] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Planned**
+- [ ] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Planned**
+- [ ] `P7.05` — Resume version traceability (`job_id`, diff summary, approval workflow) & Cover Letter generator — **Planned**
+
+### Phase 8 — Skills, Gap Analysis & Shared Learning Tracks
+- [ ] `P8.01` — Cross-job recurring skill gap aggregator — **Planned**
+- [ ] `P8.02` — Shared learning tracks engine (one skill track linked to all matching jobs) — **Planned**
+- [ ] `P8.03` — Skill assessments/quizzes & daily/weekly adaptive study planner — **Planned**
+
+### Phase 9 — Interview Preparation Center
+- [ ] `P9.01` — Project deep-dive builder (30s / 2m / architecture / trade-off Q&As) — **Planned**
+- [ ] `P9.02` — Interactive 1-question-at-a-time mock interviewer (Technical, DSA/Python/SQL/ML, HR) — **Planned**
+- [ ] `P9.03` — Scoring rubric, ideal answer reveal & weak-topic tracking — **Planned**
+
+### Phase 10 — Networking & Recruiter Outreach
+- [ ] `P10.01` — Contact manager (recruiters, hiring managers, alumni, referrals) & interaction log — **Planned**
+- [ ] `P10.02` — Truthful personalized outreach/follow-up message drafter — **Planned**
+
+### Phase 11 — Approval-Gated Application Automation
+- [ ] `P11.01` — Playwright form analyzer (Greenhouse/Lever/Ashby target forms) — **Planned**
+- [ ] `P11.02` — `approval_gated` autofill runner (auto-pause on OTP/CAPTCHA/legal declarations) — **Planned**
+- [ ] `P11.03` — Submission verification, screenshot proof & confirmation ID capture — **Planned**
+
+### Phase 12 — Analytics, Backups & Hardening
+- [ ] `P12.01` — Conversion, role/source/resume-version & response-time analytics — **Planned**
+- [ ] `P12.02` — Transparent readiness indicators (Readiness, Competitiveness, Pipeline Health) — **Planned**
+- [ ] `P12.03` — Automated backup/restore drill, CSV/JSON export, security audit & full E2E release verification — **Planned**
+
+---
+
+## Documentation Index
+
+- [Project Vision](docs/PROJECT_VISION.md)
+- [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
+- [System Architecture & ADRs](docs/ARCHITECTURE.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
+- [API Design](docs/API_DESIGN.md)
+- [UI & Design System](docs/UI_DESIGN.md)
+- [Development Roadmap](docs/ROADMAP.md)
+- [Implementation Status](docs/IMPLEMENTATION_STATUS.md)
+- [Free-Services & Model License Register](docs/FREE_SERVICES_REGISTER.md)
+- [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md)
+- [Testing Strategy](docs/TESTING_STRATEGY.md)
+- [Changelog](CHANGELOG.md)
+
+---
+
+## Installation & Running
+
+> **Not yet runnable:** Application source code begins in **Phase 1 (`P1.01–P1.06`)**.
+
+Planned local workflow once Phase 1 is implemented:
+1. Copy `.env.example` to `.env` and confirm `JOBOS_DATA_DIR=D:\JobOS_Data` and `E:\JobOS_Cache\*` paths.
+2. Create isolated Python 3.13 environment via `uv venv --python 3.13 D:\JobOS\.venv`.
+3. Install verified backend & frontend dependencies (with caches on `E:`).
+4. Run FastAPI backend on `http://127.0.0.1:8000` and Vite frontend on `http://127.0.0.1:5173`.
+
+## Known Limitations (Current Phase 0 State)
+
+- Application runtime, database migrations, and UI do not exist yet (`P1.01+`).
+- Major Indian job portals (Naukri, LinkedIn, Indeed, Wellfound, Internshala, Unstop, Foundit, Cutshort) lack free open candidate APIs and forbid scraping; permanent manual URL/JD/CSV import handles these sources compliantly.
+- `C:` drive free space (~2.96 GB) requires strict adherence to `D:`/`E:` path environment variables.

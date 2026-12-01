@@ -1,0 +1,115 @@
+# Development Roadmap — JOB OS
+
+> Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).  
+> Every milestone is executed **one at a time**, tested, verified, documented, and committed before starting the next.
+
+---
+
+## Roadmap Design Rationale
+
+Per architectural refinement (ADR-004), the roadmap prioritizes **early daily usability in Phases 2–3** before expanding into automated discovery, GitHub AST scanning, LaTeX tailoring, mock interviews, and Playwright automation.
+
+---
+
+## Phase 0 — Planning & Architecture (Verified)
+- **`P0.01` [Verified] — Git Initialization & Phase 0 Blueprint Documentation**
+  - *Deliverables:* `.gitignore`, `.env.example`, `README.md`, `CHANGELOG.md`, and all 12 `docs/` specifications.
+  - *Acceptance Criteria:* Zero personal emails/secrets in tracked files; 100% consistency across checklists; valid Git repository on `main`.
+
+---
+
+## Phase 1 — Project Foundation (Dependencies: Phase 0) · *Complexity: Medium*
+- **`P1.01` [Planned]** — Configure Python 3.13 `uv` `.venv` in `D:\JobOS\.venv` + verify `E:\JobOS_Cache\*` paths & disk headroom (`C:` untouched).
+- **`P1.02` [Planned]** — Initialize FastAPI backend skeleton (`backend/app/`), Pydantic config loader, and rotating structured logging into `D:\JobOS_Data\System\Agent_Logs\`.
+- **`P1.03` [Planned]** — Initialize SQLite `3.50.4` (`WAL`, `foreign_keys=ON`) + forward SQL migration runner (`schema_migrations`).
+- **`P1.04` [Planned]** — Implement `JOBOS_DATA_DIR` (`D:\JobOS_Data\`) directory manager + strict `PathGuard` preventing traversal outside `JOBOS_DATA_DIR`.
+- **`P1.05` [Planned]** — Initialize React + Vite + TypeScript + Tailwind frontend (`frontend/`) with Heritage & Forest tokens and full sidebar shell (using `E:\JobOS_Cache\pnpm`).
+- **`P1.06` [Planned]** — Implement `/api/v1/health` and `/api/v1/settings` + unit, migration, path-jail, API, and frontend render tests.
+
+---
+
+## Phase 2 — Early Usable Career & Application Core (Dependencies: Phase 1) · *Complexity: High*
+> **Goal:** Immediately usable daily job-hunting companion without waiting for later automation phases.
+- **`P2.01` [Planned]** — Candidate Profile & Education CRUD (UI + API + DB, zero hardcoded rules).
+- **`P2.02` [Planned]** — Skills Matrix (`L0`–`L5`) & `skill_evidence` linking.
+- **`P2.03` [Planned]** — Manual Job Import (URL fetch where permitted + raw JD paste + structured extraction).
+- **`P2.04` [Planned]** — Company record creation + automatic `D:\JobOS_Data\Companies\<Slug>\` folder tree + `company.json`.
+- **`P2.05` [Planned]** — Job requirements parser & storage (mandatory vs preferred skills, degree, batch, CGPA, YOE).
+- **`P2.06` [Planned]** — Deterministic Eligibility Checker (evaluates B.Tech Civil / 2027 batch / CGPA / YOE rules transparently).
+- **`P2.07` [Planned]** — Explainable Job-Fit Scoring Engine (`0`–`100` transparent `+/-` factor ledger).
+- **`P2.08` [Planned]** — Application 16-state lifecycle tracker & immutable `application_events` history.
+- **`P2.09` [Planned]** — Follow-up date rules, due reminders & editable action queue.
+
+---
+
+## Phase 3 — Master Dashboard & Command Center (Dependencies: Phase 2) · *Complexity: Medium*
+- **`P3.01` [Planned]** — Real SQL KPI & funnel aggregation endpoints (`/api/v1/analytics/dashboard`).
+- **`P3.02` [Planned]** — Overview UI (live funnel chart, weekly activity, due follow-ups, eligible jobs queue).
+- **`P3.03` [Planned]** — Global FTS5 search, sorting, filtering & explicit loading/empty/error states.
+
+---
+
+## Phase 4 — Automated Job Discovery & Deduplication (Dependencies: Phase 2) · *Complexity: High*
+- **`P4.01` [Planned]** — Official/public ATS integrations: Greenhouse, Lever, Ashby.
+- **`P4.02` [Planned]** — Free public feed adapters: Remotive, Himalayas, Jobicy RSS, The Muse, optional personal Adzuna (`in`) with attribution/quota locks.
+- **`P4.03` [Planned]** — Bulk CSV job importer + normalization pipeline.
+- **`P4.04` [Planned]** — Multi-signal deduplication engine retaining `job_sources`.
+
+---
+
+## Phase 5 — Career Vault Documents & GitHub Portfolio Intelligence (Dependencies: Phase 2) · *Complexity: High*
+- **`P5.01` [Planned]** — Original `.pdf` & `.tex` resume ingestion into `D:\JobOS_Data\Career_Vault\Master_Resume\` + Certifications manager.
+- **`P5.02` [Planned]** — GitHub REST API repository discovery + shallow local clone manager (`vansh-kumar-007`).
+- **`P5.03` [Planned]** — Deterministic code/dependency/test/commit analyzer (verifies real implementation vs README claims).
+- **`P5.04` [Planned]** — Role-specific project relevance ranker.
+
+---
+
+## Phase 6 — Company Intelligence & Orchestrator Core (Dependencies: Phase 2, 5) · *Complexity: High*
+- **`P6.01` [Planned]** — Central Orchestrator + `agent_runs` audit log + `AIProviderRouter` (Deterministic / Ollama / Opt-In Gemini Free + PII gate + billing block).
+- **`P6.02` [Planned]** — Local Ollama hardware benchmark suite on RTX 3050 6 GB VRAM (record tokens/sec, VRAM footprint & license per model).
+- **`P6.03` [Planned]** — Prompt-injection quarantined public Company Research fetcher (`source_url` + `Verified`/`Likely`/`Unverified`).
+- **`P6.04` [Planned]** — Company Resource Manager (`06_Resources/`) & workspace sync.
+
+---
+
+## Phase 7 — Resume Intelligence (Original LaTeX Format Preservation) (Dependencies: Phase 5, 6) · *Complexity: Very High*
+- **`P7.01` [Planned]** — Inspect user `.tex` preamble + install portable LaTeX (`MiKTeX Portable` or `Tectonic` cached on `E:\JobOS_Cache\latex`).
+- **`P7.02` [Planned]** — JD keyword/responsibility extraction & evidence trace mapper.
+- **`P7.03` [Planned]** — Evidence-backed `.tex` tailoring preserving original typography, spacing & layout.
+- **`P7.04` [Planned]** — PDF QA verification (`pdfplumber` text extraction, hyperlink checks, page-count validation, spelling check, keyword coverage report).
+- **`P7.05` [Planned]** — Traceable `resume_versions` (bound to `job_id`, diff view, explicit approval gate) + Cover Letter generator.
+
+---
+
+## Phase 8 — Skills, Gap Analysis & Shared Learning Tracks (Dependencies: Phase 2, 5) · *Complexity: Medium*
+- **`P8.01` [Planned]** — Cross-job recurring skill gap aggregator.
+- **`P8.02` [Planned]** — Shared learning track engine (deduplicated per skill across N target jobs).
+- **`P8.03` [Planned]** — Skill quizzes/assessments & adaptive daily/weekly planner.
+
+---
+
+## Phase 9 — Interview Preparation Center (Dependencies: Phase 5, 6) · *Complexity: High*
+- **`P9.01` [Planned]** — Verified Project Deep-Dive generator (30s / 2m / architecture / trade-offs / Q&As).
+- **`P9.02` [Planned]** — Interactive 1-question-at-a-time mock interviewer (Python, SQL, ML, Backend, DSA, CS Fundamentals, HR).
+- **`P9.03` [Planned]** — Scoring rubric, ideal answer reveal & weak-topic history.
+
+---
+
+## Phase 10 — Networking & Recruiter Outreach (Dependencies: Phase 2, 6) · *Complexity: Low–Medium*
+- **`P10.01` [Planned]** — Recruiter/referral/alumni contact manager & interaction timeline.
+- **`P10.02` [Planned]** — Truthful personalized outreach & follow-up message drafter.
+
+---
+
+## Phase 11 — Approval-Gated Application Automation (Dependencies: Phase 7, 9, 10) · *Complexity: Very High*
+- **`P11.01` [Planned]** — Playwright form analyzer (Greenhouse/Lever/Ashby forms; browsers in `E:\JobOS_Cache\playwright`).
+- **`P11.02` [Planned]** — `approval_gated` autofill runner (halts automatically on OTP, CAPTCHA, legal questions, or ineligible/duplicate jobs).
+- **`P11.03` [Planned]** — Submission verification, screenshot proof & portal confirmation ID capture.
+
+---
+
+## Phase 12 — Analytics, Backups & Final Hardening (Dependencies: Phase 3–11) · *Complexity: Medium*
+- **`P12.01` [Planned]** — Role, company, location, job-source, resume-version conversion & response-time analytics.
+- **`P12.02` [Planned]** — Transparent Readiness, Competitiveness & Pipeline Health indicators (sample-size & uncertainty labeled).
+- **`P12.03` [Planned]** — Automated hot SQLite + vault backups, restore drill verification, full CSV/JSON export, security audit & release E2E tests.

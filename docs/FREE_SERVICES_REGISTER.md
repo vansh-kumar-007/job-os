@@ -1,0 +1,65 @@
+# Free-Services & Model License Register — JOB OS
+
+> **Non-Negotiable Rule:** **₹0 forever.** No credit card, no billing account, no paid subscriptions, and no undisclosed trial dependencies.  
+> Every external API, tool, and AI model must be verified against official documentation before integration.
+
+---
+
+## 1. Core Local Stack & Tools (₹0, Offline)
+
+| Dependency | License | Cost & Card Req | Storage / Path Rule | Notes & Limits |
+| :--- | :--- | :--- | :--- | :--- |
+| **Python 3.13 + `uv`** | PSF / MIT+Apache-2.0 | ₹0, no card | `.venv` in `D:\JobOS\.venv`; cache in `E:\JobOS_Cache\uv\` | Isolated from global Python 3.14.5 |
+| **FastAPI + Pydantic v2** | MIT | ₹0, no card | Installed in `D:\JobOS\.venv` | Local server bound to `127.0.0.1` |
+| **SQLite 3.50.4 (stdlib)** | Public Domain | ₹0, no card | `D:\JobOS_Data\System\job_os.db` | Built into Python; WAL + FTS5 |
+| **React + Vite + TypeScript + Tailwind + Recharts** | MIT | ₹0, no card | `pnpm` store in `E:\JobOS_Cache\pnpm\` | Local frontend bundle |
+| **Playwright + Chromium** | Apache 2.0 | ₹0, no card | `PLAYWRIGHT_BROWSERS_PATH=E:\JobOS_Cache\playwright\` | `approval_gated` mode; respects site TOS/CAPTCHAs |
+| **MiKTeX Portable or Tectonic** | FOSS / MIT | ₹0, no card | Cache in `E:\JobOS_Cache\latex\` | ~50 MB (Tectonic) or ~140 MB (MiKTeX Portable); engine chosen after inspecting user `.tex` |
+| **`pdfplumber` / `pypdfium2` / `poppler`** | MIT / Apache-2.0 / GPL | ₹0, no card | `poppler-26.02.0` already in `E:\Win_Softwares` | PDF text, links & visual QA |
+| **Git + Git Credential Manager** | GPLv2 / MIT | ₹0, no card | Configured locally (`vansh-kumar-007`) | Private GitHub repo hosting is free for individuals |
+
+---
+
+## 2. External APIs & Job Sources Register
+
+| Service | Official Doc / Portal | Cost & Card Req | Verified Rate Limits & Quotas | Usage Restrictions / Terms | Fallback When Exhausted / Blocked |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **GitHub REST API** | [docs.github.com/rest](https://docs.github.com/en/rest) | ₹0, no card | **60 req/hr** unauthenticated (per IP); **5,000 req/hr** with free read-only PAT | Track `x-ratelimit-remaining` & `x-ratelimit-reset`; do not send private code to cloud LLMs | Shallow local `git clone` / `git fetch` into `D:\JobOS_Data\Career_Vault\GitHub_Projects\` |
+| **Greenhouse Job Board API** | [developers.greenhouse.io/job-board.html](https://developers.greenhouse.io/job-board.html) | ₹0, no card | Public keyless GET endpoints (`boards-api.greenhouse.io/v1/boards/{token}/jobs`) | Intended for published job board access; poll politely | Manual URL/JD import |
+| **Lever Postings API** | [github.com/lever/postings-api](https://github.com/lever/postings-api) | ₹0, no card | Public keyless REST endpoints (`api.lever.co/v0/postings/{company}`) | Published postings only; polite caching & backoff | Manual URL/JD import |
+| **Ashby Job Postings API** | [developers.ashbyhq.com/docs/ashby-job-postings-api](https://developers.ashbyhq.com/docs/ashby-job-postings-api) | ₹0, no card | Public `jobPosting.list` feed (`listedOnly=true`) | Listed public roles only | Manual URL/JD import |
+| **Himalayas Remote Jobs API** | [himalayas.app/docs/remote-jobs-api](https://himalayas.app/docs/remote-jobs-api) | ₹0, no card | Unkeyed (lower rate limit); free account API key: **60 RPM / 10,000 RPD** (20 jobs/page) | Must use exact `applicationLink`, attribute Himalayas, and not redistribute to external job boards | Skip source for cycle; manual import |
+| **Remotive API** | [remotive.com](https://remotive.com/) | ₹0, no card | No key; **24-hour listing delay**; max **4 fetches/day** advised; **>2 RPM blocked** | Must attribute Remotive & link to original URL; republishing to job aggregators prohibited | Skip source for cycle; manual import |
+| **Jobicy RSS / Feed** | [jobicy.com/jobs-rss-feed](https://jobicy.com/jobs-rss-feed) | ₹0, no card | Public RSS; respect HTTP `429` & `Retry-After`; poll ≤1/hr | Requires attribution; unkeyed URLs point to Jobicy listing | Skip source for cycle |
+| **The Muse API v2** | [themuse.com/developers/api/v2](https://www.themuse.com/developers/api/v2) | ₹0, no card | **500 req/hr** unauthenticated; **3,600 req/hr** with free registered key | Respect `X-RateLimit-*` headers | Skip source for cycle |
+| **Adzuna API (India `in`)** | [developer.adzuna.com](https://developer.adzuna.com/) | ₹0, no card (App ID + Key) | Dynamic free evaluation quota displayed in developer dashboard | **Strict Condition:** Free tier permitted for personal/academic/evaluation use; commercial/production use has a **14-day trial limit**. Personal local-only use only if confirmed inside user dashboard | Disable Adzuna adapter cleanly; rely on ATS + manual import |
+| **Gemini API Free Tier** | [ai.google.dev](https://ai.google.dev/) | ₹0, **no billing account attached** | Evaluated per project: ~**5–15 RPM**, ~**250k TPM**, ~**20–250 RPD** (varies by active Flash/Lite model, resets midnight PT; check AI Studio Rate Limits Dashboard) | **Current models:** Gemini 3.x Flash/Lite (`gemini-3.5-flash-lite`, `gemini-3.8-flash`); `gemini-2.5-*` deprecated/routed as of Dec 2026. **Privacy:** Free-tier inputs/outputs may be human-reviewed & used for model training. **Billing Risk:** **Grounding with Google Search is NOT free on free tier** ($14/1k requests on Paid Tier after 5k/mo) — **STRICTLY DISABLED** (`GEMINI_DISABLE_GROUNDING=true`) | Automatic fallback to Local Ollama or Deterministic Python Engine |
+
+### Indian Job Portals — Individual Verification Summary
+> **Policy:** Never bypass authentication, WAFs, CAPTCHAs, or Terms of Service.
+
+| Platform | Public Candidate Search API? | ToS / Technical Restrictions | JOB OS Supported Workflow |
+| :--- | :--- | :--- | :--- |
+| **Naukri** (`naukri.com`) | No (B2B recruiter APIs only) | Prohibits automated bots/scrapers; Cloudflare/IP blocking | Permanent Manual URL / JD / CSV import |
+| **LinkedIn** | No open candidate job-search API | User Agreement explicitly prohibits scraping/bots; active enforcement | Permanent Manual URL / JD / CSV import |
+| **Indeed India** | No (Employer/ATS partner APIs only) | Prohibits automated scraping outside partner APIs; rate-limit/CAPTCHA defenses | Permanent Manual URL / JD / CSV import |
+| **Foundit** (`foundit.in`) | No public search API | Terms prohibit bots/crawlers, anti-bot bypass & automated DB extraction | Permanent Manual URL / JD / CSV import |
+| **Wellfound** | No open search API | Prohibits unauthorized automated data harvesting | Permanent Manual URL / JD / CSV import |
+| **Internshala** | No public API | Prohibits automated access & scraping | Permanent Manual URL / JD / CSV import |
+| **Unstop** | No public API | Prohibits automated scraping/bots | Permanent Manual URL / JD / CSV import |
+| **Cutshort** | No open API | Auth-gated profiles/jobs; scraping violates ToS | Permanent Manual URL / JD / CSV import |
+
+---
+
+## 3. AI Provider & Local Model Weight License Register
+
+> **Important Distinction:** The **Ollama runtime** is **MIT-licensed**, **but individual downloaded model weights carry their own separate licenses and restrictions.**
+
+| Model Family | Typical Size (Q4) | Fit on Local Hardware (RTX 3050 6GB + 15.71 GB RAM) | Model Weight License | Key License Obligations / Restrictions |
+| :--- | :--- | :--- | :--- | :--- |
+| **Qwen 2.5** (`3B` / `7B` Instruct) | ~2.0 GB (`3B`), ~4.7 GB (`7B`) | `3B`: Comfortable in 6GB VRAM · `7B`: Tight fit (benchmark in `P6.02`) | **Apache 2.0** (most Qwen 2.5 weights; verify tag before pull) | Permissive; preserve copyright/license notices if redistributed |
+| **DeepSeek-R1 / V3** (Distill `1.5B`/`7B`/`8B`) | ~1.1–5.0 GB | `1.5B`/`7B`: Benchmark in `P6.02` | **MIT License** | Permissive; preserve copyright & license notice |
+| **Llama 3.2** (`1B` / `3B`) | ~1.3–2.0 GB | `3B`: Comfortable in 6GB VRAM | **Llama Community License** (Custom Conditional) | 700M MAU commercial cap; must display `"Built with Llama"` if redistributing/UI-publishing; cannot train competing LLMs |
+| **Gemma** (`Gemma 2/3` `2B`/`4B`) | ~1.6–3.0 GB | `4B`: Fits 6GB VRAM (benchmark in `P6.02`) | **Google Gemma Terms of Use** (newer Gemma 4 shifting to Apache 2.0; verify exact tag) | Custom acceptable-use policy & redistribution terms |
+
+*Before locking a default Ollama model in `P6.02`, we will verify the exact pulled model tag's license file on `ollama.com/library/<model>` and benchmark latency/VRAM/JSON adherence on this machine.*
