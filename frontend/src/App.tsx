@@ -5,6 +5,7 @@ import { AppShell } from "./components/AppShell";
 import { NAV_ITEMS } from "./navigation";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { OverviewPage } from "./pages/OverviewPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 export function AppContent() {
@@ -64,10 +65,16 @@ export function AppContent() {
           }
         />
         <Route
+          path="/profile"
+          element={<ProfilePage />}
+        />
+        <Route
           path="/settings"
           element={<SettingsPage onThemeSync={(next) => setTheme(next)} />}
         />
-        {NAV_ITEMS.filter((item) => item.path !== "/" && item.path !== "/settings").map(
+        {NAV_ITEMS.filter(
+          (item) => item.path !== "/" && item.path !== "/settings" && item.path !== "/profile",
+        ).map(
           (item) => (
             <Route
               key={item.id}

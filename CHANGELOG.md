@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.01`–`P2.09`):** Early Usable Career & Application Core (Profile CRUD, Skills matrix, Manual URL/JD import, Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders).
+- **Phase 2 (`P2.02`–`P2.09`):** Skills matrix (`L0`–`L5`), Manual URL/JD import, Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.01] — 2026-12-02 (Milestone P2.01 — Verified)
+
+### Added / Fixed
+- Added sequential migration `0002_profile_and_education.sql` (`candidate_profile` and `education_records` tables with FK cascade and integer constraints).
+- Added Pydantic schemas (`backend/app/schemas/profile.py`), SQLite service (`backend/app/services/profile_service.py`), and REST endpoints (`GET`/`PUT /api/v1/profile`, `POST`/`GET`/`PATCH`/`DELETE /api/v1/profile/education`) under `backend/app/api/v1/profile.py`.
+- Updated `backend/app/core/exceptions.py` (`jsonable_encoder` with `BaseException: str`) so field-validator `ValueError` details serialize cleanly in HTTP `422` validation envelopes.
+- Updated `backend/tests/test_p1_03_database.py` to compare against `discover_migrations(DEFAULT_MIGRATIONS_DIR)` cleanly as sequential migrations advance.
+- Added React Profile UI (`frontend/src/pages/ProfilePage.tsx`, `frontend/src/api/profile.ts`) with empty/onboarding, edit, validation, and confirmed delete flows, plus `204 No Content` support in `frontend/src/api/client.ts`.
+
+### Verified
+- Backend `pytest`: `23 passed` across Phase 1 foundation + `test_p2_01_profile.py` (empty state, upsert, validation `422`s, education CRUD & cascade).
+- Frontend `tsc -b && vite build` (`1654` modules) + `vitest run`: `5 passed` (`App.test.tsx` `4` + `ProfilePage.test.tsx` `1`).
+- Applied `0002_profile_and_education` cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`).
 
 ---
 

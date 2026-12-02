@@ -11,16 +11,19 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.core.exceptions import DatabaseError
 from app.db import DatabaseManager, apply_migrations
+from app.db.migrator import DEFAULT_MIGRATIONS_DIR, discover_migrations
 from app.main import create_app
 
 
 def test_sqlite_pragmas_and_integrity(tmp_path: Path) -> None:
+    expected_migrations = [f"{version}_{name}" for version, name, _ in discover_migrations(DEFAULT_MIGRATIONS_DIR)]
     db_path = tmp_path / "System" / "job_os.db"
     db = DatabaseManager(db_path)
     result = apply_migrations(db)
 
-    assert result.applied == ["0001_foundation"]
-    assert result.total_applied == 1
+    assert "0001_foundation" in result.applied
+    assert result.applied == expected_migrations
+    assert result.total_applied == len(expected_migrations)
 
     status = db.check_integrity()
     assert status["journal_mode"] == "wal"
@@ -33,8 +36,8 @@ def test_sqlite_pragmas_and_integrity(tmp_path: Path) -> None:
     # Idempotent re-run skips already applied migration
     second = apply_migrations(db)
     assert second.applied == []
-    assert second.skipped == ["0001_foundation"]
-    assert second.total_applied == 1
+    assert second.skipped == expected_migrations
+    assert second.total_applied == len(expected_migrations)
 
 
 def test_foreign_key_enforcement_and_transaction_rollback(tmp_path: Path) -> None:
@@ -101,5 +104,6 @@ def test_health_reports_database_status(tmp_path: Path) -> None:
         assert body["database"]["connected"] is True
         assert body["database"]["journal_mode"] == "wal"
         assert body["database"]["foreign_keys_enabled"] is True
-        assert body["database"]["migrations_applied"] == 1
+        expected_count = len(discover_migrations(DEFAULT_MIGRATIONS_DIR))
+        assert body["database"]["migrations_applied"] == expected_count
         assert body["database"]["db_path"] == str((data_dir / "System" / "job_os.db").resolve())

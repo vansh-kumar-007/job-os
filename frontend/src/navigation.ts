@@ -99,8 +99,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "My Profile",
     path: "/profile",
     group: "CAREER",
-    phaseLabel: "Phase 2",
-    status: "planned",
+    phaseLabel: "Phase 2 (Active)",
+    status: "active",
     summary:
       "Dynamic Candidate Profile and Education editor (never hardcoded into application logic).",
     plannedCapabilities: [

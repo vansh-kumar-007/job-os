@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -87,7 +88,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             content=_envelope(
                 "VALIDATION_ERROR",
                 "Request validation failed.",
-                {"errors": exc.errors()},
+                {"errors": jsonable_encoder(exc.errors(), custom_encoder={BaseException: str})},
             ),
         )
 
