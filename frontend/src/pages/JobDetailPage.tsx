@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, ExternalLink, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, Pencil, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  evaluateJobEligibility,
+  fetchJobEligibility,
+  type EligibilityBundle,
+  type EligibilityItemStatus,
+  type EligibilityOverallStatus,
+} from "../api/eligibility";
 import { fetchJobDetail, type JobDetail } from "../api/jobs";
 import {
   createRequirement,
@@ -27,6 +34,62 @@ function classificationBadge(cls: RequirementClassification): {
   if (cls === "preferred") return { label: "Preferred", tone: "sage" };
   if (cls === "optional") return { label: "Optional", tone: "charcoal" };
   return { label: "Needs Review", tone: "earth" };
+}
+
+function eligibilityOverallClasses(status: EligibilityOverallStatus): {
+  label: string;
+  cls: string;
+} {
+  if (status === "eligible") {
+    return {
+      label: "ELIGIBLE",
+      cls: "border-emerald-700/40 bg-emerald-700/12 text-emerald-800 dark:text-emerald-300",
+    };
+  }
+  if (status === "ineligible") {
+    return {
+      label: "INELIGIBLE",
+      cls: "border-red-700/40 bg-red-700/12 text-red-700 dark:text-red-300",
+    };
+  }
+  if (status === "needs_review") {
+    return {
+      label: "NEEDS REVIEW",
+      cls: "border-amber-600/45 bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    };
+  }
+  return {
+    label: "UNKNOWN",
+    cls: "border-zinc-500/40 bg-zinc-500/12 text-zinc-700 dark:text-zinc-300",
+  };
+}
+
+function eligibilityItemBadge(status: EligibilityItemStatus): {
+  label: string;
+  cls: string;
+} {
+  if (status === "pass") {
+    return {
+      label: "PASS",
+      cls: "border-emerald-700/35 bg-emerald-700/12 text-emerald-800 dark:text-emerald-300",
+    };
+  }
+  if (status === "fail") {
+    return {
+      label: "FAIL",
+      cls: "border-red-700/40 bg-red-700/12 text-red-700 dark:text-red-300",
+    };
+  }
+  if (status === "unknown") {
+    return {
+      label: "UNKNOWN / REVIEW",
+      cls: "border-amber-600/45 bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    };
+  }
+  return {
+    label: "NOT APPLICABLE",
+    cls: "border-zinc-500/35 bg-zinc-500/10 text-zinc-600 dark:text-zinc-400",
+  };
 }
 
 interface ReqFormState {
@@ -78,6 +141,8 @@ export function JobDetailPage() {
 
   const [job, setJob] = useState<JobDetail | null>(null);
   const [reqBundle, setReqBundle] = useState<JobRequirementsBundle | null>(null);
+  const [eligBundle, setEligBundle] = useState<EligibilityBundle | null>(null);
+  const [evaluatingElig, setEvaluatingElig] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -103,15 +168,17 @@ export function JobDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const [jobData, bundle] = await Promise.all([
+      const [jobData, bundle, eligData] = await Promise.all([
         fetchJobDetail(numericJobId),
         fetchJobRequirements(numericJobId, {
           classification: classFilter,
           category_group: groupFilter,
         }),
+        fetchJobEligibility(numericJobId).catch(() => null),
       ]);
       setJob(jobData);
       setReqBundle(bundle);
+      setEligBundle(eligData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load job workbench.");
     } finally {
@@ -140,6 +207,26 @@ export function JobDetailPage() {
       });
     } finally {
       setExtracting(false);
+    }
+  };
+
+  const handleEvaluateEligibility = async () => {
+    setEvaluatingElig(true);
+    setFeedback(null);
+    try {
+      const report = await evaluateJobEligibility(numericJobId);
+      setFeedback({
+        kind: "ok",
+        text: `Deterministic eligibility check completed: ${report.overall_status.toUpperCase()} (${report.passed_count} pass, ${report.failed_count} fail, ${report.unknown_count} unknown/review).`,
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Eligibility check failed.",
+      });
+    } finally {
+      setEvaluatingElig(false);
     }
   };
 
@@ -344,6 +431,128 @@ export function JobDetailPage() {
           badge={<StatusBadge label="Review" tone="earth" />}
         />
       </div>
+
+      {/* Deterministic Eligibility Report */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif-heading text-lg font-semibold text-[var(--text-primary)]">
+              Deterministic Eligibility Evaluation
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Rule-based check against your Profile, Education, and Skills Matrix. Missing
+              fields remain Unknown rather than causing false rejection.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {eligBundle?.latest && (
+              <span
+                className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                  eligibilityOverallClasses(eligBundle.latest.overall_status).cls
+                }`}
+              >
+                {eligibilityOverallClasses(eligBundle.latest.overall_status).label}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={evaluatingElig}
+              onClick={() => void handleEvaluateEligibility()}
+              className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-forest)] px-3.5 py-1.5 text-xs font-medium text-[#E9E2D0] hover:opacity-95 disabled:opacity-60"
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              {evaluatingElig
+                ? "Evaluating..."
+                : eligBundle?.latest
+                  ? "Recalculate Eligibility"
+                  : "Run Eligibility Check"}
+            </button>
+          </div>
+        </div>
+
+        {!eligBundle?.latest ? (
+          <p className="rounded border border-dashed border-[var(--border-subtle)] p-3 text-xs text-[var(--text-secondary)]">
+            No eligibility check recorded yet. Review structured requirements below, then click{" "}
+            <strong>Run Eligibility Check</strong>.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {eligBundle.latest.is_stale && (
+              <div className="rounded border border-amber-600/45 bg-amber-500/15 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                Your Candidate Profile or Job Requirements changed after this evaluation (
+                {eligBundle.latest.evaluated_at.slice(0, 10)}). Click{" "}
+                <strong>Recalculate Eligibility</strong> to create a fresh snapshot.
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+              <div className="rounded border border-emerald-700/30 bg-emerald-700/10 px-3 py-2">
+                <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+                  Passed: {eligBundle.latest.passed_count}
+                </span>
+              </div>
+              <div className="rounded border border-red-700/30 bg-red-700/10 px-3 py-2">
+                <span className="font-semibold text-red-700 dark:text-red-300">
+                  Definite Fail: {eligBundle.latest.failed_count}
+                </span>
+              </div>
+              <div className="rounded border border-amber-600/35 bg-amber-500/12 px-3 py-2">
+                <span className="font-semibold text-amber-800 dark:text-amber-300">
+                  Unknown / Review: {eligBundle.latest.unknown_count}
+                </span>
+              </div>
+              <div className="rounded border border-zinc-500/30 bg-zinc-500/10 px-3 py-2">
+                <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                  Non-Mandatory / N/A: {eligBundle.latest.not_applicable_count}
+                </span>
+              </div>
+            </div>
+
+            {eligBundle.latest.missing_profile_fields.length > 0 && (
+              <p className="text-xs text-[var(--text-secondary)]">
+                <strong>Missing candidate fields (not treated as fail):</strong>{" "}
+                {eligBundle.latest.missing_profile_fields.join(", ")}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {eligBundle.latest.items.map((item) => {
+                const st = eligibilityItemBadge(item.item_status);
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs space-y-1"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        [{item.category.toUpperCase()}] {item.criterion_label}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${st.cls}`}
+                      >
+                        {st.label}
+                      </span>
+                    </div>
+                    <p className="text-[var(--text-secondary)]">{item.reason}</p>
+                    {item.action_required && (
+                      <p className="text-amber-800 dark:text-amber-300">
+                        Action: {item.action_required}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {eligBundle.history.length > 1 && (
+              <p className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                Audit history: {eligBundle.history.length} saved eligibility evaluations (rule{" "}
+                {eligBundle.latest.rule_version}).
+              </p>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Add/Edit Requirement Modal Card */}
       {showReqForm && (

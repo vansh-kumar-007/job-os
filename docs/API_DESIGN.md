@@ -37,6 +37,7 @@
 - `POST /jobs/import/parse` — Deterministic raw JD paste parsing into review draft with duplicate detection & company matching.
 - `POST /jobs` · `GET /jobs` · `GET /jobs/{id}` · `PATCH /jobs/{id}` · `DELETE /jobs/{id}` — Save reviewed jobs, auto-link company workspace & archive JD snapshot cleanly.
 - `GET /jobs/{id}/requirements` · `POST /jobs/{id}/requirements/extract` · `POST /jobs/{id}/requirements` · `PATCH /jobs/{id}/requirements/{req_id}` · `DELETE /jobs/{id}/requirements/{req_id}` — Structured requirements management & provenance (`P2.05`).
+- `GET /jobs/{id}/eligibility` · `POST /jobs/{id}/eligibility/evaluate` — Rule-based deterministic eligibility evaluation & snapshot history (`P2.06`).
 - `POST /jobs/import/csv` *(Planned Phase 4)* · `POST /jobs/discover/run` *(Planned Phase 4)* · `POST /jobs/{id}/recalculate-fit` *(Planned P2.07)*.
 
 ### Companies & Workspaces (Phase 2 & 6)

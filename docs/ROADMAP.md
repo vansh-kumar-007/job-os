@@ -35,7 +35,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 - **`P2.03` [Verified]** — Manual Job Import (URL fetch where permitted + raw JD paste + structured extraction).
 - **`P2.04` [Verified]** — Company record creation + automatic `D:\JobOS_Data\Companies\<Slug>\` folder tree + `company.json`.
 - **`P2.05` [Verified]** — Job requirements parser & storage (mandatory vs preferred skills, degree, batch, CGPA, YOE).
-- **`P2.06` [Planned]** — Deterministic Eligibility Checker (evaluates B.Tech Civil / 2027 batch / CGPA / YOE rules transparently).
+- **`P2.06` [Verified]** — Deterministic Eligibility Checker (evaluates degree, branch, graduation batch, CGPA/scale, backlogs, experience & mandatory gates transparently).
 - **`P2.07` [Planned]** — Explainable Job-Fit Scoring Engine (`0`–`100` transparent `+/-` factor ledger).
 - **`P2.08` [Planned]** — Application 16-state lifecycle tracker & immutable `application_events` history.
 - **`P2.09` [Planned]** — Follow-up date rules, due reminders & editable action queue.

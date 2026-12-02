@@ -119,6 +119,34 @@ describe("JobDetailPage Requirements Workbench", () => {
         requirements = requirements.map((r) => (r.id === 12 ? { ...r, ...patch } : r));
         return new Response(JSON.stringify(requirements[1]), { status: 200 });
       }
+      if (url === "/api/v1/jobs/1/eligibility" && method === "GET") {
+        return new Response(JSON.stringify({ job_id: 1, latest: null, history: [] }), {
+          status: 200,
+        });
+      }
+      if (url === "/api/v1/jobs/1/eligibility/evaluate" && method === "POST") {
+        return new Response(
+          JSON.stringify({
+            id: 50,
+            job_id: 1,
+            rule_version: "elig_v1.0",
+            overall_status: "eligible",
+            passed_count: 1,
+            failed_count: 0,
+            unknown_count: 0,
+            not_applicable_count: 1,
+            reasons: ["All 1 evaluated mandatory requirements passed."],
+            missing_profile_fields: [],
+            suggested_actions: [],
+            profile_updated_at: null,
+            requirements_count: 2,
+            evaluated_at: "2026-12-02T00:05:00Z",
+            is_stale: false,
+            items: [],
+          }),
+          { status: 200 },
+        );
+      }
       return new Response("Not Found", { status: 404 });
     });
 
@@ -137,6 +165,11 @@ describe("JobDetailPage Requirements Workbench", () => {
     fireEvent.click(screen.getByRole("button", { name: /Confirm Docker/i }));
     await waitFor(() => {
       expect(screen.getByText("1 user-confirmed")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Run Eligibility Check/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Deterministic eligibility check completed: ELIGIBLE/i)).toBeInTheDocument();
     });
   });
 });

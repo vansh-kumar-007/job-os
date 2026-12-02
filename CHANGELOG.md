@@ -8,7 +8,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.06`–`P2.09`):** Deterministic Eligibility Checker, Explainable Fit Score, 16-State Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.07`–`P2.09`):** Explainable Job-Fit Score (`+/-` factor ledger), 16-State Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.06] — 2026-12-02 (Milestone P2.06 — Verified)
+
+### Added
+- Added sequential migration `0007_eligibility_assessments.sql` (`eligibility_assessments` & `eligibility_assessment_items` immutable snapshot tables).
+- Implemented rule-based deterministic Eligibility Checker (`elig_v1.0` in `backend/app/services/eligibility_service.py`, `backend/app/schemas/eligibility.py`, `backend/app/api/v1/eligibility.py`) enforcing zero LLM usage, strict missing-info preservation (`unknown`/`needs_review`, never silent rejection), unverified CGPA scale protection, branch ambiguity flagging, and automatic staleness detection when profile/requirements change.
+- Added color-coded Eligibility Report & Recalculate panel inside `JobDetailPage.tsx` (`frontend/src/api/eligibility.ts`, `frontend/src/pages/JobDetailPage.test.tsx`).
+
+### Verified
+- Backend `pytest`: `47 passed` (including `test_p2_06_eligibility.py` covering eligible, definite CGPA/branch ineligibility, missing fields, scale ambiguity, and stale snapshot audit history).
+- Frontend `tsc -b && vite build` (`1663` modules) + `vitest run`: `9 passed` across 6 test files.
+- Verified `0007_eligibility_assessments` against disposable backup copy and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`).
 
 ---
 
