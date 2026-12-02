@@ -114,7 +114,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P3.03` — Global search, filtering, sorting, and verified empty/error states — **Verified**
 
 ### Phase 4 — Automated Job Discovery & Deduplication
-- [ ] `P4.01` — Official/public ATS connectors (Greenhouse, Lever, Ashby) — **Planned**
+- [x] `P4.01` — Official/public ATS connectors (Greenhouse, Lever Global/EU, Ashby) — **Verified** (`0013`, `/api/v1/ats`, preview-before-import UI, [ATS Connectors](docs/ATS_CONNECTORS.md))
 - [ ] `P4.02` — Permitted free job feed connectors (Remotive, Himalayas, Jobicy, The Muse, optional personal Adzuna `in`) — **Planned**
 - [ ] `P4.03` — Bulk CSV job importer + normalization pipeline — **Planned**
 - [ ] `P4.04` — Multi-signal job deduplication engine — **Planned**
@@ -170,6 +170,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [System Architecture & ADRs](docs/ARCHITECTURE.md)
 - [Database Schema](docs/DATABASE_SCHEMA.md)
+- [ATS Connectors (`P4.01`)](docs/ATS_CONNECTORS.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

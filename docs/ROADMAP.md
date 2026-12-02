@@ -50,7 +50,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ---
 
 ## Phase 4 — Automated Job Discovery & Deduplication (Dependencies: Phase 2) · *Complexity: High*
-- **`P4.01` [Planned]** — Official/public ATS integrations: Greenhouse, Lever, Ashby.
+- **`P4.01` [Verified]** — Official/public ATS integrations: Greenhouse, Lever (Global & EU), Ashby (`isListed=true` public API) with hardened HTTPS allowlisted client, preview-before-import UI, idempotent re-sync preserving user edits, and sync run audit history (`docs/ATS_CONNECTORS.md`).
 - **`P4.02` [Planned]** — Free public feed adapters: Remotive, Himalayas, Jobicy RSS, The Muse, optional personal Adzuna (`in`) with attribution/quota locks.
 - **`P4.03` [Planned]** — Bulk CSV job importer + normalization pipeline.
 - **`P4.04` [Planned]** — Multi-signal deduplication engine retaining `job_sources`.

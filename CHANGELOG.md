@@ -8,7 +8,28 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 4 (`P4.01`–`P4.04`):** Automated Job Discovery & Deduplication (Greenhouse, Lever, Ashby, Remotive, Himalayas, Jobicy, The Muse, CSV importer) — ready for user authorization.
+- **Phase 4 (`P4.02`–`P4.04`):** Free Public Feeds (Remotive, Himalayas, Jobicy RSS, The Muse, optional personal Adzuna `in`), Bulk CSV Job Importer, and Cross-Provider Deduplication — pending user authorization.
+
+---
+
+## [0.4.0-p4.01] — 2026-12-02 (Milestone P4.01 — Verified)
+
+### Added
+- Added forward-only migration `0013_ats_connectors.sql` creating `ats_board_sources`, `ats_sync_runs`, and `ats_posting_links` for registered ATS job boards, preview/import audit trails, checksum comparison, and user-edit protection.
+- Built modular public ATS connector package (`backend/app/services/ats/`):
+  - Hardened HTTPS JSON client (`http_client.py`) with strict per-provider host allowlists (`boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co`, `api.ashbyhq.com`), validated redirects, token sanitization, `15s` timeouts, `10 MiB` payload caps, and bounded `429 Retry-After` / transient retries.
+  - Unified base normalization & script-safe HTML-to-text converter (`base.py`) integrating deterministic JD extraction (`job_parser.py`).
+  - Official read-only keyless connectors: `greenhouse.py`, `lever.py` (Global + EU endpoints + multi-page `skip`/`limit` pagination + `lists` extraction + raw disclosed `salaryRange`), and `ashby.py` (Public Job Posting API `?includeCompensation=true` filtered strictly to `isListed == true`, preserving original currency/intervals honestly).
+- Implemented ATS board registry, connection testing, live preview classification (`new`, `updated`, `unchanged`, `potential_duplicate`, `would_delist_count`), idempotent sync, user-edit preservation (`update_job` tracking `user_edited_fields_json` + `user_confirmed` requirement preservation), and non-destructive removed-job flagging (`is_present_on_board = 0`, `is_active = 0`) in `backend/app/services/ats_service.py`, `backend/app/schemas/ats.py`, and `backend/app/api/v1/ats.py`.
+- Built typed frontend client `frontend/src/api/ats.ts` and shared `AtsBoardPanel.tsx` UI integrated into `CompaniesPage.tsx` and `JobDiscoveryPage.tsx` ("Method C: Official Public ATS Boards") with strict Preview-Before-Import confirmation, selective checkboxes, `Import Selected` / `Import All`, connection validation diagnostics, and sync run history tables.
+- Added [docs/ATS_CONNECTORS.md](docs/ATS_CONNECTORS.md) and synchronized [docs/FREE_SERVICES_REGISTER.md](docs/FREE_SERVICES_REGISTER.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md), and [docs/API_DESIGN.md](docs/API_DESIGN.md).
+
+### Verified
+- Backend `pytest`: **`66 passed`** (`tests/test_p4_01_ats.py` covering URL/token validation, SSRF/allowlist/redirect/size/429 guardrails, Greenhouse HTML unescaping/dedup/re-sync/user-edit preservation/delisting, Lever Global+EU multi-page pagination, Ashby `isListed` strict filtering + USD compensation preservation, partial-failure SQLite rollback safety, and FastAPI route integration).
+- Frontend `tsc -b && vite build` (`1676` modules) + `vitest run`: **`16 passed` across 11 test files** (including `AtsBoardPanel.test.tsx`).
+- `uv lock --check --offline`: resolved 26 packages cleanly (`0` errors).
+- Verified `0013_ats_connectors` against disposable copy of `job_os_pre_p4_01.db` and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`total_applied = 13`, `integrity = ok`, `0` sample rows).
+- Live simultaneous `uvicorn` + `vite preview` smoke verification (`smoke_p4_01.py`): **`P4_01_LIVE_SMOKE_OK`**.
 
 ---
 

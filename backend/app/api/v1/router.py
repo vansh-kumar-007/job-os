@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.applications import router as applications_router
+from app.api.v1.ats import router as ats_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.eligibility import router as eligibility_router
 from app.api.v1.followups import router as followups_router
@@ -32,3 +33,4 @@ api_v1_router.include_router(scoring_router)
 api_v1_router.include_router(applications_router)
 api_v1_router.include_router(followups_router)
 api_v1_router.include_router(companies_router)
+api_v1_router.include_router(ats_router)

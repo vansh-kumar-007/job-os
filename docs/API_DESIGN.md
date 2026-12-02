@@ -39,7 +39,15 @@
 - `GET /jobs/{id}/requirements` · `POST /jobs/{id}/requirements/extract` · `POST /jobs/{id}/requirements` · `PATCH /jobs/{id}/requirements/{req_id}` · `DELETE /jobs/{id}/requirements/{req_id}` — Structured requirements management & provenance (`P2.05`).
 - `GET /jobs/{id}/eligibility` · `POST /jobs/{id}/eligibility/evaluate` — Rule-based deterministic eligibility evaluation & snapshot history (`P2.06`).
 - `GET /jobs/{id}/fit` · `POST /jobs/{id}/fit/evaluate` — Explainable `fit_v1.0` scoring breakdown, data coverage & priority (`P2.07`).
-- `POST /jobs/import/csv` *(Planned Phase 4)* · `POST /jobs/discover/run` *(Planned Phase 4)*.
+- `POST /jobs/import/csv` *(Planned Phase 4 — `P4.03`)* · `POST /jobs/discover/run` *(Planned Phase 4 — `P4.02`)*.
+
+### Official Public ATS Connectors (Phase 4 — `P4.01`)
+- `POST /ats/extract-identifier` — Parse pasted Greenhouse / Lever (Global or EU) / Ashby public board URL or identifier cleanly with company & existing-board match checks.
+- `POST /ats/test-connection` — Validate live connectivity, HTTP allowlist guardrails, and posting count on an unsaved or registered board without persisting jobs.
+- `GET /ats/sources` · `POST /ats/sources` · `PATCH /ats/sources/{id}` · `DELETE /ats/sources/{id}` — Register, toggle, edit, and disconnect public ATS boards linked to company workspaces (`DELETE` preserves imported jobs and files).
+- `POST /ats/sources/{id}/preview` — Fetch live postings on demand and classify `new`, `updated`, `unchanged`, `potential_duplicate`, and `would_delist_count` before saving.
+- `POST /ats/sources/{id}/sync` — Explicit user-triggered import (`selected_external_ids` or `import_all=true`), idempotent upsert preserving user-edited fields, and non-destructive removed-job flagging (`is_present_on_board=0`, `is_active=0`).
+- `GET /ats/sources/{id}/runs` — Inspect chronological ATS `test` / `preview` / `import` audit history (`ats_sync_runs`).
 
 ### Companies & Workspaces (Phase 2 & 6)
 - `GET /companies/match` — Case-insensitive & punctuation-normalized duplicate lookup.

@@ -18,6 +18,7 @@ import {
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PaginationBar } from "../components/list/PaginationBar";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
+import { AtsBoardPanel } from "../components/AtsBoardPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -162,6 +163,8 @@ export function JobDiscoveryPage() {
     page,
     setSearchParams,
   ]);
+
+  const [showAtsPanel, setShowAtsPanel] = useState(false);
 
   const loadJobs = useCallback(
     async (selectId?: number | null) => {
@@ -464,6 +467,30 @@ export function JobDiscoveryPage() {
             </button>
           </form>
         )}
+      </section>
+
+      {/* Official Public ATS Boards (Greenhouse, Lever Global/EU, Ashby) */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif-heading text-base font-semibold text-[var(--text-primary)]">
+              Method C: Official Public ATS Boards (Greenhouse · Lever · Ashby)
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Fetch live public postings from company ATS feeds with strict preview-before-import
+              and idempotent re-sync.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAtsPanel((prev) => !prev)}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+          >
+            {showAtsPanel ? "Hide ATS Connectors" : "Open ATS Connectors"}
+          </button>
+        </div>
+
+        {showAtsPanel && <AtsBoardPanel onJobsImported={() => void loadJobs()} />}
       </section>
 
       {/* Review & Edit Parsed Draft Before Saving */}

@@ -19,6 +19,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PaginationBar } from "../components/list/PaginationBar";
 import { MetricCard } from "../components/MetricCard";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
+import { AtsBoardPanel } from "../components/AtsBoardPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -843,6 +844,16 @@ export function CompaniesPage() {
                       </div>
                     ))}
                   </div>
+                </div>
+
+                <div className="border-t border-[var(--border-subtle)] pt-4">
+                  <AtsBoardPanel
+                    key={selectedDetail.id}
+                    compact
+                    companyId={selectedDetail.id}
+                    companyName={selectedDetail.name}
+                    onJobsImported={() => void loadCompanies(selectedDetail.id)}
+                  />
                 </div>
 
                 <div>

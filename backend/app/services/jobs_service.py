@@ -749,6 +749,22 @@ def update_job(db: DatabaseManager, job_id: int, payload: JobUpdatePayload) -> J
                 job_id,
             ),
         )
+        if updates:
+            ats_links = conn.execute(
+                "SELECT id, user_edited_fields_json FROM ats_posting_links WHERE job_id = ?;",
+                (job_id,),
+            ).fetchall()
+            for link in ats_links:
+                try:
+                    raw_edited = json.loads(link["user_edited_fields_json"] or "[]")
+                    existing_edited = {str(x) for x in raw_edited if isinstance(x, str)}
+                except json.JSONDecodeError:
+                    existing_edited = set()
+                merged = sorted(existing_edited | {str(k) for k in updates.keys()})
+                conn.execute(
+                    "UPDATE ats_posting_links SET user_edited_fields_json = ? WHERE id = ?;",
+                    (json.dumps(merged), link["id"]),
+                )
         return _fetch_job_detail_in_conn(conn, job_id)
 
 
