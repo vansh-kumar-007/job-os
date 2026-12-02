@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobDiscoveryPage } from "./JobDiscoveryPage";
 
@@ -94,7 +95,11 @@ describe("JobDiscoveryPage", () => {
       return new Response("Not Found", { status: 404 });
     });
 
-    render(<JobDiscoveryPage />);
+    render(
+      <MemoryRouter>
+        <JobDiscoveryPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(/No jobs imported yet/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Raw Job Description Text/i), {

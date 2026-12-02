@@ -4,6 +4,7 @@ import { fetchHealth, type HealthResponse } from "./api/system";
 import { AppShell } from "./components/AppShell";
 import { NAV_ITEMS } from "./navigation";
 import { CompaniesPage } from "./pages/CompaniesPage";
+import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -74,6 +75,10 @@ export function AppContent() {
         <Route
           path="/jobs"
           element={<JobDiscoveryPage />}
+        />
+        <Route
+          path="/jobs/:jobId"
+          element={<JobDetailPage />}
         />
         <Route
           path="/profile"

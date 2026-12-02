@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.05`–`P2.09`):** Job Requirements parser, Deterministic Eligibility Checker, Explainable Fit Score (`+/-` factor ledger), 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.06`–`P2.09`):** Deterministic Eligibility Checker, Explainable Fit Score, 16-State Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.05] — 2026-12-02 (Milestone P2.05 — Verified)
+
+### Added
+- Enhanced SQL migration splitter in `backend/app/db/migrator.py` using `sqlite3.complete_statement` to support multi-statement triggers safely alongside forward migrations.
+- Added sequential migration `0006_job_requirements.sql` (`job_requirements` across 4 category groups, 33 structured subcategories, 4 classifications, provenance excerpts, confidence, user confirmation, and `matched_skill_id` link).
+- Implemented deterministic requirements extraction, skills linking, and CRUD service (`backend/app/services/requirements_service.py`, `backend/app/schemas/requirements.py`, `backend/app/api/v1/requirements.py`) preserving original `jd_raw_text` and protecting user-confirmed edits on re-extraction.
+- Created React `JobDetailPage` workbench at `/jobs/:jobId` (`frontend/src/pages/JobDetailPage.tsx`, `frontend/src/api/requirements.ts`, `frontend/src/pages/JobDetailPage.test.tsx`) and linked it from `JobDiscoveryPage`.
+
+### Verified
+- Backend `pytest`: `43 passed` (including `test_p2_05_requirements.py`: mandatory/preferred/educational/experience separation, missing CGPA scale honesty, provenance retention, confirmed-edit protection, original JD preservation).
+- Frontend `tsc -b && vite build` (`1662` modules) + `vitest run`: `9 passed` across 6 test files.
+- Verified `0006_job_requirements` on a disposable copy of the pre-Batch-2 SQLite backup and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`).
 
 ---
 

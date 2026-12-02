@@ -61,6 +61,33 @@ def discover_migrations(migrations_dir: Path) -> list[tuple[str, str, Path]]:
     return discovered
 
 
+def _split_sql_statements(sql_text: str) -> list[str]:
+    """Split SQL text into executable statements while keeping BEGIN...END triggers intact."""
+    statements: list[str] = []
+    buffer = ""
+    for part in sql_text.split(";"):
+        buffer += part + ";"
+        stripped = buffer.strip()
+        if not stripped or stripped == ";":
+            buffer = ""
+            continue
+        if sqlite3.complete_statement(stripped):
+            non_comment = "\n".join(
+                ln for ln in stripped.splitlines() if ln.strip() and not ln.strip().startswith("--")
+            ).strip()
+            if non_comment and non_comment != ";":
+                statements.append(stripped)
+            buffer = ""
+    leftover = buffer.strip()
+    if leftover and leftover != ";":
+        non_comment = "\n".join(
+            ln for ln in leftover.splitlines() if ln.strip() and not ln.strip().startswith("--")
+        ).strip()
+        if non_comment and non_comment != ";":
+            statements.append(leftover)
+    return statements
+
+
 def apply_migrations(
     db: DatabaseManager,
     migrations_dir: Path | None = None,
@@ -99,8 +126,7 @@ def apply_migrations(
 
             try:
                 with db.transaction(conn):
-                    statements = [s.strip() for s in sql_text.split(";") if s.strip()]
-                    for stmt in statements:
+                    for stmt in _split_sql_statements(sql_text):
                         conn.execute(stmt)
                     conn.execute(
                         "INSERT INTO schema_migrations (version, name, checksum, applied_at) "

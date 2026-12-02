@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P2.04` — Company Records & Automatic Workspaces)  
+> **Last Verified:** 2026-12-02 (Milestone `P2.05` — Structured Job Requirements Storage)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -33,7 +33,8 @@
 | `P2.02` | Phase 2 | Skills Matrix (`L0`–`L5`) & Verified Evidence Linking | **Verified** | `0003_skills_and_evidence.sql` (`skills`, `skill_evidence`, `skill_proficiency_history`), `/api/v1/skills` API, `SkillsPage` UI, `pytest` `25/25`, `vitest` `6/6` |
 | `P2.03` | Phase 2 | Manual Job Import (Safe URL Fetch, JD Paste & Parser) | **Verified** | `0004_jobs_import.sql`, SSRF/redirect/`robots.txt` fetcher (`job_parser.py`), `/api/v1/jobs` API, `JobDiscoveryPage` UI, `pytest` `38/38`, `vitest` `7/7` |
 | `P2.04` | Phase 2 | Company Records, Normalized Dedup & Auto Workspaces | **Verified** | `0005_companies_and_workspaces.sql`, normalized match check, `WorkspaceVaultManager` integration, `CompaniesPage` UI, failure recovery, `pytest` `41/41`, `vitest` `8/8` |
-| `P2.05`–`P2.09` | Phase 2 | Requirements, Eligibility, Explainable Fit, 16-State Applications & Follow-ups | **Planned** | Next Phase 2 batch awaiting approval |
+| `P2.05` | Phase 2 | Structured Job Requirements Storage & Provenance | **Verified** | `0006_job_requirements.sql`, `migrator.py` trigger-safe splitter, `requirements_service.py`, `/jobs/:jobId` workbench UI, `pytest` `43/43`, `vitest` `9/9` |
+| `P2.06`–`P2.09` | Phase 2 | Eligibility, Explainable Fit, 16-State Applications & Follow-ups | **Planned** | Next milestones in active Phase 2 Batch 2 |
 | `P3.01`–`P3.03` | Phase 3 | Master Dashboard & Command Center | **Planned** | SQL KPIs, funnel charts, FTS5 search |
 | `P4.01`–`P4.04` | Phase 4 | Automated Job Discovery & Deduplication | **Planned** | Greenhouse/Lever/Ashby, Remotive/Himalayas/Jobicy/Muse, CSV, dedup |
 | `P5.01`–`P5.04` | Phase 5 | Career Vault Docs & GitHub Portfolio Intelligence | **Planned** | Master `.pdf`/`.tex` ingestion, `vansh-kumar-007` code/commit inspection |

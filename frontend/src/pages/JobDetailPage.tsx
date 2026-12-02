@@ -1,0 +1,650 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, ExternalLink, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { fetchJobDetail, type JobDetail } from "../api/jobs";
+import {
+  createRequirement,
+  deleteRequirement,
+  extractJobRequirements,
+  fetchJobRequirements,
+  SUBCATEGORIES_BY_GROUP,
+  updateRequirement,
+  type CategoryGroup,
+  type JobRequirement,
+  type JobRequirementsBundle,
+  type RequirementClassification,
+} from "../api/requirements";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { MetricCard } from "../components/MetricCard";
+import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
+import { StatusBadge } from "../components/StatusBadge";
+
+function classificationBadge(cls: RequirementClassification): {
+  label: string;
+  tone: "forest" | "sage" | "earth" | "charcoal";
+} {
+  if (cls === "mandatory") return { label: "Mandatory", tone: "forest" };
+  if (cls === "preferred") return { label: "Preferred", tone: "sage" };
+  if (cls === "optional") return { label: "Optional", tone: "charcoal" };
+  return { label: "Needs Review", tone: "earth" };
+}
+
+interface ReqFormState {
+  category_group: CategoryGroup;
+  subcategory: string;
+  classification: RequirementClassification;
+  display_label: string;
+  value_text: string;
+  value_numeric: string;
+  value_unit_or_scale: string;
+  source_excerpt: string;
+  notes: string;
+}
+
+function emptyReqForm(): ReqFormState {
+  return {
+    category_group: "technical",
+    subcategory: "language",
+    classification: "mandatory",
+    display_label: "",
+    value_text: "",
+    value_numeric: "",
+    value_unit_or_scale: "",
+    source_excerpt: "",
+    notes: "",
+  };
+}
+
+function reqToForm(req: JobRequirement): ReqFormState {
+  return {
+    category_group: req.category_group,
+    subcategory: req.subcategory,
+    classification: req.classification,
+    display_label: req.display_label,
+    value_text: req.value_text ?? "",
+    value_numeric:
+      req.value_numeric !== null && req.value_numeric !== undefined
+        ? String(req.value_numeric)
+        : "",
+    value_unit_or_scale: req.value_unit_or_scale ?? "",
+    source_excerpt: req.source_excerpt ?? "",
+    notes: req.notes ?? "",
+  };
+}
+
+export function JobDetailPage() {
+  const { jobId } = useParams<{ jobId: string }>();
+  const numericJobId = Number(jobId);
+
+  const [job, setJob] = useState<JobDetail | null>(null);
+  const [reqBundle, setReqBundle] = useState<JobRequirementsBundle | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  // Requirement filters
+  const [classFilter, setClassFilter] = useState<RequirementClassification | "">("");
+  const [groupFilter, setGroupFilter] = useState<CategoryGroup | "">("");
+
+  // Add/Edit requirement form
+  const [showReqForm, setShowReqForm] = useState(false);
+  const [editingReqId, setEditingReqId] = useState<number | null>(null);
+  const [reqForm, setReqForm] = useState<ReqFormState>(emptyReqForm);
+  const [savingReq, setSavingReq] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<JobRequirement | null>(null);
+
+  const loadAll = useCallback(async () => {
+    if (!Number.isFinite(numericJobId) || numericJobId <= 0) {
+      setError("Invalid job identifier.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const [jobData, bundle] = await Promise.all([
+        fetchJobDetail(numericJobId),
+        fetchJobRequirements(numericJobId, {
+          classification: classFilter,
+          category_group: groupFilter,
+        }),
+      ]);
+      setJob(jobData);
+      setReqBundle(bundle);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load job workbench.");
+    } finally {
+      setLoading(false);
+    }
+  }, [numericJobId, classFilter, groupFilter]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  const handleExtract = async () => {
+    setExtracting(true);
+    setFeedback(null);
+    try {
+      await extractJobRequirements(numericJobId, true);
+      setFeedback({
+        kind: "ok",
+        text: "Re-extracted unconfirmed requirements while preserving your confirmed edits and original JD.",
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Extraction failed.",
+      });
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  const openAddForm = () => {
+    setEditingReqId(null);
+    setReqForm(emptyReqForm());
+    setShowReqForm(true);
+    setFeedback(null);
+  };
+
+  const openEditForm = (req: JobRequirement) => {
+    setEditingReqId(req.id);
+    setReqForm(reqToForm(req));
+    setShowReqForm(true);
+    setFeedback(null);
+  };
+
+  const handleSaveReq = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingReq(true);
+    setFeedback(null);
+    const numVal = reqForm.value_numeric.trim() ? Number.parseFloat(reqForm.value_numeric) : null;
+    try {
+      if (editingReqId === null) {
+        await createRequirement(numericJobId, {
+          category_group: reqForm.category_group,
+          subcategory: reqForm.subcategory,
+          classification: reqForm.classification,
+          display_label: reqForm.display_label.trim(),
+          value_text: reqForm.value_text.trim() || null,
+          value_numeric: Number.isFinite(numVal) ? numVal : null,
+          value_unit_or_scale: reqForm.value_unit_or_scale.trim() || null,
+          source_excerpt: reqForm.source_excerpt.trim() || null,
+          notes: reqForm.notes.trim() || null,
+        });
+        setFeedback({ kind: "ok", text: "Added structured requirement cleanly." });
+      } else {
+        await updateRequirement(numericJobId, editingReqId, {
+          category_group: reqForm.category_group,
+          subcategory: reqForm.subcategory,
+          classification: reqForm.classification,
+          display_label: reqForm.display_label.trim(),
+          value_text: reqForm.value_text.trim() || null,
+          value_numeric: Number.isFinite(numVal) ? numVal : null,
+          value_unit_or_scale: reqForm.value_unit_or_scale.trim() || null,
+          user_confirmed: true,
+          notes: reqForm.notes.trim() || null,
+        });
+        setFeedback({ kind: "ok", text: "Requirement updated and confirmed." });
+      }
+      setShowReqForm(false);
+      setEditingReqId(null);
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to save requirement.",
+      });
+    } finally {
+      setSavingReq(false);
+    }
+  };
+
+  const handleQuickConfirm = async (req: JobRequirement) => {
+    try {
+      await updateRequirement(numericJobId, req.id, { user_confirmed: !req.user_confirmed });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to update confirmation.",
+      });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const reqId = deleteTarget.id;
+    setDeleteTarget(null);
+    try {
+      await deleteRequirement(numericJobId, reqId);
+      setFeedback({
+        kind: "ok",
+        text: "Removed requirement (original job description untouched).",
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to delete requirement.",
+      });
+    }
+  };
+
+  if (loading) return <LoadingState message="Loading Job Workbench..." />;
+  if (error || !job) {
+    return (
+      <ErrorState
+        title="Job Workbench Unavailable"
+        message={error ?? "Job record not found."}
+        onRetry={() => void loadAll()}
+      />
+    );
+  }
+
+  const summary = reqBundle?.summary ?? {
+    total: 0,
+    mandatory: 0,
+    preferred: 0,
+    optional: 0,
+    needs_review: 0,
+    confirmed: 0,
+    by_group: { technical: 0, educational: 0, experience: 0, other: 0 },
+  };
+  const requirements = reqBundle?.requirements ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <Link
+            to="/jobs"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Job Discovery
+          </Link>
+          <h1 className="font-serif-heading text-2xl font-semibold text-[var(--text-primary)]">
+            {job.title}
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {job.company_name}
+            {job.location ? ` · ${job.location}` : ""} · {job.work_mode} ·{" "}
+            {job.employment_type.replace("_", " ")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {job.canonical_url && (
+            <a
+              href={job.canonical_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+            >
+              Posting URL <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          <button
+            type="button"
+            disabled={extracting}
+            onClick={() => void handleExtract()}
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${extracting ? "animate-spin" : ""}`} />
+            Re-extract Unconfirmed
+          </button>
+          <button
+            type="button"
+            onClick={openAddForm}
+            className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-forest)] px-3.5 py-1.5 text-xs font-medium text-[#E9E2D0] hover:opacity-95"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Requirement
+          </button>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`rounded-md border px-4 py-2.5 text-sm ${
+            feedback.kind === "ok"
+              ? "border-[#354C3C]/35 bg-[#354C3C]/10 text-[var(--text-primary)]"
+              : "border-[#754B39]/45 bg-[#754B39]/12 text-[#754B39]"
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* Metrics Strip */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <MetricCard
+          title="Total Requirements"
+          value={String(summary.total)}
+          subtitle={`${summary.confirmed} user-confirmed`}
+        />
+        <MetricCard
+          title="Mandatory"
+          value={String(summary.mandatory)}
+          badge={<StatusBadge label="Required" tone="forest" />}
+        />
+        <MetricCard
+          title="Preferred / Optional"
+          value={String(summary.preferred + summary.optional)}
+          badge={<StatusBadge label="Bonus" tone="sage" />}
+        />
+        <MetricCard
+          title="Needs Review"
+          value={String(summary.needs_review)}
+          subtitle="Ambiguous or unconfirmed phrasing"
+          badge={<StatusBadge label="Review" tone="earth" />}
+        />
+      </div>
+
+      {/* Add/Edit Requirement Modal Card */}
+      {showReqForm && (
+        <form
+          onSubmit={handleSaveReq}
+          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif-heading text-lg font-semibold text-[var(--text-primary)]">
+              {editingReqId === null ? "Add Structured Requirement" : "Edit Requirement"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowReqForm(false)}
+              className="text-xs text-[var(--text-secondary)] hover:underline"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Category Group *
+              <select
+                value={reqForm.category_group}
+                onChange={(e) => {
+                  const grp = e.target.value as CategoryGroup;
+                  setReqForm((prev) => ({
+                    ...prev,
+                    category_group: grp,
+                    subcategory: SUBCATEGORIES_BY_GROUP[grp][0].value,
+                  }));
+                }}
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                <option value="technical">Technical</option>
+                <option value="educational">Educational</option>
+                <option value="experience">Experience</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Subcategory *
+              <select
+                value={reqForm.subcategory}
+                onChange={(e) =>
+                  setReqForm((prev) => ({ ...prev, subcategory: e.target.value }))
+                }
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                {SUBCATEGORIES_BY_GROUP[reqForm.category_group].map((sub) => (
+                  <option key={sub.value} value={sub.value}>
+                    {sub.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Classification *
+              <select
+                value={reqForm.classification}
+                onChange={(e) =>
+                  setReqForm((prev) => ({
+                    ...prev,
+                    classification: e.target.value as RequirementClassification,
+                  }))
+                }
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                <option value="mandatory">Mandatory</option>
+                <option value="preferred">Preferred</option>
+                <option value="optional">Optional</option>
+                <option value="needs_review">Needs Review</option>
+              </select>
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)] md:col-span-2">
+              Requirement Label *
+              <input
+                type="text"
+                required
+                value={reqForm.display_label}
+                onChange={(e) =>
+                  setReqForm((prev) => ({ ...prev, display_label: e.target.value }))
+                }
+                placeholder="e.g., Python, Minimum CGPA 7.0/10, 2027 Batch"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Value / Text
+              <input
+                type="text"
+                value={reqForm.value_text}
+                onChange={(e) =>
+                  setReqForm((prev) => ({ ...prev, value_text: e.target.value }))
+                }
+                placeholder="e.g., 7.0, 2027, CS/IT"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Numeric Threshold
+              <input
+                type="number"
+                step="0.01"
+                value={reqForm.value_numeric}
+                onChange={(e) =>
+                  setReqForm((prev) => ({ ...prev, value_numeric: e.target.value }))
+                }
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Scale / Unit
+              <input
+                type="text"
+                value={reqForm.value_unit_or_scale}
+                onChange={(e) =>
+                  setReqForm((prev) => ({ ...prev, value_unit_or_scale: e.target.value }))
+                }
+                placeholder="e.g., 10.0, years"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Source Excerpt
+              <input
+                type="text"
+                value={reqForm.source_excerpt}
+                onChange={(e) =>
+                  setReqForm((prev) => ({ ...prev, source_excerpt: e.target.value }))
+                }
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
+          </div>
+          <label className="block text-xs font-medium text-[var(--text-secondary)]">
+            Notes
+            <input
+              type="text"
+              value={reqForm.notes}
+              onChange={(e) => setReqForm((prev) => ({ ...prev, notes: e.target.value }))}
+              className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            />
+          </label>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={savingReq}
+              className="rounded bg-[var(--accent-forest)] px-4 py-2 text-xs font-medium text-[#E9E2D0] hover:opacity-95 disabled:opacity-60"
+            >
+              {savingReq ? "Saving..." : "Save Requirement"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Structured Requirements Panel + Raw JD Side-by-Side */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <section className="xl:col-span-7 space-y-4">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-wrap gap-3">
+            <select
+              aria-label="Filter requirements by classification"
+              value={classFilter}
+              onChange={(e) =>
+                setClassFilter(e.target.value as RequirementClassification | "")
+              }
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+            >
+              <option value="">All Classifications</option>
+              <option value="mandatory">Mandatory</option>
+              <option value="preferred">Preferred</option>
+              <option value="optional">Optional</option>
+              <option value="needs_review">Needs Review</option>
+            </select>
+
+            <select
+              aria-label="Filter requirements by group"
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value as CategoryGroup | "")}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+            >
+              <option value="">All Categories</option>
+              <option value="educational">Educational ({summary.by_group.educational ?? 0})</option>
+              <option value="experience">Experience ({summary.by_group.experience ?? 0})</option>
+              <option value="technical">Technical ({summary.by_group.technical ?? 0})</option>
+              <option value="other">Other ({summary.by_group.other ?? 0})</option>
+            </select>
+          </div>
+
+          {requirements.length === 0 ? (
+            <EmptyState
+              title="No matching requirements"
+              description="Adjust filters or extract/add structured requirements from the job description."
+            />
+          ) : (
+            <ul className="space-y-3">
+              {requirements.map((req) => {
+                const badge = classificationBadge(req.classification);
+                return (
+                  <li
+                    key={req.id}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {req.display_label}
+                          </span>
+                          <StatusBadge label={badge.label} tone={badge.tone} />
+                          <span className="rounded bg-[#292D28]/10 px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                            {req.category_group} / {req.subcategory}
+                          </span>
+                          {req.user_confirmed && (
+                            <StatusBadge label="Confirmed" tone="forest" />
+                          )}
+                        </div>
+                        {req.matched_skill_name && (
+                          <p className="mt-1 text-xs text-[#354C3C]">
+                            Linked to Skills Matrix: <strong>{req.matched_skill_name}</strong> (
+                            {req.matched_skill_level})
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          title={req.user_confirmed ? "Mark unconfirmed" : "Confirm requirement"}
+                          aria-label={`Confirm ${req.display_label}`}
+                          onClick={() => void handleQuickConfirm(req)}
+                          className={`rounded p-1.5 ${
+                            req.user_confirmed
+                              ? "text-[#354C3C]"
+                              : "text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]"
+                          }`}
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Edit ${req.display_label}`}
+                          onClick={() => openEditForm(req)}
+                          className="rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${req.display_label}`}
+                          onClick={() => setDeleteTarget(req)}
+                          className="rounded p-1.5 text-[#754B39] hover:bg-[#754B39]/10"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    {req.source_excerpt && (
+                      <p className="rounded bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]">
+                        <strong>Provenance ({req.source_section}, conf: {req.extraction_confidence}):</strong>{" "}
+                        {req.source_excerpt}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="xl:col-span-5">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+            <h2 className="font-serif-heading text-lg font-semibold text-[var(--text-primary)]">
+              Original Job Description (Verbatim)
+            </h2>
+            {job.workspace_jd_path && (
+              <p className="font-mono-tabular text-xs text-[#354C3C]">
+                Archived: {job.workspace_jd_path}
+              </p>
+            )}
+            <pre className="max-h-[34rem] overflow-y-auto whitespace-pre-wrap rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-sans text-xs text-[var(--text-primary)]">
+              {job.jd_raw_text}
+            </pre>
+          </div>
+        </section>
+      </div>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete Requirement?"
+        description={`Remove "${deleteTarget?.display_label ?? ""}" from structured requirements? Your original raw job description remains untouched.`}
+        confirmLabel="Delete Requirement"
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

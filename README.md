@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 2 Batch 1 Complete (`P2.01`–`P2.04` Verified: Profile, Skills Matrix, Manual Job Import, Company Records & Auto Workspaces). Next: `P2.05`–`P2.09` (Requirements, Eligibility, Explainable Fit, 16-State Applications & Follow-ups).  
+> **Status:** Phase 2 (`P2.01`–`P2.05` Verified, implementing `P2.06`–`P2.09`: Eligibility, Fit Scoring, 16-State Applications & Follow-ups).  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -102,7 +102,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P2.02` — Skills matrix (L0–L5) and verified evidence linking — **Verified**
 - [x] `P2.03` — Manual job import (URL fetch where permitted + raw JD paste + structured extraction) — **Verified**
 - [x] `P2.04` — Company record creation + automatic `Companies/<Name>/` workspace folder generation — **Verified**
-- [ ] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Planned**
+- [x] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Verified**
 - [ ] `P2.06` — Deterministic eligibility checker — **Planned**
 - [ ] `P2.07` — Explainable job-fit scoring engine (`+/-` factor breakdown) — **Planned**
 - [ ] `P2.08` — Application lifecycle tracker (16-state machine) & immutable `application_events` history — **Planned**

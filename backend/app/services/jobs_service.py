@@ -31,6 +31,7 @@ from app.services.job_parser import (
     extract_job_details,
     fetch_and_extract_job_url,
 )
+from app.services.requirements_service import extract_and_store_requirements_in_conn
 from app.services.vault import WorkspaceVaultManager
 import httpx
 
@@ -355,6 +356,7 @@ def create_job(
                 now,
             ),
         )
+        extract_and_store_requirements_in_conn(conn, job_id, replace_unconfirmed=True)
 
     if (
         linked_company is not None

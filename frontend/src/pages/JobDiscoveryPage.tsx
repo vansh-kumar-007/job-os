@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Globe, FileText, Trash2, AlertTriangle, ExternalLink } from "lucide-react";
 import {
   createJob,
@@ -757,16 +758,24 @@ export function JobDiscoveryPage() {
                       {selectedJob.location ? ` · ${selectedJob.location}` : ""}
                     </p>
                   </div>
-                  {selectedJob.canonical_url && (
-                    <a
-                      href={selectedJob.canonical_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/jobs/${selectedJob.id}`}
+                      className="inline-flex items-center gap-1 rounded bg-[var(--accent-forest)] px-3 py-1.5 text-xs font-medium text-[#E9E2D0] hover:opacity-95"
                     >
-                      Source Link <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
+                      Open Job Workbench
+                    </Link>
+                    {selectedJob.canonical_url && (
+                      <a
+                        href={selectedJob.canonical_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                      >
+                        Source Link <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
                 </div>
 
                 {selectedJob.extracted_skills.length > 0 && (
