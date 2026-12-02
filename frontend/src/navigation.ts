@@ -38,8 +38,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Job Discovery",
     path: "/jobs",
     group: "CORE",
-    phaseLabel: "Phase 2 (Manual Import) · Phase 4 (ATS Feeds)",
-    status: "planned",
+    phaseLabel: "Phase 2 (Active) · Phase 4 (ATS Feeds)",
+    status: "active",
     summary:
       "Manual URL/JD/CSV import, permitted ATS feeds (Greenhouse/Lever/Ashby), eligibility check, and explainable fit scoring.",
     plannedCapabilities: [

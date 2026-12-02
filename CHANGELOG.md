@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.03`–`P2.09`):** Manual URL/JD import, Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.04`–`P2.09`):** Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.03] — 2026-12-02 (Milestone P2.03 — Verified)
+
+### Added
+- Promoted `httpx` to runtime `dependencies` in `backend/pyproject.toml` and synced `backend/uv.lock` offline.
+- Added sequential migration `0004_jobs_import.sql` (`jobs` and `job_sources` tables).
+- Implemented SSRF-safe public URL job fetcher and deterministic HTML/JSON-LD + plain-text JD parser (`backend/app/services/job_parser.py`) enforcing private/loopback/metadata IP blocking, hop-by-hop redirect validation, `robots.txt` compliance, anti-bot/login fallback without bypassing, timeout/2 MiB bounds, zero field fabrication (`salary_disclosed = False` when absent), and verbatim `jd_raw_text` preservation.
+- Implemented Job CRUD + URL/title deduplication (`backend/app/services/jobs_service.py`) and endpoints under `/api/v1/jobs` (`backend/app/api/v1/jobs.py`).
+- Implemented React `JobDiscoveryPage` (`frontend/src/pages/JobDiscoveryPage.tsx`, `frontend/src/api/jobs.ts`, `frontend/src/pages/JobDiscoveryPage.test.tsx`) with URL fetch preview, raw JD paste fallback, editable pre-save review draft, duplicate warnings, and verbatim raw JD viewer; updated `frontend/src/App.test.tsx`.
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `38 passed` (9 parameterized SSRF cases, DNS-rebinding & redirect-to-metadata blocking, `robots.txt`/403/size/timeout fallbacks, JSON-LD parsing, raw JD preservation, and dedup).
+- Frontend `tsc -b && vite build` (`1658` modules) + `vitest run`: `7 passed` across 4 test files.
+- Applied `0004_jobs_import` cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`).
 
 ---
 
