@@ -15,6 +15,7 @@ from app.services import (
     dedup_service,
     eligibility_service,
     project_analysis_service,
+    latex_tailoring_service,
     project_ranking_service,
     requirements_service,
     resources_service,
@@ -88,6 +89,12 @@ class BenchmarkRunTaskInput(BaseModel):
     timeout_seconds: int = Field(default=60, ge=5, le=300)
     min_free_ram_gb: float = Field(default=0.75, ge=0.1, le=16.0)
     min_free_disk_gb: float = Field(default=0.25, ge=0.05, le=50.0)
+
+
+class TailorResumeTaskInput(BaseModel):
+    job_id: int = Field(..., ge=1)
+    use_local_ollama: bool = False
+    max_changes: int = Field(default=6, ge=1, le=20)
 
 
 class DedupScanTaskInput(BaseModel):
@@ -210,6 +217,33 @@ def _handle_extract_jd_intelligence(ctx: ExecutionContext, payload: dict[str, An
         "summary": (
             f"Resume intelligence analyzed job #{job_id}: {len(res.items)} requirements, "
             f"{res.coverage.coverage_estimate_pct}% internal evidence coverage."
+        ),
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_tailor_latex_resume(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    from app.schemas.resume_tailoring import GenerateTailorDraftRequest
+
+    job_id = int(payload["job_id"])
+    req = GenerateTailorDraftRequest(
+        use_local_ollama=bool(payload.get("use_local_ollama", False)),
+        max_changes=int(payload.get("max_changes", 6)),
+    )
+    res = latex_tailoring_service.generate_tailor_draft(
+        ctx.db,
+        ctx.vault,
+        ctx.settings,
+        job_id,
+        req,
+        agent_run_id=ctx.run_id,
+        ollama_transport=ctx.ollama_transport,
+    )
+    return {
+        "summary": (
+            f"Generated format-preserving LaTeX tailor draft #{res.id} for job #{job_id}: "
+            f"{len(res.changes)} proposed change(s), status={res.status}."
         ),
         "data": res.model_dump(),
         "referenced_job_ids": [job_id],
@@ -698,6 +732,28 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_extract_jd_intelligence,
+            ),
+            TaskDefinition(
+                task_id="resume_intelligence.tailor_latex_resume",
+                agent_name="ResumeIntelligence",
+                display_name="Generate Format-Preserving LaTeX Tailor Draft",
+                description="Generates evidence-backed Change Plan drafts within safe editable .tex spans while locking preamble & layout macros.",
+                category="resume_intelligence",
+                input_schema=TailorResumeTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:resumes", "read:skills", "read:projects", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_tailor_latex_resume,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

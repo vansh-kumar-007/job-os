@@ -134,7 +134,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 ### Phase 7 — Resume Intelligence (Original LaTeX Format Preservation)
 - [ ] `P7.01` — Portable LaTeX compiler setup (`Tectonic 0.17.0` on `E:`) — **Implemented · Awaiting Manual Bundle Warm-Up & Original `.tex` Upload** (`0025`, `/api/v1/resumes/compiler/*`, [LaTeX Compiler Setup](docs/LATEX_COMPILER_SETUP.md))
 - [x] `P7.02` — JD keyword/responsibility extraction & evidence mapping — **Verified** (`0026`, `/api/v1/jobs/{job_id}/resume-intelligence*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
-- [ ] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Planned**
+- [x] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Verified** (`0027`, `/api/v1/jobs/{job_id}/resume-tailoring*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
 - [ ] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Planned**
 - [ ] `P7.05` — Resume version traceability (`job_id`, diff summary, approval workflow) & Cover Letter generator — **Planned**
 

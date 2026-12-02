@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 7 (`P7.03`):** Evidence-Backed LaTeX Tailoring Preserving Original Template Typography & Structure.
+- **Phase 7 (`P7.04`–`P7.05`):** Comprehensive PDF QA Suite (`pypdf` / hyperlink / spell check) & Final Resume Version Traceability + Cover Letters.
+
+---
+
+## [0.7.0-p7.03] — 2026-12-03 (Milestone P7.03 — Verified)
+
+### Added
+- Forward-only SQLite migration `0027_resume_tailoring.sql` creating `resume_tailor_runs`, `resume_tailor_changes`, `resume_tailored_versions` (`baseline_tex_unmodified = 1`, `preamble_preserved = 1` invariants), and `resume_tailor_audit_logs`.
+- Implemented [latex_tailoring_service.py](backend/app/services/latex_tailoring_service.py) & [schemas/resume_tailoring.py](backend/app/schemas/resume_tailoring.py), exposed on `/api/v1/jobs/{job_id}/resume-tailoring*` and `/api/v1/jobs/resume-tailoring/versions/{version_id}/files/{kind}`, and registered `resume_intelligence.tailor_latex_resume` in [registry.py](backend/app/services/agents/registry.py):
+  - Comment-aware, balanced-brace LaTeX parser locking exact preamble & footer byte-for-byte, preserving nested macros (`\textbf{...}`, `\href{...}{...}`), and excluding complex structural blocks (`\begin{tabular*}`, etc.).
+  - Generates deterministic offline evidence-backed Change Plans grounded strictly in P7.02 verified records (plus optional privacy-gated local Ollama refinement rejecting ungrounded metrics).
+  - Enforces explicit human review (`approved` / `edited_approved` / `rejected`), separating AI proposals from user edits and rejecting unsafe TeX primitives or unbalanced braces.
+  - Compiles approved edits via P7.01 isolated E: compilation inside immutable `Companies/<Company_Slug>/02_Resume/v<N>_job_<job_id>/` folders (`tailored_resume.tex`, `tailored_resume.pdf`, `diff.patch`, `change_plan.json`, `evidence_manifest.json`, `build_metadata.json`), flagging page overflow without shrinking margins/fonts.
+- Built `frontend/src/api/resumeTailoring.ts` and `ResumeTailoringPanel.tsx` (+ Vitest suite) inside `JobDetailPage.tsx` with unified diff viewer, inline edit review, version history, and side-by-side baseline vs tailored PDF preview; synchronized [docs/RESUME_INTELLIGENCE.md](docs/RESUME_INTELLIGENCE.md).
+
+### Verified
+- Backend `pytest`: `119 passed` (`tests/test_p7_03_tailoring_and_e2e.py` + full Phase 1–7 suite).
+- Frontend `vitest`: `28` test files, `34 passed`; `tsc -b && vite build`: `1710` modules cleanly built.
 
 ---
 

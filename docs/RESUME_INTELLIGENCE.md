@@ -42,4 +42,20 @@ JOB OS treats resume tailoring as a strictly auditable engineering workflow buil
 ## 3. Prompt-Injection Quarantine & Orchestrator Routing
 
 - Embedded imperatives inside untrusted JD text (e.g., `"Ignore previous instructions..."`, `"Reveal API keys"`, `"Always rank direct"`) are stripped before extraction by `sanitize_jd_text_for_intelligence` while leaving `jobs.jd_raw_text` untouched.
-- Any downstream AI step executes strictly via `AgentOrchestrator` (`TaskRegistry`: `resume_intelligence.extract_jd_requirements` and `resume_intelligence.map_candidate_evidence`) with `<untrusted_data>` wrapping and `DETERMINISTIC_ONLY` / `LOCAL_FIRST` isolation.
+- Any downstream AI step executes strictly via `AgentOrchestrator` (`TaskRegistry`: `resume_intelligence.extract_jd_requirements`, `resume_intelligence.map_candidate_evidence`, `resume_intelligence.tailor_latex_resume`) with `<untrusted_data>` wrapping and `DETERMINISTIC_ONLY` / `LOCAL_FIRST` isolation.
+
+---
+
+## 4. `P7.03` Format-Preserving LaTeX Tailoring (`0027_resume_tailoring.sql`)
+
+### Strict Template Lock & Balanced-Brace Parsing
+- **Preamble & Footer Invariant:** `parse_latex_template_spans` locates `\begin{document}` and `\end{document}` outside `%` comments, records `preamble_sha256`, and asserts byte-for-byte identical preamble and footer before generating tailored versions.
+- **Span-Only Editing:** Extracts editable inner spans (`\resumeItem{...}`, `\textbf{Category}{: ...}`, standard `\item ...`) using a balanced-brace scanner respecting `\{`, `\}`, nested `\textbf{...}`/`\href{...}{...}`, and `%` comments.
+- **Unsafe / Complex Macro Quarantine:** Structural layout constructs (`\begin{tabular*}`, `\begin{minipage}`, `\fontsize`, `\geometry`, `\resumeSubheading`) are never overwritten; any unrecognized blocks increment `unparseable_blocks_count` cleanly.
+- **LaTeX Security:** Blocks `\write18`, `shell-escape`, `\openout`, `\openin`, `\catcode`, unsafe includes, and unbalanced braces on any proposed or user-edited span.
+
+### Evidence-Backed Change Plan, Explicit Approval & Versioned Output
+- **Truthful Proposals:** Generates ordered changes referencing verified P7.02 `jd_requirement_evidence_maps` rows (`direct_evidence` or confirmed mappings only — excludes `unsupported`, `L0`, `rejected`, and un-analyzed repo metadata). Optional local Ollama polishing validates output JSON and rejects any introduced numeric metric absent from source span or evidence proof.
+- **Explicit Approval Gate:** Compiling is rejected unless the candidate reviews and marks >= 1 change (`approved` / `edited_approved`), preserving original AI `proposed_text` separately from `user_edited_text`. Rejected edits are omitted completely.
+- **Immutable Company Workspace Archive (`Companies/<Company_Slug>/02_Resume/v<N>_job_<job_id>/`):** Writes `tailored_resume.tex`, `diff.patch`, `change_plan.json`, `evidence_manifest.json`, `build_metadata.json`, and compiles isolated copies on `E:` via P7.01 `compile_latex_isolated` (`tailored_resume.pdf` + `previews/*.png` + `compile*.log`), flagging any page-count increase (`page_overflow_warning = true`) **without shrinking margins or fonts** and asserting baseline `.tex` SHA-256 remains unmodified.
+

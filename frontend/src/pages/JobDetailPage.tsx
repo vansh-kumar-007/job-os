@@ -48,6 +48,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MetricCard } from "../components/MetricCard";
 import { ProjectRankingPanel } from "../components/ProjectRankingPanel";
 import { ResumeIntelligencePanel } from "../components/ResumeIntelligencePanel";
+import { ResumeTailoringPanel } from "../components/ResumeTailoringPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -1177,6 +1178,8 @@ export function JobDetailPage() {
       </div>
 
       <ResumeIntelligencePanel jobId={numericJobId} />
+
+      <ResumeTailoringPanel jobId={numericJobId} />
 
       <ProjectRankingPanel jobId={numericJobId} />
 
