@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.helpers import clean_optional_str, clean_str_list, validate_iso_date
+from app.schemas.companies import CompanyMatchCheckResponse
 
 WorkModeChoice = Literal["remote", "hybrid", "onsite", "unknown"]
 EmploymentTypeChoice = Literal["full_time", "internship", "intern_to_fte", "contract", "unknown"]
@@ -119,6 +120,7 @@ class JobImportPreviewResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     draft: ExtractedJobDraft
     duplicate_candidates: list[DuplicateJobMatch] = Field(default_factory=list)
+    company_match: CompanyMatchCheckResponse | None = None
 
 
 class JobCreatePayload(BaseModel):
@@ -126,6 +128,8 @@ class JobCreatePayload(BaseModel):
 
     title: str = Field(..., min_length=2, max_length=200)
     company_name: str = Field(..., min_length=1, max_length=200)
+    company_id: int | None = Field(default=None, ge=1)
+    auto_create_company: bool = True
     canonical_url: str | None = Field(default=None, max_length=1500)
     location: str | None = Field(default=None, max_length=200)
     work_mode: WorkModeChoice = "unknown"
@@ -217,6 +221,7 @@ class JobUpdatePayload(BaseModel):
 
     title: str | None = Field(default=None, min_length=2, max_length=200)
     company_name: str | None = Field(default=None, min_length=1, max_length=200)
+    company_id: int | None = Field(default=None, ge=1)
     canonical_url: str | None = Field(default=None, max_length=1500)
     location: str | None = Field(default=None, max_length=200)
     work_mode: WorkModeChoice | None = None
@@ -262,6 +267,7 @@ class JobResponse(BaseModel):
     """Saved job summary returned by list endpoints."""
 
     id: int
+    company_id: int | None = None
     dedup_fingerprint: str
     title: str
     company_name: str

@@ -231,7 +231,9 @@ export function JobDiscoveryPage() {
       setPasteSourceUrl("");
       setFeedback({
         kind: "ok",
-        text: `Saved "${saved.title}" at ${saved.company_name}. Raw JD preserved verbatim.`,
+        text: saved.workspace_jd_path
+          ? `Saved "${saved.title}" at ${saved.company_name} and archived JD at ${saved.workspace_jd_path}.`
+          : `Saved "${saved.title}" at ${saved.company_name}. Raw JD preserved verbatim.`,
       });
       await loadJobs(saved.id);
       setSelectedJob(saved);
@@ -418,6 +420,31 @@ export function JobDiscoveryPage() {
             <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-secondary)]">
               <strong>Not disclosed / missing in source text:</strong>{" "}
               {previewResult.missing_fields.join(", ")}
+            </div>
+          )}
+
+          {previewResult.company_match && (
+            <div className="rounded border border-[#354C3C]/35 bg-[#354C3C]/10 px-3 py-2 text-xs text-[var(--text-primary)]">
+              {previewResult.company_match.exact_match ? (
+                <span>
+                  Matches existing company workspace:{" "}
+                  <strong>{previewResult.company_match.exact_match.name}</strong> (
+                  <code>{previewResult.company_match.exact_match.workspace_rel_path}</code>). Saving
+                  links this role and archives the JD into <code>01_Job_Description/</code>.
+                </span>
+              ) : previewResult.company_match.similar_matches.length > 0 ? (
+                <span>
+                  Similar existing company found:{" "}
+                  <strong>{previewResult.company_match.similar_matches[0].name}</strong> (
+                  <code>{previewResult.company_match.similar_matches[0].workspace_rel_path}</code>
+                  ). Verify company name spelling if you want them linked together.
+                </span>
+              ) : (
+                <span>
+                  Saving automatically creates the company record and local{" "}
+                  <code>Companies/</code> workspace folders cleanly on disk.
+                </span>
+              )}
             </div>
           )}
 
@@ -753,6 +780,13 @@ export function JobDiscoveryPage() {
                       </span>
                     ))}
                   </div>
+                )}
+
+                {selectedJob.workspace_jd_path && (
+                  <p className="rounded border border-[#354C3C]/30 bg-[#354C3C]/8 px-3 py-1.5 text-xs text-[var(--text-primary)]">
+                    Archived in Company Workspace:{" "}
+                    <code className="font-mono-tabular">{selectedJob.workspace_jd_path}</code>
+                  </p>
                 )}
 
                 <div>

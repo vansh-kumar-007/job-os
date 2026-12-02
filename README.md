@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 2 (`P2.01`–`P2.03` Verified, implementing `P2.04` Company Records & Workspaces next). Phase 1 Foundation Verified.  
+> **Status:** Phase 2 Batch 1 Complete (`P2.01`–`P2.04` Verified: Profile, Skills Matrix, Manual Job Import, Company Records & Auto Workspaces). Next: `P2.05`–`P2.09` (Requirements, Eligibility, Explainable Fit, 16-State Applications & Follow-ups).  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -32,7 +32,7 @@ Status taxonomy used across all JOB OS trackers:
 | :--- | :--- | :--- |
 | **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
 | **Phase 1: Project Foundation** | **Verified** | All milestones `P1.01`–`P1.06` verified: Python 3.13 `.venv`, FastAPI `/health` & `/settings`, SQLite WAL migrations, secure `D:\JobOS_Data` vault, Heritage & Forest React UI, and live E2E smoke test. |
-| **Phase 2–3: Early Usable Career Core & Dashboard** | **In progress** | `P2.01`–`P2.03` Profile CRUD, Skills Matrix, and Manual Job Import verified; implementing Company Workspaces (`P2.04`) next. |
+| **Phase 2–3: Early Usable Career Core & Dashboard** | **In progress** | `P2.01`–`P2.04` Career Vault & Job Core verified (Profile, Skills `L0`–`L5` + evidence, Safe URL/JD import, Auto `Companies/` workspaces). Next: `P2.05`–`P2.09`. |
 | **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
 
 ---
@@ -101,7 +101,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P2.01` — Candidate profile & education CRUD (editable Career Vault baseline) — **Verified**
 - [x] `P2.02` — Skills matrix (L0–L5) and verified evidence linking — **Verified**
 - [x] `P2.03` — Manual job import (URL fetch where permitted + raw JD paste + structured extraction) — **Verified**
-- [ ] `P2.04` — Company record creation + automatic `Companies/<Name>/` workspace folder generation — **Planned**
+- [x] `P2.04` — Company record creation + automatic `Companies/<Name>/` workspace folder generation — **Verified**
 - [ ] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Planned**
 - [ ] `P2.06` — Deterministic eligibility checker — **Planned**
 - [ ] `P2.07` — Explainable job-fit scoring engine (`+/-` factor breakdown) — **Planned**

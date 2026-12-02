@@ -26,24 +26,23 @@
 - `GET /settings` · `PATCH /settings` — Read/update non-secret preferences (`JOBOS_AI_DEFAULT_PROVIDER`, `JOBOS_AUTOMATION_MODE`, follow-up intervals, privacy consent flags). Never returns raw API keys.
 
 ### Career Vault & Skills (Phase 2 & 5)
-- `GET /profile` · `PUT /profile` — Candidate profile & education CRUD.
-- `GET /skills` · `POST /skills` · `PATCH /skills/{id}` — Skills matrix (`L0`–`L5`), evidence links, assessments.
-- `POST /skills/{id}/evidence` · `POST /skills/{id}/assessments` — Attach proof & record practical/quiz validations.
-- `POST /vault/master-resume` — Upload/register original `.pdf` reference & `.tex` source into `D:\JobOS_Data\Career_Vault\Master_Resume\`.
-- `GET /certifications` · `POST /certifications` · `PATCH /certifications/{id}` — Certification tracker with free/paid course vs exam flags.
+- `GET /profile` · `PUT /profile` — Candidate profile bundle read/upsert (`candidate_profile` + `education_records`).
+- `GET /profile/education` · `POST /profile/education` · `PATCH /profile/education/{id}` · `DELETE /profile/education/{id}` — Education CRUD.
+- `GET /skills` · `POST /skills` · `GET /skills/{id}` · `PATCH /skills/{id}` · `DELETE /skills/{id}` — Skills matrix (`L0`–`L5`) & proficiency audit history.
+- `POST /skills/{id}/evidence` · `PATCH /skills/{id}/evidence/{eid}` · `DELETE /skills/{id}/evidence/{eid}` — Verified vs user-declared vs unverified proof linking.
+- `POST /skills/{id}/assessments` *(Planned Phase 8)* · `POST /vault/master-resume` *(Planned Phase 5)* · `GET /certifications` *(Planned Phase 5)*.
 
 ### Jobs, Eligibility & Fit Scoring (Phase 2 & 4)
-- `POST /jobs/import/manual` — Import job by URL and/or pasted JD text → normalize → create/link company & workspace → parse requirements → run eligibility & fit score.
-- `POST /jobs/import/csv` — Bulk CSV import with preview & deduplication report.
-- `POST /jobs/discover/run` — Trigger permitted ATS/feed connectors (Greenhouse, Lever, Ashby, Remotive, Himalayas, Jobicy, The Muse, personal Adzuna `in`).
-- `GET /jobs` — Filterable/sortable/paginated job catalog (`eligible`, `min_fit`, `work_mode`, `source`, `q` via FTS5).
-- `GET /jobs/{id}` · `PATCH /jobs/{id}` · `POST /jobs/{id}/recalculate-fit` — Full requirements, eligibility reasons, and `+/-` fit factor breakdown.
+- `POST /jobs/import/preview-url` — SSRF/robots-guarded URL fetch preview (switches gracefully to paste on blocks).
+- `POST /jobs/import/parse` — Deterministic raw JD paste parsing into review draft with duplicate detection & company matching.
+- `POST /jobs` · `GET /jobs` · `GET /jobs/{id}` · `PATCH /jobs/{id}` · `DELETE /jobs/{id}` — Save reviewed jobs, auto-link company workspace & archive JD snapshot cleanly.
+- `POST /jobs/import/csv` *(Planned Phase 4)* · `POST /jobs/discover/run` *(Planned Phase 4)* · `POST /jobs/{id}/recalculate-fit` *(Planned P2.07)*.
 
 ### Companies & Workspaces (Phase 2 & 6)
-- `GET /companies` · `POST /companies` · `GET /companies/{id}` — Company directory + workspace path sync (`D:\JobOS_Data\Companies\<Slug>\`).
-- `POST /companies/{id}/research` — Run prompt-injection-safe public company research; stores cited facts (`source_url`, `confidence_level`).
-- `GET /companies/{id}/files` — Safe path-jailed workspace file tree viewer.
-- `GET /companies/{id}/contacts` · `POST /companies/{id}/contacts` — Company recruiters, referrals, and alumni.
+- `GET /companies/match` — Case-insensitive & punctuation-normalized duplicate lookup.
+- `GET /companies` · `POST /companies` · `GET /companies/{id}` · `PATCH /companies/{id}` · `DELETE /companies/{id}` — Company CRUD & live `D:\JobOS_Data\Companies\<Slug>\` subfolder verification.
+- `POST /companies/{id}/workspace/sync` — Create/repair `Companies/<Slug>/` folders and archive unexported job JDs.
+- `POST /companies/{id}/research` · `GET /companies/{id}/files` · `GET /companies/{id}/contacts` *(Planned Phase 6 / 10)*.
 
 ### Applications & Follow-Ups (Phase 2 & 10)
 - `GET /applications` · `POST /applications` — List & create applications bound to `job_id`.

@@ -49,9 +49,10 @@ def parse_manual_jd_text(
 
 @router.post("", response_model=JobDetailResponse, status_code=status.HTTP_201_CREATED)
 def save_imported_job(payload: JobCreatePayload, request: Request) -> JobDetailResponse:
-    """Persist a user-reviewed job posting."""
+    """Persist a user-reviewed job posting and sync linked company workspace."""
     db: DatabaseManager = request.app.state.db
-    return create_job(db, payload)
+    vault = getattr(request.app.state, "vault", None)
+    return create_job(db, payload, vault=vault)
 
 
 @router.get("", response_model=list[JobResponse])

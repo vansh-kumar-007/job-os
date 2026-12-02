@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { CompanyMatchCheckResponse } from "./companies";
 
 export type WorkMode = "remote" | "hybrid" | "onsite" | "unknown";
 export type EmploymentType =
@@ -55,6 +56,7 @@ export interface JobImportPreview {
   warnings: string[];
   draft: ExtractedJobDraft;
   duplicate_candidates: DuplicateJobMatch[];
+  company_match?: CompanyMatchCheckResponse | null;
 }
 
 export interface JobSource {
@@ -68,6 +70,7 @@ export interface JobSource {
 
 export interface JobItem {
   id: number;
+  company_id: number | null;
   dedup_fingerprint: string;
   title: string;
   company_name: string;
@@ -104,6 +107,8 @@ export interface JobDetail extends JobItem {
 export interface JobCreatePayload {
   title: string;
   company_name: string;
+  company_id?: number | null;
+  auto_create_company?: boolean;
   canonical_url: string | null;
   location: string | null;
   work_mode: WorkMode;

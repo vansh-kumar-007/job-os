@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.04`–`P2.09`):** Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.05`–`P2.09`):** Job Requirements parser, Deterministic Eligibility Checker, Explainable Fit Score (`+/-` factor ledger), 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.04] — 2026-12-02 (Milestone P2.04 — Verified)
+
+### Added
+- Added sequential migration `0005_companies_and_workspaces.sql` (`companies` table with `workspace_status` `'pending'|'initialized'|'failed'`, `workspace_error`, and `jobs.company_id` FK).
+- Implemented normalized company deduplication (`normalize_company_lookup_key`), automatic `D:\JobOS_Data\Companies\<Slug>\` (`00_Company_Intelligence`..`10_Notes` + `company.json`) generation via `WorkspaceVaultManager`, workspace failure tracking + `POST /api/v1/companies/{id}/workspace/sync` recovery, and verbatim JD archival into `01_Job_Description/` (`backend/app/services/companies_service.py`, `backend/app/api/v1/companies.py`).
+- Integrated automatic company matching/creation and JD archival into `POST /api/v1/jobs` (`backend/app/services/jobs_service.py`).
+- Implemented React `CompaniesPage` (`frontend/src/pages/CompaniesPage.tsx`, `frontend/src/api/companies.ts`, `frontend/src/pages/CompaniesPage.test.tsx`) with normalized duplicate warnings, live 11-folder inspector, repair sync button, and linked jobs panel; enhanced `JobDiscoveryPage` with matched company preview & archived JD indicator.
+- Synchronized `docs/DATABASE_SCHEMA.md`, `docs/API_DESIGN.md`, `docs/ROADMAP.md`, `docs/IMPLEMENTATION_STATUS.md`, and `README.md`.
+
+### Verified
+- Backend `pytest`: `41 passed` including `test_p2_04_companies.py` (workspace creation, case/punctuation dedup, traversal/reserved rejection, simulated disk failure + recovery sync, full Section 6 E2E workflow).
+- Frontend `tsc -b && vite build` (`1660` modules) + `vitest run`: `8 passed` across 5 test files.
+- Applied `0005_companies_and_workspaces` cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`) and verified live simultaneous `uvicorn` + `vite preview` E2E flow end-to-end (`migrations=5`, `company_subdirs=11`, JD snapshot export).
 
 ---
 

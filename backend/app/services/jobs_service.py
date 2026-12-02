@@ -20,12 +20,18 @@ from app.schemas.jobs import (
     JobUpdatePayload,
     JobUrlPreviewRequest,
 )
+from app.services.companies_service import (
+    export_job_jd_snapshot,
+    find_company_matches_in_conn,
+    get_or_create_company_for_job,
+)
 from app.services.job_parser import (
     DnsResolver,
     canonicalize_url,
     extract_job_details,
     fetch_and_extract_job_url,
 )
+from app.services.vault import WorkspaceVaultManager
 import httpx
 
 
@@ -68,8 +74,10 @@ def _row_to_source(row: sqlite3.Row) -> JobSourceResponse:
 
 
 def _row_to_job(row: sqlite3.Row) -> JobResponse:
+    company_id = row["company_id"] if "company_id" in row.keys() else None
     return JobResponse(
         id=row["id"],
+        company_id=company_id,
         dedup_fingerprint=row["dedup_fingerprint"],
         title=row["title"],
         company_name=row["company_name"],
@@ -176,6 +184,11 @@ def preview_job_url(
             company_name=draft.company_name,
             title=draft.title,
         )
+        company_match = (
+            find_company_matches_in_conn(conn, draft.company_name)
+            if draft.company_name
+            else None
+        )
     return JobImportPreviewResponse(
         fetch_status=fetch_status,
         import_method="url_fetch",
@@ -184,6 +197,7 @@ def preview_job_url(
         warnings=warnings,
         draft=draft,
         duplicate_candidates=duplicates,
+        company_match=company_match,
     )
 
 
@@ -204,6 +218,11 @@ def parse_job_text(
             company_name=draft.company_name,
             title=draft.title,
         )
+        company_match = (
+            find_company_matches_in_conn(conn, draft.company_name)
+            if draft.company_name
+            else None
+        )
     return JobImportPreviewResponse(
         fetch_status="manual_paste",
         import_method="manual_paste",
@@ -212,6 +231,7 @@ def parse_job_text(
         warnings=warnings,
         draft=draft,
         duplicate_candidates=duplicates,
+        company_match=company_match,
     )
 
 
@@ -231,15 +251,21 @@ def _fetch_job_detail_in_conn(conn: sqlite3.Connection, job_id: int) -> JobDetai
     )
 
 
-def create_job(db: DatabaseManager, payload: JobCreatePayload) -> JobDetailResponse:
-    """Save a reviewed/edited job into SQLite with duplicate checks and raw JD retention."""
+def create_job(
+    db: DatabaseManager,
+    payload: JobCreatePayload,
+    *,
+    vault: WorkspaceVaultManager | None = None,
+) -> JobDetailResponse:
+    """Save a reviewed job, link or create company workspace, and export JD snapshot."""
     canonical = canonicalize_url(payload.canonical_url)
     norm_title = normalize_canonical_name(payload.title)
     norm_company = normalize_canonical_name(payload.company_name)
     fingerprint = _compute_dedup_fingerprint(payload.company_name, payload.title, canonical)
     now = utc_now_iso()
 
-    with db.transaction() as conn:
+    # Check duplicates BEFORE touching company creation or disk workspaces
+    with db.connection() as conn:
         if not payload.allow_duplicate:
             duplicates = find_duplicate_candidates(
                 conn,
@@ -257,10 +283,19 @@ def create_job(db: DatabaseManager, payload: JobCreatePayload) -> JobDetailRespo
                     },
                 )
 
+    linked_company = get_or_create_company_for_job(
+        db,
+        vault,
+        company_name=payload.company_name,
+        explicit_company_id=payload.company_id,
+        auto_create=payload.auto_create_company,
+    )
+
+    with db.transaction() as conn:
         cursor = conn.execute(
             """
             INSERT INTO jobs (
-                dedup_fingerprint, title, normalized_title,
+                company_id, dedup_fingerprint, title, normalized_title,
                 company_name, normalized_company_name, canonical_url,
                 location, work_mode, employment_type,
                 yoe_min, yoe_max, salary_disclosed,
@@ -269,14 +304,17 @@ def create_job(db: DatabaseManager, payload: JobCreatePayload) -> JobDetailRespo
                 extracted_skills_json, jd_raw_text, jd_parsed_json,
                 import_method, posted_at, deadline_at,
                 is_active, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?);
             """,
             (
+                linked_company.id if linked_company else None,
                 fingerprint,
                 payload.title,
                 norm_title,
-                payload.company_name,
-                norm_company,
+                linked_company.name if linked_company else payload.company_name,
+                normalize_canonical_name(
+                    linked_company.name if linked_company else payload.company_name
+                ),
                 canonical,
                 payload.location,
                 payload.work_mode,
@@ -317,7 +355,35 @@ def create_job(db: DatabaseManager, payload: JobCreatePayload) -> JobDetailRespo
                 now,
             ),
         )
-        return _fetch_job_detail_in_conn(conn, job_id)
+
+    if (
+        linked_company is not None
+        and linked_company.workspace_status == "initialized"
+        and vault is not None
+    ):
+        try:
+            jd_rel_path = export_job_jd_snapshot(
+                vault,
+                workspace_rel_path=linked_company.workspace_rel_path,
+                job_id=job_id,
+                title=payload.title,
+                company_name=linked_company.name,
+                canonical_url=canonical,
+                location=payload.location,
+                work_mode=payload.work_mode,
+                employment_type=payload.employment_type,
+                jd_raw_text=payload.jd_raw_text,
+            )
+            if jd_rel_path:
+                with db.transaction() as conn:
+                    conn.execute(
+                        "UPDATE jobs SET workspace_jd_path = ?, updated_at = ? WHERE id = ?;",
+                        (jd_rel_path, utc_now_iso(), job_id),
+                    )
+        except OSError:
+            pass
+
+    return get_job_detail(db, job_id)
 
 
 def list_jobs(
@@ -378,10 +444,20 @@ def update_job(db: DatabaseManager, job_id: int, payload: JobUpdatePayload) -> J
             if "salary_disclosed" in updates
             else bool(existing["salary_disclosed"])
         )
+        new_company_id = (
+            updates["company_id"] if "company_id" in updates else existing["company_id"]
+        )
+        if new_company_id is not None:
+            comp_row = conn.execute(
+                "SELECT id FROM companies WHERE id = ?;", (new_company_id,)
+            ).fetchone()
+            if comp_row is None:
+                raise NotFoundError(f"Company {new_company_id} was not found.")
         conn.execute(
             """
             UPDATE jobs
-            SET dedup_fingerprint = ?,
+            SET company_id = ?,
+                dedup_fingerprint = ?,
                 title = ?,
                 normalized_title = ?,
                 company_name = ?,
@@ -408,6 +484,7 @@ def update_job(db: DatabaseManager, job_id: int, payload: JobUpdatePayload) -> J
             WHERE id = ?;
             """,
             (
+                new_company_id,
                 _compute_dedup_fingerprint(new_company, new_title, new_url),
                 new_title,
                 normalize_canonical_name(new_title),

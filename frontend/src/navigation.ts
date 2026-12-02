@@ -69,8 +69,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Companies",
     path: "/companies",
     group: "CORE",
-    phaseLabel: "Phase 2 (Folders) · Phase 6 (Research)",
-    status: "planned",
+    phaseLabel: "Phase 2 (Active) · Phase 6 (Research)",
+    status: "active",
     summary:
       "Company directory synced with D:\\JobOS_Data\\Companies\\ workspaces, requirements, and contacts.",
     plannedCapabilities: [
