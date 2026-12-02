@@ -39,7 +39,14 @@
 - `GET /jobs/{id}/requirements` · `POST /jobs/{id}/requirements/extract` · `POST /jobs/{id}/requirements` · `PATCH /jobs/{id}/requirements/{req_id}` · `DELETE /jobs/{id}/requirements/{req_id}` — Structured requirements management & provenance (`P2.05`).
 - `GET /jobs/{id}/eligibility` · `POST /jobs/{id}/eligibility/evaluate` — Rule-based deterministic eligibility evaluation & snapshot history (`P2.06`).
 - `GET /jobs/{id}/fit` · `POST /jobs/{id}/fit/evaluate` — Explainable `fit_v1.0` scoring breakdown, data coverage & priority (`P2.07`).
-- `POST /jobs/import/csv` *(Planned Phase 4 — `P4.03`)* · `/api/v1/feeds/*` *(Implemented Phase 4 — `P4.02`)*.
+- `/api/v1/jobs/import/csv/*` *(Implemented Phase 4 — `P4.03`)* · `/api/v1/feeds/*` *(Implemented Phase 4 — `P4.02`)*.
+
+### Bulk CSV Job Importer (Phase 4 — `P4.03`)
+- `GET /jobs/import/csv/template` — Download sample UTF-8 CSV template with formula-safe escaping.
+- `POST /jobs/import/csv/preview` — Upload UTF-8 / UTF-8 BOM CSV (`csv_content` or `csv_base64`, max 5 MiB / 1,000 rows), resolve aliases & remembered mappings cleanly without guessing unknown columns, and run dry-run per-row validation & duplicate checks.
+- `GET /jobs/import/csv/{batch_id}` · `POST /jobs/import/csv/{batch_id}/remap` — Inspect staged rows or update column mappings without re-uploading.
+- `POST /jobs/import/csv/{batch_id}/commit` — Import valid or selected rows transactionally (with per-row isolation & company dedup) or cancel staged batch cleanly.
+- `GET /jobs/import/csv/{batch_id}/summary.csv` — Export spreadsheet formula-injection-neutralized (`'=` / `'+'` / `'-'` / `'@`) summary CSV.
 
 ### Free Public Job Feeds (Phase 4 — `P4.02`)
 - `GET /feeds/presets` — Target role keywords (`AI Engineer`, `LLM Engineer`, `Python Developer`, etc.) & India location presets.

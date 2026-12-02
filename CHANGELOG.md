@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 4 (`P4.03`–`P4.04`):** Bulk CSV Job Importer & Multi-Signal Job Deduplication Engine.
+- **Phase 4 (`P4.04`):** Multi-Signal Job Deduplication Engine & Safe Source Consolidation.
+
+---
+
+## [0.4.0-p4.03] — 2026-12-02 (Milestone P4.03 — Verified)
+
+### Added
+- Added forward-only migration `0015_csv_imports.sql` creating `csv_import_batches` and `csv_import_rows` staging & audit tables.
+- Implemented Bulk CSV Importer (`backend/app/schemas/csv_import.py`, `backend/app/services/csv_import_service.py`, `backend/app/api/v1/csv_import.py`):
+  - Decodes UTF-8 & UTF-8 BOM (`utf-8-sig`) up to 5 MiB / 1,000 rows cleanly with `csv.reader` handling embedded commas, escaped quotes, and multiline descriptions.
+  - Supports flexible header aliases, persistent remembered custom mappings (`settings.csv_column_mappings`), strict non-guessing on `unknown_headers`, within-CSV & cross-DB duplicate detection, and detailed per-row validation errors (`row_number`, `field_name`, `problem`, `suggested_correction`).
+  - Reuses unified `build_normalized_candidate` + `upsert_normalized_candidate` + `companies_service` normalization cleanly with per-row transaction rollback isolation and spreadsheet formula-injection neutralization (`neutralize_csv_cell`) on exports.
+  - Fixed shared range suffix scaling in `ingestion/normalizer.py` so ranges like `INR 18-24 LPA` scale both lower and upper bounds cleanly (`1800000.0`–`2400000.0`).
+- Built `frontend/src/api/csvImport.ts` and `CsvImportPanel.tsx` integrated into `JobDiscoveryPage.tsx` (`Method E: Bulk CSV Import`).
+
+### Verified
+- Backend `pytest`: **`72 passed`** (`tests/test_p4_03_csv_import.py` covering UTF-8 BOM, quotes/multiline, manual & remembered mappings, invalid date/missing title errors, cancel cleanly, 122-row batch & partial failure rollback, repeated import idempotency, and formula-injection escaping).
+- Frontend `tsc -b && vite build` (`1680` modules) + `vitest run`: **`18 passed` across 13 test files** (`CsvImportPanel.test.tsx`).
 
 ---
 

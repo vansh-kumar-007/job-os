@@ -19,6 +19,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PaginationBar } from "../components/list/PaginationBar";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { AtsBoardPanel } from "../components/AtsBoardPanel";
+import { CsvImportPanel } from "../components/CsvImportPanel";
 import { FeedSourcesPanel } from "../components/FeedSourcesPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -174,6 +175,7 @@ export function JobDiscoveryPage() {
 
   const [showAtsPanel, setShowAtsPanel] = useState(false);
   const [showFeedsPanel, setShowFeedsPanel] = useState(false);
+  const [showCsvPanel, setShowCsvPanel] = useState(false);
 
   const loadJobs = useCallback(
     async (selectId?: number | null) => {
@@ -526,6 +528,30 @@ export function JobDiscoveryPage() {
         </div>
 
         {showFeedsPanel && <FeedSourcesPanel onJobsImported={() => void loadJobs()} />}
+      </section>
+
+      {/* Bulk CSV Job Importer (P4.03) */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif-heading text-base font-semibold text-[var(--text-primary)]">
+              Method E: Bulk CSV Import
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Import job rows from portals without open APIs with column mapping, dry-run
+              validation, duplicate checks, and formula-safe summary reports.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCsvPanel((prev) => !prev)}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+          >
+            {showCsvPanel ? "Hide CSV Importer" : "Open CSV Importer"}
+          </button>
+        </div>
+
+        {showCsvPanel && <CsvImportPanel onJobsImported={() => void loadJobs()} />}
       </section>
 
       {/* Review & Edit Parsed Draft Before Saving */}

@@ -108,7 +108,7 @@ def parse_raw_salary_text(
         return False, None, None, None, "unspecified"
     if m.group(1) == "$":
         currency = "USD"
-        low = _scale_salary_num(m.group(2), m.group(3))
+        low = _scale_salary_num(m.group(2), m.group(3) or m.group(5))
         high = _scale_salary_num(m.group(4), m.group(5)) if m.group(4) else None
         period = _map_period_word(m.group(6))
         if period == "unspecified" and low >= 20000:
@@ -129,7 +129,7 @@ def parse_raw_salary_text(
     }
     raw_curr = (m.group(7) or "").upper()
     currency = sym_map.get(raw_curr, sym_map.get(m.group(7) or "", "USD"))
-    low = _scale_salary_num(m.group(8), m.group(9))
+    low = _scale_salary_num(m.group(8), m.group(9) or m.group(11))
     high = _scale_salary_num(m.group(10), m.group(11)) if m.group(10) else None
     period = _map_period_word(m.group(12))
     if (m.group(9) or "").lower() == "lpa" or (m.group(11) or "").lower() == "lpa":

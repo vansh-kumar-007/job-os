@@ -8,6 +8,7 @@ from app.api.v1.analytics import router as analytics_router
 from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
 from app.api.v1.companies import router as companies_router
+from app.api.v1.csv_import import router as csv_import_router
 from app.api.v1.eligibility import router as eligibility_router
 from app.api.v1.feeds import router as feeds_router
 from app.api.v1.followups import router as followups_router
@@ -27,6 +28,7 @@ api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(search_router)
 api_v1_router.include_router(profile_router)
 api_v1_router.include_router(skills_router)
+api_v1_router.include_router(csv_import_router)
 api_v1_router.include_router(jobs_router)
 api_v1_router.include_router(requirements_router)
 api_v1_router.include_router(eligibility_router)
