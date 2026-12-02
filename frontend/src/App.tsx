@@ -7,6 +7,7 @@ import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { CertificationsPage } from "./pages/CertificationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
 import { FollowUpsPage } from "./pages/FollowUpsPage";
+import { GitHubProjectsPage } from "./pages/GitHubProjectsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
@@ -107,6 +108,10 @@ export function AppContent() {
         <Route
           path="/certifications"
           element={<CertificationsPage />}
+        />
+        <Route
+          path="/projects"
+          element={<GitHubProjectsPage />}
         />
         <Route
           path="/settings"

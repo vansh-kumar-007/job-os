@@ -156,8 +156,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "GitHub Projects",
     path: "/projects",
     group: "CAREER",
-    phaseLabel: "Phase 5",
-    status: "planned",
+    phaseLabel: "Phase 5 (Active)",
+    status: "active",
     summary:
       "Verified portfolio inventory for vansh-kumar-007 inspecting actual code, tests, and commits rather than README claims alone.",
     plannedCapabilities: [

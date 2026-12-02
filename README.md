@@ -121,7 +121,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ### Phase 5 — Career Vault Documents & GitHub Portfolio Intelligence
 - [x] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Verified** (`0017`, `/api/v1/resumes/*`, `/api/v1/certifications/*`, [Resume Ingestion](docs/RESUME_INGESTION.md))
-- [ ] `P5.02` — GitHub REST API discovery + shallow local clone manager (`vansh-kumar-007`) — **Planned**
+- [x] `P5.02` — GitHub REST API discovery + shallow local clone manager (`vansh-kumar-007`) — **Verified** (`0018`, `/api/v1/github/*`, [GitHub Integration](docs/GITHUB_INTEGRATION.md))
 - [ ] `P5.03` — Source code, dependency, test & commit analyzer (code reality vs README claims) — **Planned**
 - [ ] `P5.04` — Project-to-job relevance ranker — **Planned**
 

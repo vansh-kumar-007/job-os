@@ -14,6 +14,7 @@ from app.api.v1.dedup import router as dedup_router
 from app.api.v1.eligibility import router as eligibility_router
 from app.api.v1.feeds import router as feeds_router
 from app.api.v1.followups import router as followups_router
+from app.api.v1.github import router as github_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.profile import router as profile_router
@@ -44,3 +45,4 @@ api_v1_router.include_router(feeds_router)
 api_v1_router.include_router(dedup_router)
 api_v1_router.include_router(resumes_router)
 api_v1_router.include_router(certifications_router)
+api_v1_router.include_router(github_router)

@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 5 (`P5.02`):** GitHub REST API Repository Discovery & Shallow Local Clone Manager (`vansh-kumar-007`).
+- **Phase 5 (`P5.03`):** Source Code, Dependency, Test & Commit Analyzer (Code Reality vs README Claims).
+
+---
+
+## [0.5.0-p5.02] — 2026-12-02 (Milestone P5.02 — Verified)
+
+### Added
+- Added forward-only migration `0018_github_discovery_and_clones.sql` creating `github_accounts`, `github_repositories`, `github_clone_records`, and `github_scan_runs`.
+- Implemented Read-Only Official GitHub REST Client & Shallow Clone Manager (`backend/app/schemas/github.py`, `backend/app/services/github/client.py`, `backend/app/services/github_service.py`, `backend/app/api/v1/github.py`):
+  - Queries official `https://api.github.com/users/{username}/repos` with `Link` pagination, `X-RateLimit-*` telemetry tracking, HTTP 403/429 handling, and optional read-only `GITHUB_TOKEN` (never persisted to SQLite or returned in logs/responses).
+  - Performs `--depth 1 --single-branch --no-tags` shallow local clones strictly inside `D:\JobOS_Data\Career_Vault\GitHub_Projects\` with empty `core.hooksPath`, `core.symlinks=false`, `submodule.recurse=false`, `GIT_LFS_SKIP_SMUDGE=1`, disk headroom/size checks, dirty working tree protection (`409 Conflict`), and Windows read-only `.git/objects` cleanup support.
+- Built `GitHubProjectsPage` (`/projects`) UI and [docs/GITHUB_INTEGRATION.md](docs/GITHUB_INTEGRATION.md).
+
+### Verified
+- Backend `pytest`: **`79 passed`** (`test_p5_02_github.py`).
+- Frontend `vitest run`: **`22 passed` across 17 test files** + `tsc -b && vite build` cleanly built.
 
 ---
 
