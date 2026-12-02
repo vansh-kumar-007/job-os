@@ -101,7 +101,7 @@ export function SettingsPage({ onThemeSync }: SettingsPageProps) {
         <h3 className="text-sm font-semibold text-[var(--text-primary)]">
           Stored UI &amp; Workflow Preferences
         </h3>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Theme Palette
@@ -146,6 +146,40 @@ export function SettingsPage({ onThemeSync }: SettingsPageProps) {
               {[3, 5, 7, 10, 14].map((days) => (
                 <option key={days} value={days}>
                   {days} days
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="timezone-select"
+              className="block text-xs font-medium text-[var(--text-secondary)]"
+            >
+              Reminder Timezone
+            </label>
+            <select
+              id="timezone-select"
+              disabled={saving}
+              value={data.preferences.timezone}
+              onChange={(e) =>
+                void handlePreferenceChange({
+                  timezone: e.target.value,
+                })
+              }
+              className="mt-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+            >
+              {[
+                "Asia/Kolkata",
+                "UTC",
+                "Asia/Singapore",
+                "Asia/Dubai",
+                "Europe/London",
+                "America/New_York",
+                "America/Los_Angeles",
+              ].map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
                 </option>
               ))}
             </select>

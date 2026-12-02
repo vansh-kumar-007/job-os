@@ -66,6 +66,7 @@ export interface SettingsResponse {
     theme: "light" | "dark";
     default_follow_up_days: number;
     compact_tables: boolean;
+    timezone: string;
   };
 }
 
@@ -73,6 +74,7 @@ export interface SettingsUpdatePayload {
   theme?: "light" | "dark";
   default_follow_up_days?: number;
   compact_tables?: boolean;
+  timezone?: string;
 }
 
 export function fetchHealth(): Promise<HealthResponse> {

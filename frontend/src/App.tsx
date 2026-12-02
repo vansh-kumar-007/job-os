@@ -5,6 +5,7 @@ import { AppShell } from "./components/AppShell";
 import { NAV_ITEMS } from "./navigation";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
+import { FollowUpsPage } from "./pages/FollowUpsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
@@ -72,6 +73,10 @@ export function AppContent() {
         <Route
           path="/applications"
           element={<ApplicationsPage />}
+        />
+        <Route
+          path="/follow-ups"
+          element={<FollowUpsPage />}
         />
         <Route
           path="/companies"

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.helpers import resolve_timezone
 
 
 class ErrorDetail(BaseModel):
@@ -53,12 +55,30 @@ class UserPreferences(BaseModel):
     theme: Literal["light", "dark"] = "light"
     default_follow_up_days: int = Field(default=7, ge=1, le=90)
     compact_tables: bool = False
+    timezone: str = "Asia/Kolkata"
+
+    @field_validator("timezone")
+    @classmethod
+    def _val_timezone(cls, value: str) -> str:
+        cleaned = value.strip()
+        resolve_timezone(cleaned)
+        return cleaned
 
 
 class SettingsUpdateRequest(BaseModel):
     theme: Literal["light", "dark"] | None = None
     default_follow_up_days: int | None = Field(default=None, ge=1, le=90)
     compact_tables: bool | None = None
+    timezone: str | None = None
+
+    @field_validator("timezone")
+    @classmethod
+    def _val_timezone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        resolve_timezone(cleaned)
+        return cleaned
 
 
 class SettingsResponse(BaseModel):

@@ -37,7 +37,7 @@
 | `P2.06` | Phase 2 | Deterministic Eligibility Checker (`elig_v1.0`) | **Verified** | `0007_eligibility_assessments.sql`, `eligibility_service.py` (never fails missing/ambiguous data), `/jobs/:jobId` Eligibility report UI, `pytest` `47/47`, `vitest` `9/9` |
 | `P2.07` | Phase 2 | Explainable Job-Fit Scoring Engine (`fit_v1.0`) | **Verified** | `0008_job_fit_assessments.sql`, `scoring_service.py` (normalized weights, coverage %, eligibility-separated priority), `/jobs/:jobId` Fit panel, `pytest` `49/49`, `vitest` `9/9` |
 | `P2.08` | Phase 2 | 16-State Applications Tracker & Immutable Event History | **Verified** | `0009_applications.sql` (DB immutability triggers), `application_states.py` (16 states + `outcome_disposition`), `ApplicationsPage` (List/Kanban/Table), `JobDetailPage` start flow, `pytest` `52/52`, `vitest` `10/10` |
-| `P2.09` | Phase 2 | Follow-Up Date Rules & Due Reminders | **Planned** | Final milestone in active Phase 2 Batch 2 |
+| `P2.09` | Phase 2 | Follow-Up Date Rules, Timezone & Due Reminders | **Verified** | `0010_follow_ups.sql`, `Asia/Kolkata` timezone helper & Settings preference, `followups_service.py` (buckets/suggestions/stale flags/queue), `FollowUpsPage` & live `OverviewPage` action queue, `pytest` `54/54`, `vitest` `11/11` |
 | `P3.01`–`P3.03` | Phase 3 | Master Dashboard & Command Center | **Planned** | SQL KPIs, funnel charts, FTS5 search |
 | `P4.01`–`P4.04` | Phase 4 | Automated Job Discovery & Deduplication | **Planned** | Greenhouse/Lever/Ashby, Remotive/Himalayas/Jobicy/Muse, CSV, dedup |
 | `P5.01`–`P5.04` | Phase 5 | Career Vault Docs & GitHub Portfolio Intelligence | **Planned** | Master `.pdf`/`.tex` ingestion, `vansh-kumar-007` code/commit inspection |

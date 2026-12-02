@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.09`):** Follow-up reminders, timezone boundary rules (`Asia/Kolkata`), and Overview action queue.
+- **Phase 3 (`P3.01`–`P3.03`):** Master Dashboard KPI/funnel analytics endpoints & global FTS5 search (ready for next authorization).
+
+---
+
+## [0.2.0-p2.09] — 2026-12-02 (Milestone P2.09 — Verified)
+
+### Added
+- Added offline-safe IANA & offset timezone resolution (`resolve_timezone`, `today_in_timezone` defaulting to `Asia/Kolkata` UTC+05:30 cleanly without external network `tzdata`) in `backend/app/core/helpers.py`, exposed as configurable preference `timezone` in `UserPreferences` (`backend/app/schemas/system.py`) and `SettingsPage.tsx`.
+- Added sequential migration `0010_follow_ups.sql` (`follow_ups` table with optional application/company/event links, `reminder_type`, `priority`, `base_status`, `snoozed_until`, non-destructive `stale_flag` & `stale_reason`, and partial unique active index `idx_follow_ups_active_dedup`).
+- Implemented timezone-aware follow-up rules, suggestions (honoring `default_follow_up_days` and company no-follow-up notes), duplicate prevention (`409 Conflict`), snooze/resurface, reschedule, complete, dismiss, reopen, delete, non-destructive stale flagging when applications transition (`applications_service.py`), and dashboard Daily Action Queue (`backend/app/services/followups_service.py`, `backend/app/schemas/followups.py`, `backend/app/api/v1/followups.py`).
+- Built `/follow-ups` UI (`frontend/src/pages/FollowUpsPage.tsx`, `frontend/src/api/followups.ts`, `frontend/src/pages/FollowUpsPage.test.tsx`), added application stage suggestions & inline completion inside `ApplicationsPage.tsx`, and upgraded `OverviewPage.tsx` from placeholder copy to a live SQLite-backed **Daily Action Queue & Due Follow-Ups** panel.
+
+### Verified
+- Backend `pytest`: `54 passed` (including `test_p2_09_followups.py` covering `Asia/Kolkata` UTC midnight boundary, bucket classification, snooze resurfacing, duplicate prevention, non-destructive stale flagging, and the complete Part 9 integrated Phase 2 E2E workflow).
+- Frontend `tsc -b && vite build` (`1668` modules) + `vitest run`: `11 passed` across 8 test files (`FollowUpsPage.test.tsx`, `App.test.tsx`, etc.).
+- Verified `0010_follow_ups` against disposable backup copy (`integrity = ok`) and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`total_applied = 10`, `19` tables).
 
 ---
 

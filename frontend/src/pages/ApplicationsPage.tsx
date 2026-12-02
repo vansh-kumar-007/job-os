@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, History, Kanban, LayoutList, Plus, Table as TableIcon } from "lucide-react";
+import { ArrowRight, BellRing, History, Kanban, LayoutList, Plus, Table as TableIcon } from "lucide-react";
 import {
   appendApplicationEvent,
   createApplication,
@@ -16,6 +16,14 @@ import {
   type AttentionFlag,
   type OutcomeDisposition,
 } from "../api/applications";
+import {
+  applyApplicationFollowUpSuggestion,
+  completeFollowUp,
+  fetchApplicationFollowUpSuggestions,
+  fetchFollowUps,
+  type FollowUpItem,
+  type FollowUpSuggestionsResponse,
+} from "../api/followups";
 import { fetchJobs, type JobItem } from "../api/jobs";
 import { MetricCard } from "../components/MetricCard";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
@@ -65,6 +73,17 @@ export function ApplicationsPage() {
   const [editNextAction, setEditNextAction] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [editAttention, setEditAttention] = useState<AttentionFlag>("none");
+  const [appFollowUps, setAppFollowUps] = useState<FollowUpItem[]>([]);
+  const [appSuggestions, setAppSuggestions] = useState<FollowUpSuggestionsResponse | null>(null);
+
+  const loadAppFollowUps = useCallback(async (appId: number) => {
+    const [fus, sugs] = await Promise.all([
+      fetchFollowUps({ application_id: appId }).catch(() => [] as FollowUpItem[]),
+      fetchApplicationFollowUpSuggestions(appId).catch(() => null),
+    ]);
+    setAppFollowUps(fus);
+    setAppSuggestions(sugs);
+  }, []);
 
   const loadData = useCallback(
     async (selectId?: number | null) => {
@@ -97,14 +116,18 @@ export function ApplicationsPage() {
           setEditNextAction(detail.next_action ?? "");
           setEditNotes(detail.notes ?? "");
           setEditAttention(detail.attention_flag);
+          await loadAppFollowUps(detail.id);
         } else if (appList.length === 0) {
           setSelected(null);
+          setAppFollowUps([]);
+          setAppSuggestions(null);
         } else if (targetId === null && appList.length > 0) {
           const detail = await fetchApplicationDetail(appList[0].id);
           setSelected(detail);
           setEditNextAction(detail.next_action ?? "");
           setEditNotes(detail.notes ?? "");
           setEditAttention(detail.attention_flag);
+          await loadAppFollowUps(detail.id);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load applications.");
@@ -112,7 +135,7 @@ export function ApplicationsPage() {
         setLoading(false);
       }
     },
-    [statusFilter, companyQuery, titleQuery, dateFrom, dateTo, selected?.id, newJobId],
+    [statusFilter, companyQuery, titleQuery, dateFrom, dateTo, selected?.id, newJobId, loadAppFollowUps],
   );
 
   useEffect(() => {
@@ -126,10 +149,42 @@ export function ApplicationsPage() {
       setEditNextAction(detail.next_action ?? "");
       setEditNotes(detail.notes ?? "");
       setEditAttention(detail.attention_flag);
+      await loadAppFollowUps(detail.id);
     } catch (err) {
       setFeedback({
         kind: "err",
         text: err instanceof Error ? err.message : "Unable to load application.",
+      });
+    }
+  };
+
+  const handleApplySuggestion = async (ruleCode: string) => {
+    if (!selected) return;
+    setFeedback(null);
+    try {
+      const created = await applyApplicationFollowUpSuggestion(selected.id, ruleCode);
+      setFeedback({
+        kind: "ok",
+        text: `Follow-up scheduled: '${created.title}' (${created.due_date}).`,
+      });
+      await loadAppFollowUps(selected.id);
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to schedule suggested follow-up.",
+      });
+    }
+  };
+
+  const handleCompleteLinkedFollowUp = async (fuId: number) => {
+    if (!selected) return;
+    try {
+      await completeFollowUp(fuId);
+      await loadAppFollowUps(selected.id);
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to complete follow-up.",
       });
     }
   };
@@ -734,6 +789,75 @@ export function ApplicationsPage() {
                       </button>
                     </div>
                   </form>
+
+                  {/* Linked Follow-Up Reminders & Stage Suggestions */}
+                  <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                        <BellRing className="h-3.5 w-3.5" /> Follow-Up Reminders ({appFollowUps.length})
+                      </h3>
+                      <Link
+                        to="/follow-ups"
+                        className="text-xs font-medium text-[#354C3C] hover:underline"
+                      >
+                        Open Follow-Ups Queue →
+                      </Link>
+                    </div>
+
+                    {appSuggestions?.company_policy_warning && (
+                      <p className="rounded border border-[#754B39]/40 bg-[#754B39]/10 px-2.5 py-1.5 text-[11px] text-[#754B39]">
+                        {appSuggestions.company_policy_warning}
+                      </p>
+                    )}
+
+                    {appSuggestions && appSuggestions.suggestions.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {appSuggestions.suggestions.map((sug) => (
+                          <button
+                            key={sug.rule_code}
+                            type="button"
+                            disabled={sug.already_exists}
+                            onClick={() => void handleApplySuggestion(sug.rule_code)}
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#354C3C] disabled:opacity-50"
+                          >
+                            {sug.already_exists
+                              ? `Scheduled: ${sug.title}`
+                              : `+ Suggest (${sug.recommended_due_date}): ${sug.title}`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {appFollowUps.length > 0 && (
+                      <ul className="space-y-1.5">
+                        {appFollowUps.map((fu) => (
+                          <li
+                            key={fu.id}
+                            className="flex items-center justify-between gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs"
+                          >
+                            <div>
+                              <span className="font-medium text-[var(--text-primary)]">
+                                {fu.title}
+                              </span>
+                              <span className="ml-2 text-[11px] text-[var(--text-secondary)]">
+                                Due {fu.effective_due_date} ({fu.display_bucket.replace("_", " ")})
+                                {fu.stale_flag ? " · STALE" : ""}
+                              </span>
+                            </div>
+                            {(fu.base_status === "open" || fu.base_status === "snoozed") && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCompleteLinkedFollowUp(fu.id)}
+                                className="rounded bg-[#354C3C] px-2 py-0.5 text-[11px] text-[#E9E2D0]"
+                              >
+                                Done
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
 
                   {/* Append Event + Immutable Timeline */}
                   <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">

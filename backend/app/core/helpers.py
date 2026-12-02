@@ -2,12 +2,81 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime, timedelta, timezone, tzinfo
 import json
 import re
-from datetime import date, datetime, timezone
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 _WHITESPACE_RE = re.compile(r"\s+")
+_OFFSET_TZ_RE = re.compile(r"^(?:UTC|GMT)?([+-])(\d{2}):?(\d{2})$", re.IGNORECASE)
+_HHMM_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+# Explicit offline fallback table so common IANA timezones (notably Asia/Kolkata) work
+# deterministically on Windows hosts even when tzdata is not installed in site-packages.
+_FALLBACK_TIMEZONES: dict[str, tzinfo] = {
+    "utc": timezone.utc,
+    "etc/utc": timezone.utc,
+    "asia/kolkata": timezone(timedelta(hours=5, minutes=30), name="Asia/Kolkata"),
+    "asia/calcutta": timezone(timedelta(hours=5, minutes=30), name="Asia/Calcutta"),
+    "asia/singapore": timezone(timedelta(hours=8), name="Asia/Singapore"),
+    "asia/dubai": timezone(timedelta(hours=4), name="Asia/Dubai"),
+    "asia/tokyo": timezone(timedelta(hours=9), name="Asia/Tokyo"),
+    "europe/london": timezone(timedelta(hours=0), name="Europe/London"),
+    "europe/berlin": timezone(timedelta(hours=1), name="Europe/Berlin"),
+    "america/new_york": timezone(timedelta(hours=-5), name="America/New_York"),
+    "america/chicago": timezone(timedelta(hours=-6), name="America/Chicago"),
+    "america/los_angeles": timezone(timedelta(hours=-8), name="America/Los_Angeles"),
+}
+
+
+def resolve_timezone(tz_name: str) -> tzinfo:
+    """Resolve an IANA timezone name or fixed UTC offset cleanly without external network calls."""
+    cleaned = (tz_name or "").strip()
+    if not cleaned:
+        raise ValueError("Timezone cannot be blank.")
+    try:
+        return ZoneInfo(cleaned)
+    except (ZoneInfoNotFoundError, KeyError, ValueError):
+        pass
+
+    fallback = _FALLBACK_TIMEZONES.get(cleaned.lower())
+    if fallback is not None:
+        return fallback
+
+    match = _OFFSET_TZ_RE.match(cleaned)
+    if match:
+        sign = 1 if match.group(1) == "+" else -1
+        hours = int(match.group(2))
+        minutes = int(match.group(3))
+        if hours <= 14 and minutes < 60:
+            delta = timedelta(hours=hours, minutes=minutes) * sign
+            return timezone(delta, name=cleaned)
+
+    raise ValueError(
+        f"Invalid or unsupported timezone '{tz_name}'. Use an IANA timezone like 'Asia/Kolkata' or 'UTC'."
+    )
+
+
+def today_in_timezone(
+    tz_name: str = "Asia/Kolkata", now_utc: datetime | None = None
+) -> date:
+    """Return today's calendar date evaluated in the user's configured timezone."""
+    tz = resolve_timezone(tz_name)
+    base = now_utc or datetime.now(timezone.utc)
+    if base.tzinfo is None:
+        base = base.replace(tzinfo=timezone.utc)
+    return base.astimezone(tz).date()
+
+
+def validate_hhmm_time(value: str | None, field_name: str = "due_time") -> str | None:
+    """Validate optional 24-hour HH:MM local time string."""
+    cleaned = clean_optional_str(value)
+    if cleaned is None:
+        return None
+    if not _HHMM_RE.match(cleaned):
+        raise ValueError(f"{field_name} must use 24-hour HH:MM format (e.g., '09:30').")
+    return cleaned
 
 
 def utc_now_iso() -> str:

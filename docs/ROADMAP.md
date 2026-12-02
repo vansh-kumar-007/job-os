@@ -38,7 +38,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 - **`P2.06` [Verified]** — Deterministic Eligibility Checker (evaluates degree, branch, graduation batch, CGPA/scale, backlogs, experience & mandatory gates transparently).
 - **`P2.07` [Verified]** — Explainable Job-Fit Scoring Engine (`0`–`100` transparent `+/-` factor ledger, `fit_v1.0`).
 - **`P2.08` [Verified]** — Application 16-state lifecycle tracker (`applications` + trigger-protected immutable `application_events` history, list/kanban/table UI).
-- **`P2.09` [Planned]** — Follow-up date rules, due reminders & editable action queue.
+- **`P2.09` [Verified]** — Follow-up date rules (`Asia/Kolkata` timezone-aware), stage suggestions respecting company notes, stale flagging, due/overdue reminders & live Overview action queue.
 
 ---
 

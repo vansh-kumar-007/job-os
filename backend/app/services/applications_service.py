@@ -362,6 +362,47 @@ def transition_application_state(
                 json.dumps(payload.metadata),
             ),
         )
+
+        # Non-destructively flag older active stage reminders when application moves/closes.
+        has_followups_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='follow_ups';"
+        ).fetchone()
+        if has_followups_table is not None:
+            target_spec = STATE_MAP[target_state]
+            if target_spec.is_terminal:
+                reason = (
+                    f"Application reached terminal state ({target_spec.label}) — review, complete, or dismiss."
+                )
+                conn.execute(
+                    """
+                    UPDATE follow_ups
+                    SET stale_flag = 1,
+                        stale_reason = ?,
+                        updated_at = ?
+                    WHERE application_id = ?
+                      AND base_status IN ('open', 'snoozed')
+                      AND stale_flag = 0;
+                    """,
+                    (reason, now, application_id),
+                )
+            else:
+                reason = (
+                    f"Application moved from {STATE_MAP[current_state].label} to {target_spec.label} — review or dismiss."
+                )
+                conn.execute(
+                    """
+                    UPDATE follow_ups
+                    SET stale_flag = 1,
+                        stale_reason = ?,
+                        updated_at = ?
+                    WHERE application_id = ?
+                      AND base_status IN ('open', 'snoozed')
+                      AND stale_flag = 0
+                      AND reminder_type IN ('application_follow_up', 'assessment_deadline', 'interview_prep');
+                    """,
+                    (reason, now, application_id),
+                )
+
         return _fetch_application_detail_in_conn(conn, application_id)
 
 

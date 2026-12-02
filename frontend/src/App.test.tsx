@@ -66,7 +66,55 @@ const MOCK_SETTINGS = {
     theme: "light" as const,
     default_follow_up_days: 7,
     compact_tables: false,
+    timezone: "Asia/Kolkata",
   },
+};
+
+const MOCK_QUEUE = {
+  timezone: "Asia/Kolkata",
+  today_local: "2026-12-02",
+  counts: {
+    overdue: 0,
+    due_today: 1,
+    upcoming: 1,
+    snoozed: 0,
+    completed: 0,
+    dismissed: 0,
+    stale: 0,
+  },
+  overdue: [],
+  due_today: [
+    {
+      id: 7,
+      application_id: 1,
+      company_id: 1,
+      job_title_snapshot: "ML Engineer",
+      company_name_snapshot: "Acme Robotics",
+      application_status: "applied",
+      contact_name: "Priya",
+      title: "Follow up on ML Engineer submission",
+      description: null,
+      due_date: "2026-12-02",
+      due_time: null,
+      effective_due_date: "2026-12-02",
+      reminder_type: "application_follow_up",
+      priority: "medium",
+      base_status: "open",
+      display_bucket: "due_today",
+      days_delta: 0,
+      snoozed_until: null,
+      source_event_id: null,
+      dedup_key: null,
+      stale_flag: false,
+      stale_reason: null,
+      completed_at: null,
+      created_at: "2026-12-02T00:00:00Z",
+      updated_at: "2026-12-02T00:00:00Z",
+    },
+  ],
+  upcoming: [],
+  completed_recently: [],
+  applications_awaiting_action: [],
 };
 
 afterEach(() => {
@@ -82,6 +130,14 @@ describe("JOB OS Frontend Foundation", () => {
       if (url.endsWith("/health")) {
         return Promise.resolve(
           new Response(JSON.stringify(MOCK_HEALTH), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      if (url.endsWith("/follow-ups/queue")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(MOCK_QUEUE), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           }),
@@ -106,6 +162,7 @@ describe("JOB OS Frontend Foundation", () => {
     });
     expect(screen.getByText("CONNECTED")).toBeInTheDocument();
     expect(screen.getByText("WRITABLE")).toBeInTheDocument();
+    expect(await screen.findByText("Follow up on ML Engineer submission")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: /Analytics/i }));
     expect(screen.getByText(/Planned · Phase 12/i)).toBeInTheDocument();
@@ -123,6 +180,14 @@ describe("JOB OS Frontend Foundation", () => {
       if (url.endsWith("/health")) {
         return Promise.resolve(
           new Response(JSON.stringify(MOCK_HEALTH), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      if (url.endsWith("/follow-ups/queue")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(MOCK_QUEUE), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           }),
@@ -186,14 +251,23 @@ describe("JOB OS Frontend Foundation", () => {
   it("supports Quick Jump shortcut and Heritage & Forest theme toggle", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() =>
-        Promise.resolve(
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/follow-ups/queue")) {
+          return Promise.resolve(
+            new Response(JSON.stringify(MOCK_QUEUE), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+          );
+        }
+        return Promise.resolve(
           new Response(JSON.stringify(MOCK_HEALTH), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           }),
-        ),
-      ),
+        );
+      }),
     );
 
     render(<App />);

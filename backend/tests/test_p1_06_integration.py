@@ -34,6 +34,7 @@ def test_settings_endpoint_masks_secrets_and_persists_preferences(tmp_path: Path
             "theme": "light",
             "default_follow_up_days": 7,
             "compact_tables": False,
+            "timezone": "Asia/Kolkata",
         }
 
         r_patch = client.patch(
@@ -45,6 +46,7 @@ def test_settings_endpoint_masks_secrets_and_persists_preferences(tmp_path: Path
             "theme": "dark",
             "default_follow_up_days": 5,
             "compact_tables": True,
+            "timezone": "Asia/Kolkata",
         }
 
         r_bad = client.patch("/api/v1/settings", json={"theme": "neon", "default_follow_up_days": 0})
@@ -60,4 +62,5 @@ def test_settings_endpoint_masks_secrets_and_persists_preferences(tmp_path: Path
             "theme": "dark",
             "default_follow_up_days": 5,
             "compact_tables": True,
+            "timezone": "Asia/Kolkata",
         }

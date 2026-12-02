@@ -53,7 +53,10 @@
 - `GET /applications/{id}` · `PATCH /applications/{id}` — Inspect application detail with chronological event history or edit mutable metadata fields (`next_action`, `notes`, contacts, dates, `attention_flag`).
 - `POST /applications/{id}/transition` — Validate state transition across the 16-state lifecycle and atomically append `application_events` (`P2.08`).
 - `POST /applications/{id}/events` — Append explicit note, correction, outreach, assessment, interview, or offer `outcome_disposition` decision event without overwriting history (`P2.08`).
-- `GET /follow-ups` · `POST /follow-ups` · `PATCH /follow-ups/{id}` — Manage due follow-ups and reminders (`P2.09`).
+- `GET /follow-ups/queue` — Daily Action Queue (`overdue`, `due_today`, `upcoming`, `completed_recently`, `applications_awaiting_action`) evaluated in user's configured timezone (`Asia/Kolkata` default) (`P2.09`).
+- `GET /follow-ups/suggestions/{application_id}` · `POST /follow-ups/suggestions/{application_id}/apply` — Deterministic stage-aware reminder suggestions respecting company notes & duplicate locks (`P2.09`).
+- `GET /follow-ups` · `POST /follow-ups` · `GET /follow-ups/{id}` · `PATCH /follow-ups/{id}` · `DELETE /follow-ups/{id}` — Full follow-up CRUD with duplicate guards (`409`) and reschedule support (`P2.09`).
+- `POST /follow-ups/{id}/complete` · `POST /follow-ups/{id}/dismiss` · `POST /follow-ups/{id}/snooze` · `POST /follow-ups/{id}/reopen` — Reminder lifecycle transitions (`P2.09`).
 
 ### GitHub Portfolio Intelligence (Phase 5)
 - `POST /github/scan` (SSE) — Sync repositories for `vansh-kumar-007`, perform shallow local clone + AST/dependency/test/commit inspection.

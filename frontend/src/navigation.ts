@@ -65,6 +65,21 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
+    id: "follow-ups",
+    label: "Follow-Ups",
+    path: "/follow-ups",
+    group: "CORE",
+    phaseLabel: "Phase 2 (Active)",
+    status: "active",
+    summary:
+      "Timezone-aware follow-up rules, overdue/due-today queues, snooze, reschedule, and stage reminders.",
+    plannedCapabilities: [
+      "Daily overdue & due-today queue (Asia/Kolkata)",
+      "Stage-aware reminder suggestions respecting company notes",
+      "Non-destructive stale marking after stage transitions",
+    ],
+  },
+  {
     id: "companies",
     label: "Companies",
     path: "/companies",
