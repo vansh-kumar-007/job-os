@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 7 (`P7.01`–`P7.05`):** Resume Intelligence (Portable LaTeX setup, JD evidence mapping, template-preserving `.tex` tailoring & PDF QA).
+- **Phase 7 (`P7.02`–`P7.03`):** JD Requirement Extraction, Candidate Evidence Mapping & Template-Preserving `.tex` Tailoring.
+
+---
+
+## [0.7.0-p7.01] — 2026-12-03 (Milestone P7.01 — Implemented · Awaiting Manual Bundle Warm-Up & Original `.tex`)
+
+### Added
+- Installed official Tectonic `0.17.0` (`tectonic@0.17.0`) on `E:\JobOS_Tools\Tectonic\tectonic.exe` (`sha256: 99ffcfdbf1ebf8bdda9e791942e3d06aedb12463fddc33f07de6f5211c8bf08d`) from SHA-256-verified archive, configuring `TECTONIC_CACHE_DIR=E:\JobOS_Cache\tectonic` and `LATEX_TEMP_DIR=E:\JobOS_Cache\latex_tmp` in [config.py](backend/app/core/config.py) & [.env.example](.env.example).
+- Added forward-only migration `0025_latex_compiler.sql` creating `latex_compiler_runs`.
+- Implemented `backend/app/services/latex_compiler_service.py`, `schemas/latex_compiler.py`, `api/v1/latex.py`:
+  - Security pre-scan rejecting `\write18`, `shell-escape`, `\openout`, `\openin`, absolute file includes, traversal (`..`), and escaping symlinks before compiler invocation.
+  - Compiles strictly inside disposable `E:` working copies using `--untrusted --keep-logs`, strips secret env vars, verifies `%PDF-` magic header + `pypdf` page dimensions/text + Poppler previews, preserves original source checksums, and classifies missing bundles (`BUNDLE_NOT_CACHED`) or unuploaded resumes (`awaiting_original_resume`) honestly.
+- Embedded `LatexCompilerStatusPanel.tsx` in `SettingsPage` and `ResumeVaultPage` + documented [docs/LATEX_COMPILER_SETUP.md](docs/LATEX_COMPILER_SETUP.md).
+
+### Verified
+- Backend `pytest`: **`113 passed`** (real `E:\JobOS_Tools\Tectonic\tectonic.exe --version` probe, C: clean check, honest `BUNDLE_NOT_CACHED` check, plus isolated compile/security/timeout/PDF checks); `D:\JobOS_Data\System\job_os.db` cleanly migrated (`25` migrations, `integrity: ok`, `fk: []`).
+- Frontend `vitest run`: **`32 passed` across 26 files** + `tsc -b && vite build` (`1706 modules`).
 
 ---
 

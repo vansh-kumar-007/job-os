@@ -103,6 +103,7 @@
 - `POST /jobs/{job_id}/projects/rank` · `GET /jobs/{job_id}/projects/ranking` — Deterministic `proj_rank_v1.0` project-to-job scoring, 6-factor breakdown, verified talking points, skill gaps, and Phase 7 tailoring brief (`P5.04`).
 
 ### Resume Intelligence (Phase 7)
+- `GET /resumes/compiler/status` · `POST /resumes/compiler/smoke-test` · `POST /resumes/compiler/baseline-original` · `GET /resumes/compiler/runs` — Portable E:-drive Tectonic/MiKTeX diagnostics, security-scanned isolated `.tex` compilation, and baseline template check (`P7.01`).
 - `POST /resumes/tailor` (SSE) — Analyze JD + rank projects + map verified evidence + generate tailored `.tex` + compile PDF via portable LaTeX + run PDF QA checks.
 - `GET /resumes/{id}` · `GET /resumes/{id}/diff` · `GET /resumes/{id}/qa` — Inspect changes, evidence traceability, keyword coverage, page count, links, spelling.
 - `POST /resumes/{id}/approve` — Explicitly mark resume approved before application attachment.

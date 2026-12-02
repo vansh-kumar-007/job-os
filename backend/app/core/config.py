@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     playwright_browsers_path: Path | None = None
     ollama_models: Path | None = None
     jobos_latex_cache_dir: Path | None = None
+    tectonic_executable_path: Path | None = Field(
+        default=Path(r"E:\JobOS_Tools\Tectonic\tectonic.exe")
+    )
+    tectonic_cache_dir: Path = Field(default=Path(r"E:\JobOS_Cache\tectonic"))
+    latex_temp_dir: Path = Field(default=Path(r"E:\JobOS_Cache\latex_tmp"))
+    miktex_executable_path: Path | None = Field(
+        default=Path(r"E:\JobOS_Tools\MiKTeXPortable\texmfs\install\miktex\bin\x64\pdflatex.exe")
+    )
 
     # AI Provider Settings (Local Ollama default; Gemini Free strictly opt-in)
     jobos_ai_default_provider: AIProviderChoice = "ollama"
@@ -138,6 +146,8 @@ class Settings(BaseSettings):
                 "jobos_latex_cache_dir": (
                     str(self.jobos_latex_cache_dir) if self.jobos_latex_cache_dir else None
                 ),
+                "tectonic_cache_dir": str(self.tectonic_cache_dir),
+                "latex_temp_dir": str(self.latex_temp_dir),
             },
             "ai": {
                 "default_provider": self.jobos_ai_default_provider,

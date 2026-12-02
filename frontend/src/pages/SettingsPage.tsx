@@ -5,6 +5,7 @@ import {
   type SettingsResponse,
 } from "../api/system";
 import { AiProvidersDashboard } from "../components/AiProvidersDashboard";
+import { LatexCompilerStatusPanel } from "../components/LatexCompilerStatusPanel";
 import { ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -256,6 +257,7 @@ export function SettingsPage({ onThemeSync }: SettingsPageProps) {
       </section>
 
       <AiProvidersDashboard />
+      <LatexCompilerStatusPanel />
     </div>
   );
 }

@@ -21,6 +21,7 @@ import {
   type ResumePairSummary,
 } from "../api/resumes";
 import { StatusBadge } from "../components/StatusBadge";
+import { LatexCompilerStatusPanel } from "../components/LatexCompilerStatusPanel";
 import { EmptyState, ErrorState } from "../components/StatePanels";
 
 function DocMetaCard({
@@ -445,6 +446,8 @@ export function ResumeVaultPage() {
           )}
         </>
       )}
+
+      <LatexCompilerStatusPanel />
     </div>
   );
 }

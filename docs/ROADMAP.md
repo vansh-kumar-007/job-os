@@ -74,7 +74,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ---
 
 ## Phase 7 — Resume Intelligence (Original LaTeX Format Preservation) (Dependencies: Phase 5, 6) · *Complexity: Very High*
-- **`P7.01` [Planned]** — Inspect user `.tex` preamble + install portable LaTeX (`MiKTeX Portable` or `Tectonic` cached on `E:\JobOS_Cache\latex`).
+- **`P7.01` [Implemented · Awaiting Manual Bundle Warm-Up & Original `.tex`]** — Tectonic `0.17.0` verified on `E:\JobOS_Tools\Tectonic\tectonic.exe` (`0025_latex_compiler.sql`, `TECTONIC_CACHE_DIR=E:\JobOS_Cache\tectonic`, `LATEX_TEMP_DIR=E:\JobOS_Cache\latex_tmp`, `--untrusted` security scan, C: clean; bundle warm-up blocked inside sandbox TLS & original `.tex` not yet uploaded in Career Vault; [docs/LATEX_COMPILER_SETUP.md](LATEX_COMPILER_SETUP.md)).
 - **`P7.02` [Planned]** — JD keyword/responsibility extraction & evidence trace mapper.
 - **`P7.03` [Planned]** — Evidence-backed `.tex` tailoring preserving original typography, spacing & layout.
 - **`P7.04` [Planned]** — PDF QA verification (`pdfplumber` text extraction, hyperlink checks, page-count validation, spelling check, keyword coverage report).

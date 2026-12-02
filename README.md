@@ -132,7 +132,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P6.04` — Resource manager & company workspace file synchronization — **Verified** (`0024`, `/api/v1/resources/*`, `/api/v1/companies/{id}/workspace-sync`, `/resources`, [Resource Manager](docs/RESOURCE_MANAGER.md), [Workspace Sync](docs/WORKSPACE_SYNC.md))
 
 ### Phase 7 — Resume Intelligence (Original LaTeX Format Preservation)
-- [ ] `P7.01` — Portable LaTeX compiler setup (`MiKTeX Portable` or `Tectonic` on `E:`) — **Planned**
+- [ ] `P7.01` — Portable LaTeX compiler setup (`Tectonic 0.17.0` on `E:`) — **Implemented · Awaiting Manual Bundle Warm-Up & Original `.tex` Upload** (`0025`, `/api/v1/resumes/compiler/*`, [LaTeX Compiler Setup](docs/LATEX_COMPILER_SETUP.md))
 - [ ] `P7.02` — JD keyword/responsibility extraction & evidence mapping — **Planned**
 - [ ] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Planned**
 - [ ] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Planned**
@@ -184,6 +184,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Quarantined Company Research (`P6.03`)](docs/COMPANY_RESEARCH.md)
 - [Resource Manager (`P6.04`)](docs/RESOURCE_MANAGER.md)
 - [Controlled Workspace Sync (`P6.04`)](docs/WORKSPACE_SYNC.md)
+- [Portable LaTeX Compiler Setup (`P7.01`)](docs/LATEX_COMPILER_SETUP.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

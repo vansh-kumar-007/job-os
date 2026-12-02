@@ -20,6 +20,7 @@ from app.api.v1.followups import router as followups_router
 from app.api.v1.github import router as github_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
+from app.api.v1.latex import router as latex_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.project_analysis import router as project_analysis_router
 from app.api.v1.project_ranking import router as project_ranking_router
@@ -51,6 +52,7 @@ api_v1_router.include_router(company_research_router)
 api_v1_router.include_router(ats_router)
 api_v1_router.include_router(feeds_router)
 api_v1_router.include_router(dedup_router)
+api_v1_router.include_router(latex_router)
 api_v1_router.include_router(resumes_router)
 api_v1_router.include_router(certifications_router)
 api_v1_router.include_router(github_router)
