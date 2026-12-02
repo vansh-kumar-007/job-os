@@ -14,6 +14,7 @@ import {
   GraduationCap,
   HardDriveDownload,
   LayoutDashboard,
+  Loader2,
   Menu,
   MessageSquareCode,
   Moon,
@@ -25,7 +26,9 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { fetchGlobalSearch, type GlobalSearchGroup, type GlobalSearchHit } from "../api/search";
 import { NAV_GROUPS, NAV_ITEMS, type NavItem } from "../navigation";
+import { HighlightedText } from "./list/HighlightedText";
 import { StatusBadge } from "./StatusBadge";
 
 const ICON_MAP: Record<string, typeof LayoutDashboard> = {
@@ -66,6 +69,11 @@ export function AppShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [searchGroups, setSearchGroups] = useState<GlobalSearchGroup[]>([]);
+  const [searchTotal, setSearchTotal] = useState<number>(0);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -84,6 +92,61 @@ export function AppShell({
         item.phaseLabel.toLowerCase().includes(q),
     );
   }, [query]);
+
+  // Debounced cross-entity global search over SQLite FTS5 & indexed endpoints
+  useEffect(() => {
+    if (!searchOpen) return;
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setSearchGroups([]);
+      setSearchTotal(0);
+      setSearchError(null);
+      setSearchLoading(false);
+      setActiveIndex(0);
+      return;
+    }
+
+    let cancelled = false;
+    setSearchLoading(true);
+    setSearchError(null);
+    const timer = window.setTimeout(() => {
+      void fetchGlobalSearch(trimmed, { limitPerGroup: 5 })
+        .then((res) => {
+          if (cancelled) return;
+          setSearchGroups(res.groups.filter((g) => g.results.length > 0));
+          setSearchTotal(res.total_count);
+          setActiveIndex(0);
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          setSearchError(err instanceof Error ? err.message : "Global search failed.");
+          setSearchGroups([]);
+          setSearchTotal(0);
+        })
+        .finally(() => {
+          if (!cancelled) setSearchLoading(false);
+        });
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query, searchOpen]);
+
+  const flatSelectable = useMemo(() => {
+    const entries: Array<{ kind: "nav"; item: NavItem } | { kind: "hit"; hit: GlobalSearchHit }> =
+      [];
+    for (const grp of searchGroups) {
+      for (const hit of grp.results) {
+        entries.push({ kind: "hit", hit });
+      }
+    }
+    for (const item of filteredNav) {
+      entries.push({ kind: "nav", item });
+    }
+    return entries;
+  }, [searchGroups, filteredNav]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -266,25 +329,66 @@ export function AppShell({
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 lg:p-6">{children}</main>
       </div>
 
-      {/* Quick Jump Modal */}
+      {/* Global Search & Quick Jump Modal (Ctrl+K) */}
       {searchOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Quick navigation"
-          className="fixed inset-0 z-50 flex items-start justify-center bg-[#292D28]/60 p-4 pt-20"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-[#292D28]/60 p-4 pt-16"
         >
-          <div className="w-full max-w-lg rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-xl">
+          <div className="w-full max-w-2xl rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-xl">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">
-              <Search className="h-4 w-4 text-[var(--text-secondary)]" />
+              {searchLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-forest)]" />
+              ) : (
+                <Search className="h-4 w-4 text-[var(--text-secondary)]" />
+              )}
               <input
                 type="text"
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to module (e.g., Settings, Job Discovery, Resume)..."
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setActiveIndex((i) =>
+                      flatSelectable.length > 0 ? (i + 1) % flatSelectable.length : 0,
+                    );
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setActiveIndex((i) =>
+                      flatSelectable.length > 0
+                        ? (i - 1 + flatSelectable.length) % flatSelectable.length
+                        : 0,
+                    );
+                  } else if (e.key === "Enter" && flatSelectable.length > 0) {
+                    e.preventDefault();
+                    const picked = flatSelectable[Math.min(activeIndex, flatSelectable.length - 1)];
+                    const targetPath =
+                      picked.kind === "hit" ? picked.hit.route_path : picked.item.path;
+                    navigate(targetPath);
+                    setSearchOpen(false);
+                    setQuery("");
+                  }
+                }}
+                placeholder="Jump to module (e.g., Settings, Job Discovery, Resume) or search jobs, companies, skills..."
                 className="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
               />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    setSearchGroups([]);
+                    setSearchError(null);
+                  }}
+                  className="rounded border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Clear
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Close quick jump"
@@ -294,40 +398,131 @@ export function AppShell({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <ul className="max-h-72 overflow-y-auto p-2">
-              {filteredNav.length === 0 ? (
-                <li className="px-3 py-4 text-center text-xs text-[var(--text-secondary)]">
-                  No matching modules found.
-                </li>
-              ) : (
-                filteredNav.map((item) => (
-                  <li key={item.id}>
+
+            <div className="max-h-96 overflow-y-auto p-2 space-y-3">
+              {searchError && (
+                <p className="rounded border border-[#754B39]/40 bg-[#754B39]/10 px-3 py-2 text-xs text-[#754B39]">
+                  Global search unavailable ({searchError}) — module navigation remains active below.
+                </p>
+              )}
+
+              {query.trim() && searchGroups.length > 0 && (
+                <div className="space-y-2">
+                  <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Database Search Matches ({searchTotal})
+                  </p>
+                  {searchGroups.map((group) => (
+                    <div key={group.entity_type} className="space-y-1">
+                      <p className="px-2 text-[11px] font-semibold text-[#354C3C]">
+                        {group.label} ({group.total_matches})
+                      </p>
+                      <ul>
+                        {group.results.map((hit) => {
+                          const flatIdx = flatSelectable.findIndex(
+                            (entry) =>
+                              entry.kind === "hit" &&
+                              entry.hit.entity_type === hit.entity_type &&
+                              entry.hit.id === hit.id,
+                          );
+                          const isSelected = flatIdx === activeIndex;
+                          return (
+                            <li key={`${hit.entity_type}-${hit.id}`}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigate(hit.route_path);
+                                  setSearchOpen(false);
+                                  setQuery("");
+                                }}
+                                className={`flex w-full items-start justify-between gap-2 rounded-md px-3 py-2 text-left text-xs ${
+                                  isSelected ? "bg-[#354C3C]/12" : "hover:bg-[var(--bg-surface)]"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-[var(--text-primary)] truncate">
+                                    <HighlightedText text={hit.title} query={query} />
+                                  </p>
+                                  <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                                    <HighlightedText text={hit.subtitle} query={query} />
+                                  </p>
+                                  {hit.snippet && (
+                                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 line-clamp-1">
+                                      <HighlightedText text={hit.snippet} query={query} />
+                                    </p>
+                                  )}
+                                </div>
+                                {hit.badge_label && (
+                                  <StatusBadge label={hit.badge_label} tone="sage" />
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Modules &amp; Navigation ({filteredNav.length})
+                </p>
+                {filteredNav.length === 0 && searchGroups.length === 0 ? (
+                  <div className="px-3 py-4 text-center text-xs text-[var(--text-secondary)] space-y-2">
+                    <p>No matching records or modules found for "{query.trim()}".</p>
                     <button
                       type="button"
-                      onClick={() => {
-                        navigate(item.path);
-                        setSearchOpen(false);
-                        setQuery("");
-                      }}
-                      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--bg-surface)]"
+                      onClick={() => setQuery("")}
+                      className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                     >
-                      <span>
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {item.label}
-                        </span>
-                        <span className="ml-2 text-xs text-[var(--text-secondary)]">
-                          {item.phaseLabel}
-                        </span>
-                      </span>
-                      <StatusBadge
-                        label={item.status === "active" ? "Active" : "Planned"}
-                        tone={item.status === "active" ? "forest" : "sage"}
-                      />
+                      Clear Search
                     </button>
-                  </li>
-                ))
-              )}
-            </ul>
+                  </div>
+                ) : filteredNav.length === 0 ? (
+                  <p className="px-3 py-1 text-xs text-[var(--text-secondary)]">
+                    No matching modules.
+                  </p>
+                ) : (
+                  <ul>
+                    {filteredNav.map((item) => {
+                      const flatIdx = flatSelectable.findIndex(
+                        (entry) => entry.kind === "nav" && entry.item.id === item.id,
+                      );
+                      const isSelected = flatIdx === activeIndex;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigate(item.path);
+                              setSearchOpen(false);
+                              setQuery("");
+                            }}
+                            className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
+                              isSelected ? "bg-[#354C3C]/12" : "hover:bg-[var(--bg-surface)]"
+                            }`}
+                          >
+                            <span>
+                              <span className="font-medium text-[var(--text-primary)]">
+                                <HighlightedText text={item.label} query={query} />
+                              </span>
+                              <span className="ml-2 text-xs text-[var(--text-secondary)]">
+                                {item.phaseLabel}
+                              </span>
+                            </span>
+                            <StatusBadge
+                              label={item.status === "active" ? "Active" : "Planned"}
+                              tone={item.status === "active" ? "forest" : "sage"}
+                            />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

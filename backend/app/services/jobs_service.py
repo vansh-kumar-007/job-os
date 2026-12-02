@@ -7,7 +7,14 @@ import json
 import sqlite3
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.core.helpers import decode_json_list, normalize_canonical_name, utc_now_iso
+from app.core.helpers import (
+    decode_json_list,
+    normalize_canonical_name,
+    parse_utc_iso_to_local_date,
+    sort_and_paginate_items,
+    today_in_timezone,
+    utc_now_iso,
+)
 from app.db import DatabaseManager
 from app.schemas.jobs import (
     DuplicateJobMatch,
@@ -20,6 +27,8 @@ from app.schemas.jobs import (
     JobUpdatePayload,
     JobUrlPreviewRequest,
 )
+from app.schemas.search import PaginatedResponse
+from app.services.settings_service import load_preferences
 from app.services.companies_service import (
     export_job_jd_snapshot,
     find_company_matches_in_conn,
@@ -102,6 +111,16 @@ def _row_to_job(row: sqlite3.Row) -> JobResponse:
         deadline_at=row["deadline_at"],
         workspace_jd_path=row["workspace_jd_path"],
         is_active=bool(row["is_active"]),
+        latest_eligibility_status=(
+            row["latest_eligibility_status"]
+            if "latest_eligibility_status" in row.keys()
+            else None
+        ),
+        latest_fit_score=(
+            float(row["latest_fit_score"])
+            if "latest_fit_score" in row.keys() and row["latest_fit_score"] is not None
+            else None
+        ),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )
@@ -388,24 +407,154 @@ def create_job(
     return get_job_detail(db, job_id)
 
 
-def list_jobs(
+_ELIG_RANK = {
+    "eligible": 0,
+    "needs_review": 1,
+    "unknown": 2,
+    "ineligible": 3,
+}
+
+_JOB_SORT_KEYS = {
+    "created_at": lambda j: j.created_at,
+    "title": lambda j: j.title.lower(),
+    "company_name": lambda j: j.company_name.lower(),
+    "fit_score": lambda j: j.latest_fit_score if j.latest_fit_score is not None else -1.0,
+    "eligibility": lambda j: _ELIG_RANK.get(j.latest_eligibility_status or "unknown", 2),
+    "deadline_at": lambda j: j.deadline_at or "9999-12-31",
+    "id": lambda j: j.id,
+}
+
+
+def browse_jobs(
     db: DatabaseManager,
     *,
     query: str | None = None,
+    company: str | None = None,
+    location: str | None = None,
     work_mode: str | None = None,
     employment_type: str | None = None,
+    eligibility: str | None = None,
+    fit_tier: str | None = None,
+    skill: str | None = None,
+    job_status: str | None = None,
+    imported_from: str | None = None,
+    imported_to: str | None = None,
     include_inactive: bool = False,
-) -> list[JobResponse]:
-    """List saved jobs ordered newest first with optional local filters."""
+    sort_by: str = "created_at",
+    sort_order: str = "desc",
+    limit: int | None = 20,
+    offset: int = 0,
+) -> PaginatedResponse[JobResponse]:
+    """Filter, allowlist-sort, and paginate saved jobs cleanly."""
+    prefs = load_preferences(db)
+    today_local = today_in_timezone(prefs.timezone)
+
     with db.connection() as conn:
-        rows = conn.execute("SELECT * FROM jobs ORDER BY id DESC;").fetchall()
+        rows = conn.execute(
+            """
+            WITH latest_elig AS (
+                SELECT ea.job_id, ea.overall_status
+                FROM eligibility_assessments ea
+                INNER JOIN (
+                    SELECT job_id, MAX(id) AS max_id FROM eligibility_assessments GROUP BY job_id
+                ) m ON m.max_id = ea.id
+            ),
+            latest_fit AS (
+                SELECT jfa.job_id, jfa.fit_score
+                FROM job_fit_assessments jfa
+                INNER JOIN (
+                    SELECT job_id, MAX(id) AS max_id FROM job_fit_assessments GROUP BY job_id
+                ) m ON m.max_id = jfa.id
+            )
+            SELECT
+                j.*,
+                le.overall_status AS latest_eligibility_status,
+                lf.fit_score AS latest_fit_score
+            FROM jobs j
+            LEFT JOIN latest_elig le ON le.job_id = j.id
+            LEFT JOIN latest_fit lf ON lf.job_id = j.id
+            ORDER BY j.id DESC;
+            """
+        ).fetchall()
+
     jobs = [_row_to_job(r) for r in rows]
-    if not include_inactive:
+
+    if job_status == "active":
+        jobs = [
+            j
+            for j in jobs
+            if j.is_active
+            and (
+                not j.deadline_at
+                or (parse_utc_iso_to_local_date(j.deadline_at, prefs.timezone) or today_local)
+                >= today_local
+            )
+        ]
+    elif job_status == "inactive":
+        jobs = [j for j in jobs if not j.is_active]
+    elif job_status == "expired":
+        jobs = [
+            j
+            for j in jobs
+            if (not j.is_active)
+            or (
+                j.deadline_at is not None
+                and (parse_utc_iso_to_local_date(j.deadline_at, prefs.timezone) or today_local)
+                < today_local
+            )
+        ]
+    elif not include_inactive:
         jobs = [j for j in jobs if j.is_active]
+
     if work_mode:
         jobs = [j for j in jobs if j.work_mode == work_mode]
     if employment_type:
         jobs = [j for j in jobs if j.employment_type == employment_type]
+    if company and company.strip():
+        c_needle = company.strip().lower()
+        jobs = [j for j in jobs if c_needle in j.company_name.lower()]
+    if location and location.strip():
+        loc_needle = location.strip().lower()
+        jobs = [j for j in jobs if j.location and loc_needle in j.location.lower()]
+    if skill and skill.strip():
+        sk_needle = skill.strip().lower()
+        jobs = [
+            j
+            for j in jobs
+            if any(sk_needle in s.lower() for s in j.extracted_skills)
+        ]
+    if eligibility:
+        if eligibility == "unassessed":
+            jobs = [j for j in jobs if j.latest_eligibility_status is None]
+        else:
+            jobs = [j for j in jobs if j.latest_eligibility_status == eligibility]
+    if fit_tier:
+        if fit_tier == "high":
+            jobs = [j for j in jobs if j.latest_fit_score is not None and j.latest_fit_score >= 75.0]
+        elif fit_tier == "medium":
+            jobs = [
+                j
+                for j in jobs
+                if j.latest_fit_score is not None and 50.0 <= j.latest_fit_score < 75.0
+            ]
+        elif fit_tier == "low":
+            jobs = [j for j in jobs if j.latest_fit_score is not None and j.latest_fit_score < 50.0]
+
+    if imported_from:
+        jobs = [
+            j
+            for j in jobs
+            if (d := parse_utc_iso_to_local_date(j.created_at, prefs.timezone)) is not None
+            and d.isoformat() >= imported_from
+        ]
+    if imported_to:
+        jobs = [
+            j
+            for j in jobs
+            if (d := parse_utc_iso_to_local_date(j.created_at, prefs.timezone)) is not None
+            and d.isoformat() <= imported_to
+        ]
+
     if query and query.strip():
         needle = query.strip().lower()
         jobs = [
@@ -416,7 +565,67 @@ def list_jobs(
             or (j.location and needle in j.location.lower())
             or any(needle in s.lower() for s in j.extracted_skills)
         ]
-    return jobs
+
+    sliced, total = sort_and_paginate_items(
+        jobs,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        key_builders=_JOB_SORT_KEYS,
+        limit=limit,
+        offset=offset,
+    )
+    page_size = limit or max(1, total)
+    page = (offset // page_size) + 1 if page_size > 0 else 1
+    return PaginatedResponse[JobResponse](
+        items=sliced,
+        total=total,
+        limit=limit or total,
+        offset=offset,
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        sort_order=sort_order,  # type: ignore[arg-type]
+    )
+
+
+def list_jobs(
+    db: DatabaseManager,
+    *,
+    query: str | None = None,
+    company: str | None = None,
+    location: str | None = None,
+    work_mode: str | None = None,
+    employment_type: str | None = None,
+    eligibility: str | None = None,
+    fit_tier: str | None = None,
+    skill: str | None = None,
+    job_status: str | None = None,
+    imported_from: str | None = None,
+    imported_to: str | None = None,
+    include_inactive: bool = False,
+    sort_by: str = "created_at",
+    sort_order: str = "desc",
+) -> list[JobResponse]:
+    """List saved jobs ordered by validated allowlisted field with optional local filters."""
+    return browse_jobs(
+        db,
+        query=query,
+        company=company,
+        location=location,
+        work_mode=work_mode,
+        employment_type=employment_type,
+        eligibility=eligibility,
+        fit_tier=fit_tier,
+        skill=skill,
+        job_status=job_status,
+        imported_from=imported_from,
+        imported_to=imported_to,
+        include_inactive=include_inactive,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=None,
+        offset=0,
+    ).items
 
 
 def get_job_detail(db: DatabaseManager, job_id: int) -> JobDetailResponse:

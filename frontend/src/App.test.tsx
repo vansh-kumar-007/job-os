@@ -229,8 +229,8 @@ describe("JOB OS Frontend Foundation", () => {
       expect(
         screen.getByText("Preferences saved to SQLite settings table."),
       ).toBeInTheDocument();
+      expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     });
-    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
 
   it("renders error state cleanly when backend is unreachable", async () => {

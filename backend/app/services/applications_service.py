@@ -6,7 +6,7 @@ import json
 import sqlite3
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.helpers import utc_now_iso
+from app.core.helpers import sort_and_paginate_items, utc_now_iso
 from app.db import DatabaseManager
 from app.schemas.applications import (
     ApplicationCreate,
@@ -18,6 +18,7 @@ from app.schemas.applications import (
     ApplicationTransitionRequest,
     ApplicationUpdate,
 )
+from app.schemas.search import PaginatedResponse
 from app.services.application_states import (
     ApplicationState,
     CANONICAL_APPLICATION_STATES,
@@ -211,7 +212,18 @@ def create_application(
         return _fetch_application_detail_in_conn(conn, app_id)
 
 
-def list_applications(
+_APP_SORT_KEYS = {
+    "last_activity_at": lambda a: a.last_activity_at,
+    "application_date": lambda a: a.application_date or a.created_at[:10],
+    "company_name": lambda a: a.company_name_snapshot.lower(),
+    "job_title": lambda a: a.job_title_snapshot.lower(),
+    "current_status": lambda a: a.current_status,
+    "created_at": lambda a: a.created_at,
+    "id": lambda a: a.id,
+}
+
+
+def browse_applications(
     db: DatabaseManager,
     *,
     status_filter: ApplicationState | None = None,
@@ -222,8 +234,14 @@ def list_applications(
     date_from: str | None = None,
     date_to: str | None = None,
     query: str | None = None,
-) -> list[ApplicationResponse]:
-    """List applications ordered by most recent activity with flexible filters."""
+    has_next_action: bool | None = None,
+    outcome_disposition: str | None = None,
+    sort_by: str = "last_activity_at",
+    sort_order: str = "desc",
+    limit: int | None = 20,
+    offset: int = 0,
+) -> PaginatedResponse[ApplicationResponse]:
+    """Filter, allowlist-sort, and paginate tracked applications."""
     with db.connection() as conn:
         rows = conn.execute(
             "SELECT * FROM applications ORDER BY last_activity_at DESC, id DESC;"
@@ -242,6 +260,12 @@ def list_applications(
     if title_q and title_q.strip():
         needle = title_q.strip().lower()
         apps = [a for a in apps if needle in a.job_title_snapshot.lower()]
+    if has_next_action is True:
+        apps = [a for a in apps if bool(a.next_action and a.next_action.strip())]
+    elif has_next_action is False:
+        apps = [a for a in apps if not (a.next_action and a.next_action.strip())]
+    if outcome_disposition:
+        apps = [a for a in apps if a.outcome_disposition == outcome_disposition]
     if query and query.strip():
         needle = query.strip().lower()
         apps = [
@@ -250,12 +274,69 @@ def list_applications(
             if needle in a.job_title_snapshot.lower()
             or needle in a.company_name_snapshot.lower()
             or (a.next_action and needle in a.next_action.lower())
+            or (a.notes and needle in a.notes.lower())
         ]
     if date_from:
         apps = [a for a in apps if (a.application_date or a.created_at[:10]) >= date_from]
     if date_to:
         apps = [a for a in apps if (a.application_date or a.created_at[:10]) <= date_to]
-    return apps
+
+    sliced, total = sort_and_paginate_items(
+        apps,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        key_builders=_APP_SORT_KEYS,
+        limit=limit,
+        offset=offset,
+    )
+    page_size = limit or max(1, total)
+    page = (offset // page_size) + 1 if page_size > 0 else 1
+    return PaginatedResponse[ApplicationResponse](
+        items=sliced,
+        total=total,
+        limit=limit or total,
+        offset=offset,
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        sort_order=sort_order,  # type: ignore[arg-type]
+    )
+
+
+def list_applications(
+    db: DatabaseManager,
+    *,
+    status_filter: ApplicationState | None = None,
+    job_id: int | None = None,
+    company_id: int | None = None,
+    company_q: str | None = None,
+    title_q: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    query: str | None = None,
+    has_next_action: bool | None = None,
+    outcome_disposition: str | None = None,
+    sort_by: str = "last_activity_at",
+    sort_order: str = "desc",
+) -> list[ApplicationResponse]:
+    """List applications ordered by validated allowlisted field with flexible filters."""
+    return browse_applications(
+        db,
+        status_filter=status_filter,
+        job_id=job_id,
+        company_id=company_id,
+        company_q=company_q,
+        title_q=title_q,
+        date_from=date_from,
+        date_to=date_to,
+        query=query,
+        has_next_action=has_next_action,
+        outcome_disposition=outcome_disposition,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=None,
+        offset=0,
+    ).items
 
 
 def get_application_detail(

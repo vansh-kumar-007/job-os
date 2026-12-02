@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 import sqlite3
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.helpers import today_in_timezone, utc_now_iso
+from app.core.helpers import sort_and_paginate_items, today_in_timezone, utc_now_iso
 from app.db import DatabaseManager
 from app.schemas.followups import (
     ApplicationActionSummary,
@@ -21,6 +21,7 @@ from app.schemas.followups import (
     QueueCounts,
     ReminderBucket,
 )
+from app.schemas.search import PaginatedResponse
 from app.services.application_states import STATE_MAP
 from app.services.settings_service import load_preferences
 
@@ -236,7 +237,18 @@ def create_follow_up(
         return _row_to_followup(row, today_local)
 
 
-def list_follow_ups(
+_FU_PRIO_RANK = {"high": 0, "medium": 1, "low": 2}
+
+_FU_SORT_KEYS = {
+    "due_date": lambda f: (f.effective_due_date, _FU_PRIO_RANK.get(f.priority, 9)),
+    "priority": lambda f: (_FU_PRIO_RANK.get(f.priority, 9), f.effective_due_date),
+    "created_at": lambda f: f.created_at,
+    "title": lambda f: f.title.lower(),
+    "id": lambda f: f.id,
+}
+
+
+def browse_follow_ups(
     db: DatabaseManager,
     *,
     bucket: str | None = None,
@@ -245,9 +257,13 @@ def list_follow_ups(
     priority: str | None = None,
     stale_only: bool = False,
     q: str | None = None,
+    sort_by: str = "due_date",
+    sort_order: str = "asc",
+    limit: int | None = 20,
+    offset: int = 0,
     now_utc: datetime | None = None,
-) -> list[FollowUpResponse]:
-    """List follow-up reminders with deterministic timezone bucket classification and filters."""
+) -> PaginatedResponse[FollowUpResponse]:
+    """Filter, allowlist-sort, and paginate follow-up reminders."""
     prefs = load_preferences(db)
     today_local = today_in_timezone(prefs.timezone, now_utc)
     conditions: list[str] = []
@@ -270,9 +286,7 @@ def list_follow_ups(
             f"""
             {_BASE_SELECT}
             {where_sql}
-            ORDER BY COALESCE(f.snoozed_until, f.due_date) ASC,
-                     CASE f.priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END ASC,
-                     f.id DESC;
+            ORDER BY f.id DESC;
             """,
             params,
         ).fetchall()
@@ -296,7 +310,57 @@ def list_follow_ups(
             or (i.company_name_snapshot and needle in i.company_name_snapshot.lower())
             or (i.contact_name and needle in i.contact_name.lower())
         ]
-    return items
+
+    sliced, total = sort_and_paginate_items(
+        items,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        key_builders=_FU_SORT_KEYS,
+        limit=limit,
+        offset=offset,
+    )
+    page_size = limit or max(1, total)
+    page = (offset // page_size) + 1 if page_size > 0 else 1
+    return PaginatedResponse[FollowUpResponse](
+        items=sliced,
+        total=total,
+        limit=limit or total,
+        offset=offset,
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        sort_order=sort_order,  # type: ignore[arg-type]
+    )
+
+
+def list_follow_ups(
+    db: DatabaseManager,
+    *,
+    bucket: str | None = None,
+    application_id: int | None = None,
+    company_id: int | None = None,
+    priority: str | None = None,
+    stale_only: bool = False,
+    q: str | None = None,
+    sort_by: str = "due_date",
+    sort_order: str = "asc",
+    now_utc: datetime | None = None,
+) -> list[FollowUpResponse]:
+    """List follow-up reminders ordered by validated allowlisted field."""
+    return browse_follow_ups(
+        db,
+        bucket=bucket,
+        application_id=application_id,
+        company_id=company_id,
+        priority=priority,
+        stale_only=stale_only,
+        q=q,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=None,
+        offset=0,
+        now_utc=now_utc,
+    ).items
 
 
 def get_follow_up(

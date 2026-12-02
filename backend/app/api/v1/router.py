@@ -14,6 +14,7 @@ from app.api.v1.jobs import router as jobs_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.requirements import router as requirements_router
 from app.api.v1.scoring import router as scoring_router
+from app.api.v1.search import router as search_router
 from app.api.v1.settings import router as settings_router
 from app.api.v1.skills import router as skills_router
 
@@ -21,6 +22,7 @@ api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(health_router)
 api_v1_router.include_router(settings_router)
 api_v1_router.include_router(analytics_router)
+api_v1_router.include_router(search_router)
 api_v1_router.include_router(profile_router)
 api_v1_router.include_router(skills_router)
 api_v1_router.include_router(jobs_router)

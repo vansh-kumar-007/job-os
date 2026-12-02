@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type { CompanyMatchCheckResponse } from "./companies";
+import type { PaginatedResponse } from "./search";
 
 export type WorkMode = "remote" | "hybrid" | "onsite" | "unknown";
 export type EmploymentType =
@@ -94,6 +95,8 @@ export interface JobItem {
   deadline_at: string | null;
   workspace_jd_path: string | null;
   is_active: boolean;
+  latest_eligibility_status?: string | null;
+  latest_fit_score?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -156,17 +159,53 @@ export function createJob(payload: JobCreatePayload): Promise<JobDetail> {
   });
 }
 
-export function fetchJobs(filters: {
+export interface JobListFilters {
   q?: string;
+  company?: string;
+  location?: string;
   work_mode?: WorkMode | "";
   employment_type?: EmploymentType | "";
-} = {}): Promise<JobItem[]> {
+  eligibility?: string;
+  fit_tier?: string;
+  skill?: string;
+  job_status?: string;
+  imported_from?: string;
+  imported_to?: string;
+  sort_by?: string;
+  sort_order?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+}
+
+function buildJobsQs(filters: JobListFilters): string {
   const qs = new URLSearchParams();
   if (filters.q && filters.q.trim()) qs.set("q", filters.q.trim());
+  if (filters.company && filters.company.trim()) qs.set("company", filters.company.trim());
+  if (filters.location && filters.location.trim()) qs.set("location", filters.location.trim());
   if (filters.work_mode) qs.set("work_mode", filters.work_mode);
   if (filters.employment_type) qs.set("employment_type", filters.employment_type);
-  const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  return apiFetch<JobItem[]>(`/jobs${suffix}`);
+  if (filters.eligibility) qs.set("eligibility", filters.eligibility);
+  if (filters.fit_tier) qs.set("fit_tier", filters.fit_tier);
+  if (filters.skill && filters.skill.trim()) qs.set("skill", filters.skill.trim());
+  if (filters.job_status) qs.set("job_status", filters.job_status);
+  if (filters.imported_from) qs.set("imported_from", filters.imported_from);
+  if (filters.imported_to) qs.set("imported_to", filters.imported_to);
+  if (filters.sort_by) qs.set("sort_by", filters.sort_by);
+  if (filters.sort_order) qs.set("sort_order", filters.sort_order);
+  if (filters.limit !== undefined) qs.set("limit", String(filters.limit));
+  if (filters.offset !== undefined) qs.set("offset", String(filters.offset));
+  const suffix = qs.toString();
+  return suffix ? `?${suffix}` : "";
+}
+
+export function fetchJobs(filters: JobListFilters = {}): Promise<JobItem[]> {
+  return apiFetch<JobItem[]>(`/jobs${buildJobsQs(filters)}`);
+}
+
+export function browseJobs(
+  filters: JobListFilters = {},
+): Promise<PaginatedResponse<JobItem>> {
+  return apiFetch<PaginatedResponse<JobItem>>(`/jobs/browse${buildJobsQs(filters)}`);
 }
 
 export function fetchJobDetail(jobId: number): Promise<JobDetail> {

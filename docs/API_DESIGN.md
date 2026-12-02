@@ -71,6 +71,8 @@
 - `GET /learning/tracks` · `POST /learning/tasks` · `PATCH /learning/tasks/{id}` — Shared skill tracks & daily/weekly plans.
 - `POST /interviews/start` · `POST /interviews/{id}/answer` · `GET /interviews/{id}` — Interactive 1-question-at-a-time mock interview session & project deep-dive prep.
 - `POST /automation/prepare` · `POST /automation/{run_id}/approve` — `approval_gated` Playwright autofill workflow & screenshot proof.
+- `GET /jobs/browse` · `GET /companies/browse` · `GET /applications/browse` · `GET /follow-ups/browse` — Paginated (`limit`/`offset`), multi-filtered, and allowlist-sorted domain listings (`P3.03`).
+- `GET /search?q=...&types=...&limit_per_group=6` — Cross-entity Global Search across SQLite FTS5 (`jobs_fts`) and indexed tables (`companies`, `applications`, `skills`, `follow_ups`) (`P3.03`).
 - `GET /analytics/overview` · `GET /analytics/kpis` · `GET /analytics/funnel` · `GET /analytics/activity` · `GET /analytics/eligible-queue` · `GET /analytics/follow-ups` · `GET /analytics/recent-activity` — Real SQL-backed KPIs, historical `application_events` funnel, timezone-bucketed weekly trends, recent transitions, and prioritized eligible job queue (`P3.01`–`P3.02`).
 - `GET /analytics/conversion` · `GET /analytics/readiness` *(Planned Phase 12)* — Extended conversion breakdowns and sample-size-labeled indicators.
 - `GET /agents/runs` — Orchestrator execution audit trail (`agent_runs`).

@@ -70,6 +70,25 @@ describe("FollowUpsPage", () => {
         );
       }
 
+      if (url.startsWith("/api/v1/follow-ups/browse") && method === "GET") {
+        const filtered = url.includes("bucket=completed")
+          ? reminders.filter((r) => r.base_status === "completed")
+          : reminders.filter((r) => r.base_status === "open" || r.base_status === "snoozed");
+        return new Response(
+          JSON.stringify({
+            items: filtered,
+            total: filtered.length,
+            limit: 20,
+            offset: 0,
+            page: 1,
+            page_size: 20,
+            sort_by: "due_date",
+            sort_order: "asc",
+          }),
+          { status: 200 },
+        );
+      }
+
       if (url.startsWith("/api/v1/follow-ups?") && method === "GET") {
         if (url.includes("bucket=completed")) {
           return new Response(

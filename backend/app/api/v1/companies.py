@@ -14,7 +14,9 @@ from app.schemas.companies import (
     CompanyUpdate,
     WorkspaceStatus,
 )
+from app.schemas.search import PaginatedResponse
 from app.services.companies_service import (
+    browse_companies,
     check_company_matches,
     create_company,
     delete_company,
@@ -38,12 +40,45 @@ def check_existing_company_match(
     return check_company_matches(db, name)
 
 
+@router.get("/browse", response_model=PaginatedResponse[CompanyResponse])
+def browse_companies_endpoint(
+    request: Request,
+    q: str | None = Query(default=None),
+    priority: CompanyPriority | None = Query(default=None),
+    workspace_status: WorkspaceStatus | None = Query(default=None),
+    industry: str | None = Query(default=None),
+    location: str | None = Query(default=None),
+    sort_by: str = Query(default="priority"),
+    sort_order: str = Query(default="asc"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> PaginatedResponse[CompanyResponse]:
+    """Paginated, filtered, and allowlist-sorted company listing."""
+    db: DatabaseManager = request.app.state.db
+    return browse_companies(
+        db,
+        query=q,
+        priority=priority,
+        workspace_status=workspace_status,
+        industry=industry,
+        location=location,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=limit,
+        offset=offset,
+    )
+
+
 @router.get("", response_model=list[CompanyResponse])
 def read_companies(
     request: Request,
     q: str | None = Query(default=None),
     priority: CompanyPriority | None = Query(default=None),
     workspace_status: WorkspaceStatus | None = Query(default=None),
+    industry: str | None = Query(default=None),
+    location: str | None = Query(default=None),
+    sort_by: str = Query(default="priority"),
+    sort_order: str = Query(default="asc"),
 ) -> list[CompanyResponse]:
     """List saved company records."""
     db: DatabaseManager = request.app.state.db
@@ -52,6 +87,10 @@ def read_companies(
         query=q,
         priority=priority,
         workspace_status=workspace_status,
+        industry=industry,
+        location=location,
+        sort_by=sort_by,
+        sort_order=sort_order,
     )
 
 

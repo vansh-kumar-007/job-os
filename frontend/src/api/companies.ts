@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { PaginatedResponse } from "./search";
 
 export type CompanyPriority = "high" | "medium" | "low";
 export type WorkspaceStatus = "pending" | "initialized" | "failed";
@@ -95,17 +96,41 @@ export function checkCompanyMatch(name: string): Promise<CompanyMatchCheckRespon
   );
 }
 
-export function fetchCompanies(filters: {
+export interface CompanyListFilters {
   q?: string;
   priority?: CompanyPriority | "";
   workspace_status?: WorkspaceStatus | "";
-} = {}): Promise<CompanyItem[]> {
+  industry?: string;
+  location?: string;
+  sort_by?: string;
+  sort_order?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+}
+
+function buildCompanyQs(filters: CompanyListFilters): string {
   const qs = new URLSearchParams();
   if (filters.q && filters.q.trim()) qs.set("q", filters.q.trim());
   if (filters.priority) qs.set("priority", filters.priority);
   if (filters.workspace_status) qs.set("workspace_status", filters.workspace_status);
-  const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  return apiFetch<CompanyItem[]>(`/companies${suffix}`);
+  if (filters.industry && filters.industry.trim()) qs.set("industry", filters.industry.trim());
+  if (filters.location && filters.location.trim()) qs.set("location", filters.location.trim());
+  if (filters.sort_by) qs.set("sort_by", filters.sort_by);
+  if (filters.sort_order) qs.set("sort_order", filters.sort_order);
+  if (filters.limit !== undefined) qs.set("limit", String(filters.limit));
+  if (filters.offset !== undefined) qs.set("offset", String(filters.offset));
+  const suffix = qs.toString();
+  return suffix ? `?${suffix}` : "";
+}
+
+export function fetchCompanies(filters: CompanyListFilters = {}): Promise<CompanyItem[]> {
+  return apiFetch<CompanyItem[]>(`/companies${buildCompanyQs(filters)}`);
+}
+
+export function browseCompanies(
+  filters: CompanyListFilters = {},
+): Promise<PaginatedResponse<CompanyItem>> {
+  return apiFetch<PaginatedResponse<CompanyItem>>(`/companies/browse${buildCompanyQs(filters)}`);
 }
 
 export function createCompany(payload: CompanyCreatePayload): Promise<CompanyDetail> {

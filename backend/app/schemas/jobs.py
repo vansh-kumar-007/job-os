@@ -291,6 +291,8 @@ class JobResponse(BaseModel):
     deadline_at: str | None = None
     workspace_jd_path: str | None = None
     is_active: bool
+    latest_eligibility_status: str | None = None
+    latest_fit_score: float | None = None
     created_at: str
     updated_at: str
 

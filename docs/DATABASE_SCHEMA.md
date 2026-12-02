@@ -75,4 +75,4 @@ agent_runs, notifications, settings, schema_migrations
 29. **`settings`** — `key` (PK), `value_json`, `updated_at`.
 30. **`schema_migrations`** — `version` (PK), `name`, `checksum`, `applied_at`.
 31. **Analytics Covering Indexes (Phase 3 implemented via `0011`)** — `idx_jobs_active_created`, `idx_apps_status_activity`, `idx_app_events_app_state`, `idx_app_events_occurred`, `idx_follow_ups_completed_at`.
-32. **FTS5 Virtual Tables:** `jobs_fts` (indexes `title`, `jd_raw_text`, `location`) and `company_research_fts` (indexes `topic`, `claim_text`, `evidence_excerpt`) kept synced via SQL triggers.
+32. **FTS5 Virtual Tables (Phase 3 implemented via `0012`):** `jobs_fts` (indexes `title`, `company_name`, `location`, `extracted_skills`, `jd_raw_text` using `unicode61`, synchronized via `AFTER INSERT`/`UPDATE`/`DELETE` SQL triggers, plus `idx_companies_industry_loc` & `idx_jobs_deadline_active`); `company_research_fts` (Planned Phase 6).

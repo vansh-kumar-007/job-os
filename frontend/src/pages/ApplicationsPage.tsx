@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, BellRing, History, Kanban, LayoutList, Plus, Table as TableIcon } from "lucide-react";
 import {
   appendApplicationEvent,
+  browseApplications,
   createApplication,
   fetchApplicationDetail,
-  fetchApplications,
   fetchCanonicalStates,
   transitionApplication,
   updateApplication,
@@ -25,8 +25,9 @@ import {
   type FollowUpSuggestionsResponse,
 } from "../api/followups";
 import { fetchJobs, type JobItem } from "../api/jobs";
+import { PaginationBar } from "../components/list/PaginationBar";
 import { MetricCard } from "../components/MetricCard";
-import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
+import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
 function stateTone(spec: ApplicationState): "forest" | "sage" | "earth" | "charcoal" {
@@ -49,12 +50,23 @@ export function ApplicationsPage() {
 
   const [viewMode, setViewMode] = useState<"list" | "kanban" | "table">("list");
 
-  // Filters
-  const [statusFilter, setStatusFilter] = useState<ApplicationState | "">("");
-  const [companyQuery, setCompanyQuery] = useState("");
-  const [titleQuery, setTitleQuery] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  // URL-synced Filters, Sorting & Pagination
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState<ApplicationState | "">(
+    () => (searchParams.get("status") as ApplicationState | "") ?? "",
+  );
+  const [companyQuery, setCompanyQuery] = useState(() => searchParams.get("company_q") ?? "");
+  const [titleQuery, setTitleQuery] = useState(() => searchParams.get("title_q") ?? "");
+  const [dateFrom, setDateFrom] = useState(() => searchParams.get("date_from") ?? "");
+  const [dateTo, setDateTo] = useState(() => searchParams.get("date_to") ?? "");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sort_by") ?? "last_activity_at");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(
+    () => (searchParams.get("sort_order") === "asc" ? "asc" : "desc"),
+  );
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page") || "1")));
+  const [pageSize, setPageSize] = useState(20);
+  const [totalApps, setTotalApps] = useState(0);
+  const highlightParam = Number(searchParams.get("highlight") || "0") || null;
 
   // New application form
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -76,6 +88,45 @@ export function ApplicationsPage() {
   const [appFollowUps, setAppFollowUps] = useState<FollowUpItem[]>([]);
   const [appSuggestions, setAppSuggestions] = useState<FollowUpSuggestionsResponse | null>(null);
 
+  const hasActiveFilters = Boolean(
+    statusFilter || companyQuery.trim() || titleQuery.trim() || dateFrom || dateTo,
+  );
+
+  const clearAppFilters = () => {
+    setStatusFilter("");
+    setCompanyQuery("");
+    setTitleQuery("");
+    setDateFrom("");
+    setDateTo("");
+    setSortBy("last_activity_at");
+    setSortOrder("desc");
+    setPage(1);
+    setSearchParams({}, { replace: true });
+  };
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (statusFilter) next.set("status", statusFilter);
+    if (companyQuery.trim()) next.set("company_q", companyQuery.trim());
+    if (titleQuery.trim()) next.set("title_q", titleQuery.trim());
+    if (dateFrom) next.set("date_from", dateFrom);
+    if (dateTo) next.set("date_to", dateTo);
+    if (sortBy !== "last_activity_at") next.set("sort_by", sortBy);
+    if (sortOrder !== "desc") next.set("sort_order", sortOrder);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [
+    statusFilter,
+    companyQuery,
+    titleQuery,
+    dateFrom,
+    dateTo,
+    sortBy,
+    sortOrder,
+    page,
+    setSearchParams,
+  ]);
+
   const loadAppFollowUps = useCallback(async (appId: number) => {
     const [fus, sugs] = await Promise.all([
       fetchFollowUps({ application_id: appId }).catch(() => [] as FollowUpItem[]),
@@ -90,26 +141,34 @@ export function ApplicationsPage() {
       setLoading(true);
       setError(null);
       try {
-        const [stateSpecs, appList, savedJobs] = await Promise.all([
+        const [stateSpecs, pagedApps, savedJobs] = await Promise.all([
           fetchCanonicalStates(),
-          fetchApplications({
+          browseApplications({
             status: statusFilter,
             company_q: companyQuery,
             title_q: titleQuery,
             date_from: dateFrom || undefined,
             date_to: dateTo || undefined,
+            sort_by: sortBy,
+            sort_order: sortOrder,
+            limit: pageSize,
+            offset: (page - 1) * pageSize,
           }),
           fetchJobs().catch(() => [] as JobItem[]),
         ]);
+        const appList = pagedApps.items;
         setStates(stateSpecs);
         setApplications(appList);
+        setTotalApps(pagedApps.total);
         setJobs(savedJobs);
         if (!newJobId && savedJobs.length > 0) {
           setNewJobId(String(savedJobs[0].id));
         }
 
         const targetId =
-          selectId !== undefined ? selectId : selected?.id ?? appList[0]?.id ?? null;
+          selectId !== undefined
+            ? selectId
+            : highlightParam ?? selected?.id ?? appList[0]?.id ?? null;
         if (targetId && appList.some((a) => a.id === targetId)) {
           const detail = await fetchApplicationDetail(targetId);
           setSelected(detail);
@@ -121,7 +180,7 @@ export function ApplicationsPage() {
           setSelected(null);
           setAppFollowUps([]);
           setAppSuggestions(null);
-        } else if (targetId === null && appList.length > 0) {
+        } else if (appList.length > 0) {
           const detail = await fetchApplicationDetail(appList[0].id);
           setSelected(detail);
           setEditNextAction(detail.next_action ?? "");
@@ -135,7 +194,21 @@ export function ApplicationsPage() {
         setLoading(false);
       }
     },
-    [statusFilter, companyQuery, titleQuery, dateFrom, dateTo, selected?.id, newJobId, loadAppFollowUps],
+    [
+      statusFilter,
+      companyQuery,
+      titleQuery,
+      dateFrom,
+      dateTo,
+      sortBy,
+      sortOrder,
+      page,
+      pageSize,
+      highlightParam,
+      selected?.id,
+      newJobId,
+      loadAppFollowUps,
+    ],
   );
 
   useEffect(() => {
@@ -480,67 +553,130 @@ export function ApplicationsPage() {
         </form>
       )}
 
-      {/* Search & Filter Controls */}
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 grid grid-cols-1 gap-3 md:grid-cols-5">
-        <input
-          type="search"
-          aria-label="Filter by company"
-          value={companyQuery}
-          onChange={(e) => setCompanyQuery(e.target.value)}
-          placeholder="Search company..."
-          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-        />
-        <input
-          type="search"
-          aria-label="Filter by job title"
-          value={titleQuery}
-          onChange={(e) => setTitleQuery(e.target.value)}
-          placeholder="Search job title..."
-          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-        />
-        <select
-          aria-label="Filter by lifecycle state"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as ApplicationState | "")}
-          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-        >
-          <option value="">All 16 States</option>
-          {states.map((st) => (
-            <option key={st.id} value={st.id}>
-              {st.label}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          aria-label="From date"
-          value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-        />
-        <input
-          type="date"
-          aria-label="To date"
-          value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-        />
+      {/* Search, Filter & Sort Controls */}
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+          <input
+            type="search"
+            aria-label="Filter by company"
+            value={companyQuery}
+            onChange={(e) => {
+              setCompanyQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search company..."
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          />
+          <input
+            type="search"
+            aria-label="Filter by job title"
+            value={titleQuery}
+            onChange={(e) => {
+              setTitleQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search job title..."
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          />
+          <select
+            aria-label="Filter by lifecycle state"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as ApplicationState | "");
+              setPage(1);
+            }}
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          >
+            <option value="">All 16 States</option>
+            {states.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.label}
+              </option>
+            ))}
+          </select>
+          <input
+            type="date"
+            aria-label="From date"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          />
+          <input
+            type="date"
+            aria-label="To date"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-secondary)]">Sort by:</span>
+            <select
+              aria-label="Sort applications by"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="last_activity_at">Last Activity</option>
+              <option value="application_date">Application Date</option>
+              <option value="company_name">Company</option>
+              <option value="job_title">Job Title</option>
+              <option value="current_status">Current Status</option>
+            </select>
+            <select
+              aria-label="Sort applications direction"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as "asc" | "desc");
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearAppFilters}
+              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
-        <LoadingState message="Loading applications & lifecycle rules..." />
+        <TableSkeleton rows={4} />
       ) : error ? (
         <ErrorState
           title="Applications Unavailable"
           message={error}
           onRetry={() => void loadData()}
+          onResetFilters={hasActiveFilters ? clearAppFilters : undefined}
         />
       ) : applications.length === 0 ? (
         <EmptyState
-          title="No applications created yet"
-          description="Saving or importing a job keeps it in Job Discovery. Create an application explicitly when you shortlist or start pursuing an opportunity."
-          actionLabel="Start Application"
-          onAction={() => setShowCreateForm(true)}
+          title={hasActiveFilters ? "No applications match active filters" : "No applications created yet"}
+          description={
+            hasActiveFilters
+              ? "No tracked applications match your selected state, company, or date range."
+              : "Saving or importing a job keeps it in Job Discovery. Create an application explicitly when you shortlist or start pursuing an opportunity."
+          }
+          actionLabel={hasActiveFilters ? "Clear Filters" : "Start Application"}
+          onAction={hasActiveFilters ? clearAppFilters : () => setShowCreateForm(true)}
         />
       ) : (
         <div className="space-y-6">
@@ -930,6 +1066,17 @@ export function ApplicationsPage() {
               )}
             </div>
           </div>
+
+          <PaginationBar
+            total={totalApps}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(sz) => {
+              setPageSize(sz);
+              setPage(1);
+            }}
+          />
         </div>
       )}
     </div>

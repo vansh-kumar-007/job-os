@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Globe, FileText, Trash2, AlertTriangle, ExternalLink } from "lucide-react";
 import {
+  browseJobs,
   createJob,
   deleteJob,
   fetchJobDetail,
-  fetchJobs,
   parseJobText,
   previewJobUrl,
   type EmploymentType,
@@ -16,7 +16,8 @@ import {
   type WorkMode,
 } from "../api/jobs";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
+import { PaginationBar } from "../components/list/PaginationBar";
+import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -92,21 +93,96 @@ export function JobDiscoveryPage() {
   const [reviewForm, setReviewForm] = useState<ReviewFormState | null>(null);
   const [savingJob, setSavingJob] = useState(false);
 
-  // List filters
-  const [searchQuery, setSearchQuery] = useState("");
-  const [workModeFilter, setWorkModeFilter] = useState<WorkMode | "">("");
+  // URL-synced Filters, Sorting & Pagination
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
+  const [workModeFilter, setWorkModeFilter] = useState<WorkMode | "">(
+    () => (searchParams.get("work_mode") as WorkMode | "") ?? "",
+  );
+  const [eligibilityFilter, setEligibilityFilter] = useState(
+    () => searchParams.get("eligibility") ?? "",
+  );
+  const [fitTierFilter, setFitTierFilter] = useState(() => searchParams.get("fit_tier") ?? "");
+  const [skillFilter, setSkillFilter] = useState(() => searchParams.get("skill") ?? "");
+  const [jobStatusFilter, setJobStatusFilter] = useState(
+    () => searchParams.get("job_status") ?? "",
+  );
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sort_by") ?? "created_at");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(
+    () => (searchParams.get("sort_order") === "asc" ? "asc" : "desc"),
+  );
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page") || "1")));
+  const [pageSize, setPageSize] = useState(20);
+  const [totalJobs, setTotalJobs] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<JobItem | null>(null);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+      workModeFilter ||
+      eligibilityFilter ||
+      fitTierFilter ||
+      skillFilter.trim() ||
+      jobStatusFilter,
+  );
+
+  const clearJobFilters = () => {
+    setSearchQuery("");
+    setWorkModeFilter("");
+    setEligibilityFilter("");
+    setFitTierFilter("");
+    setSkillFilter("");
+    setJobStatusFilter("");
+    setSortBy("created_at");
+    setSortOrder("desc");
+    setPage(1);
+    setSearchParams({}, { replace: true });
+  };
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (searchQuery.trim()) next.set("q", searchQuery.trim());
+    if (workModeFilter) next.set("work_mode", workModeFilter);
+    if (eligibilityFilter) next.set("eligibility", eligibilityFilter);
+    if (fitTierFilter) next.set("fit_tier", fitTierFilter);
+    if (skillFilter.trim()) next.set("skill", skillFilter.trim());
+    if (jobStatusFilter) next.set("job_status", jobStatusFilter);
+    if (sortBy !== "created_at") next.set("sort_by", sortBy);
+    if (sortOrder !== "desc") next.set("sort_order", sortOrder);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [
+    searchQuery,
+    workModeFilter,
+    eligibilityFilter,
+    fitTierFilter,
+    skillFilter,
+    jobStatusFilter,
+    sortBy,
+    sortOrder,
+    page,
+    setSearchParams,
+  ]);
 
   const loadJobs = useCallback(
     async (selectId?: number | null) => {
       setLoading(true);
       setError(null);
       try {
-        const list = await fetchJobs({
+        const res = await browseJobs({
           q: searchQuery,
           work_mode: workModeFilter,
+          eligibility: eligibilityFilter || undefined,
+          fit_tier: fitTierFilter || undefined,
+          skill: skillFilter || undefined,
+          job_status: jobStatusFilter || undefined,
+          sort_by: sortBy,
+          sort_order: sortOrder,
+          limit: pageSize,
+          offset: (page - 1) * pageSize,
         });
-        setJobs(list);
+        setJobs(res.items);
+        setTotalJobs(res.total);
+        const list = res.items;
         const targetId =
           selectId !== undefined ? selectId : selectedJob?.id ?? list[0]?.id ?? null;
         if (targetId && list.some((item) => item.id === targetId)) {
@@ -124,7 +200,19 @@ export function JobDiscoveryPage() {
         setLoading(false);
       }
     },
-    [searchQuery, workModeFilter, selectedJob?.id],
+    [
+      searchQuery,
+      workModeFilter,
+      eligibilityFilter,
+      fitTierFilter,
+      skillFilter,
+      jobStatusFilter,
+      sortBy,
+      sortOrder,
+      page,
+      pageSize,
+      selectedJob?.id,
+    ],
   );
 
   useEffect(() => {
@@ -666,21 +754,27 @@ export function JobDiscoveryPage() {
         </form>
       )}
 
-      {/* Saved Jobs Filter + Split View */}
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {/* Saved Jobs Filter, Sort & Split View */}
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4 lg:grid-cols-6">
           <input
             type="search"
             aria-label="Search saved jobs"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search role title, company, skill..."
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search role, company, skill..."
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           />
           <select
             aria-label="Filter by work mode"
             value={workModeFilter}
-            onChange={(e) => setWorkModeFilter(e.target.value as WorkMode | "")}
+            onChange={(e) => {
+              setWorkModeFilter(e.target.value as WorkMode | "");
+              setPage(1);
+            }}
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           >
             <option value="">All Work Modes</option>
@@ -689,19 +783,127 @@ export function JobDiscoveryPage() {
             <option value="onsite">On-site</option>
             <option value="unknown">Unspecified</option>
           </select>
+          <select
+            aria-label="Filter by eligibility"
+            value={eligibilityFilter}
+            onChange={(e) => {
+              setEligibilityFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          >
+            <option value="">All Eligibility</option>
+            <option value="eligible">Eligible</option>
+            <option value="needs_review">Needs Review</option>
+            <option value="ineligible">Ineligible</option>
+            <option value="unassessed">Unassessed</option>
+          </select>
+          <select
+            aria-label="Filter by fit tier"
+            value={fitTierFilter}
+            onChange={(e) => {
+              setFitTierFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          >
+            <option value="">All Fit Tiers</option>
+            <option value="high">High Fit (&gt;=75)</option>
+            <option value="medium">Medium Fit (50–74)</option>
+            <option value="low">Low Fit (&lt;50)</option>
+          </select>
+          <input
+            type="text"
+            aria-label="Filter by skill"
+            value={skillFilter}
+            onChange={(e) => {
+              setSkillFilter(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Skill (e.g., Python)..."
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          />
+          <select
+            aria-label="Filter by job status"
+            value={jobStatusFilter}
+            onChange={(e) => {
+              setJobStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          >
+            <option value="">Active Postings</option>
+            <option value="active">Open &amp; Not Expired</option>
+            <option value="expired">Expired / Archived</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[var(--text-secondary)]">Sort by:</span>
+            <select
+              aria-label="Sort jobs by"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="created_at">Date Imported</option>
+              <option value="fit_score">Job Fit Score</option>
+              <option value="eligibility">Eligibility Status</option>
+              <option value="title">Job Title</option>
+              <option value="company_name">Company</option>
+              <option value="deadline_at">Deadline</option>
+            </select>
+            <select
+              aria-label="Sort direction"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as "asc" | "desc");
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearJobFilters}
+              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+            >
+              Clear Filters
+            </button>
+          )}
         </div>
       </div>
 
       {loading ? (
-        <LoadingState message="Loading saved jobs..." />
+        <TableSkeleton rows={4} />
       ) : error ? (
-        <ErrorState title="Unable to Load Jobs" message={error} onRetry={() => void loadJobs()} />
+        <ErrorState
+          title="Unable to Load Jobs"
+          message={error}
+          onRetry={() => void loadJobs()}
+          onResetFilters={hasActiveFilters ? clearJobFilters : undefined}
+        />
       ) : jobs.length === 0 ? (
         <EmptyState
-          title="No jobs imported yet"
-          description="Use Method A (permitted URL fetch) or Method B (paste raw job description) above to parse and review your first opportunity."
+          title={hasActiveFilters ? "No jobs match your active filters" : "No jobs imported yet"}
+          description={
+            hasActiveFilters
+              ? "No saved job postings match the current search query or filter criteria. Clear filters to view all imported jobs."
+              : "Use Method A (permitted URL fetch) or Method B (paste raw job description) above to parse and review your first opportunity."
+          }
+          actionLabel={hasActiveFilters ? "Clear Filters" : undefined}
+          onAction={hasActiveFilters ? clearJobFilters : undefined}
         />
       ) : (
+        <div className="space-y-4">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-5 space-y-3">
             {jobs.map((job) => (
@@ -724,6 +926,15 @@ export function JobDiscoveryPage() {
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <StatusBadge label={job.work_mode} tone="sage" />
                       <StatusBadge label={job.employment_type.replace("_", " ")} tone="charcoal" />
+                      {job.latest_eligibility_status && (
+                        <StatusBadge
+                          label={job.latest_eligibility_status.replace("_", " ")}
+                          tone={job.latest_eligibility_status === "eligible" ? "forest" : "earth"}
+                        />
+                      )}
+                      {job.latest_fit_score !== undefined && job.latest_fit_score !== null && (
+                        <StatusBadge label={`Fit ${job.latest_fit_score.toFixed(0)}`} tone="forest" />
+                      )}
                       {!job.salary_disclosed && (
                         <StatusBadge label="Salary Undisclosed" tone="earth" />
                       )}
@@ -809,6 +1020,17 @@ export function JobDiscoveryPage() {
               </div>
             )}
           </div>
+        </div>
+        <PaginationBar
+          total={totalJobs}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+        />
         </div>
       )}
 

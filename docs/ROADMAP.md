@@ -45,7 +45,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ## Phase 3 — Master Dashboard & Command Center (Dependencies: Phase 2) · *Complexity: Medium*
 - **`P3.01` [Verified]** — Real SQL KPI, 10-stage historical funnel, weekly activity (`Asia/Kolkata`), and prioritized eligible job queue endpoints (`/api/v1/analytics/*`, metrics documented in `docs/ANALYTICS_METRICS.md`).
 - **`P3.02` [Verified]** — Overview Command Center UI (`FunnelChartPanel`, `WeeklyActivityChart`, 6 KPIs, Daily Action Queue, prioritized Eligible Opportunities queue, partial-error resilience).
-- **`P3.03` [Planned]** — Global FTS5 search, sorting, filtering & explicit loading/empty/error states.
+- **`P3.03` [Verified]** — Global FTS5 cross-entity search (`Ctrl+K`), multi-field URL-synced filtering, allowlisted sorting (`/browse` pagination), and standardized skeleton/empty/error states.
 
 ---
 

@@ -8,7 +8,7 @@ import sqlite3
 from typing import Any
 
 from app.core.exceptions import ConflictError, JobOSError, NotFoundError, PathSecurityError
-from app.core.helpers import decode_json_list, utc_now_iso
+from app.core.helpers import decode_json_list, sort_and_paginate_items, utc_now_iso
 from app.db import DatabaseManager
 from app.schemas.companies import (
     CompanyCreate,
@@ -21,6 +21,7 @@ from app.schemas.companies import (
     WorkspaceStatus,
     WorkspaceSubdirStatus,
 )
+from app.schemas.search import PaginatedResponse
 from app.services.vault import (
     COMPANY_SUBDIRS,
     WorkspaceVaultManager,
@@ -469,14 +470,32 @@ def export_job_jd_snapshot(
     return written_path.relative_to(vault.root_dir).as_posix()
 
 
-def list_companies(
+_COMP_PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
+
+_COMP_SORT_KEYS = {
+    "priority": lambda c: (_COMP_PRIORITY_RANK.get(c.priority, 9), c.name.lower()),
+    "name": lambda c: c.name.lower(),
+    "created_at": lambda c: c.created_at,
+    "workspace_status": lambda c: c.workspace_status,
+    "linked_job_count": lambda c: c.linked_job_count,
+    "id": lambda c: c.id,
+}
+
+
+def browse_companies(
     db: DatabaseManager,
     *,
     query: str | None = None,
     priority: str | None = None,
     workspace_status: str | None = None,
-) -> list[CompanyResponse]:
-    """List company records ordered by priority and name."""
+    industry: str | None = None,
+    location: str | None = None,
+    sort_by: str = "priority",
+    sort_order: str = "asc",
+    limit: int | None = 20,
+    offset: int = 0,
+) -> PaginatedResponse[CompanyResponse]:
+    """Filter, allowlist-sort, and paginate saved company records."""
     with db.connection() as conn:
         rows = conn.execute(
             """
@@ -484,9 +503,7 @@ def list_companies(
             FROM companies c
             LEFT JOIN jobs j ON j.company_id = c.id
             GROUP BY c.id
-            ORDER BY
-                CASE c.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
-                LOWER(c.name) ASC;
+            ORDER BY c.id ASC;
             """
         ).fetchall()
     companies = [_decode_company_row(r) for r in rows]
@@ -494,6 +511,17 @@ def list_companies(
         companies = [c for c in companies if c.priority == priority]
     if workspace_status:
         companies = [c for c in companies if c.workspace_status == workspace_status]
+    if industry and industry.strip():
+        ind_n = industry.strip().lower()
+        companies = [c for c in companies if c.industry and ind_n in c.industry.lower()]
+    if location and location.strip():
+        loc_n = location.strip().lower()
+        companies = [
+            c
+            for c in companies
+            if (c.hq_location and loc_n in c.hq_location.lower())
+            or any(loc_n in il.lower() for il in c.india_locations)
+        ]
     if query and query.strip():
         needle = query.strip().lower()
         companies = [
@@ -503,8 +531,55 @@ def list_companies(
             or needle in c.slug.lower()
             or (c.industry and needle in c.industry.lower())
             or (c.hq_location and needle in c.hq_location.lower())
+            or (c.website_url and needle in c.website_url.lower())
         ]
-    return companies
+
+    sliced, total = sort_and_paginate_items(
+        companies,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        key_builders=_COMP_SORT_KEYS,
+        limit=limit,
+        offset=offset,
+    )
+    page_size = limit or max(1, total)
+    page = (offset // page_size) + 1 if page_size > 0 else 1
+    return PaginatedResponse[CompanyResponse](
+        items=sliced,
+        total=total,
+        limit=limit or total,
+        offset=offset,
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        sort_order=sort_order,  # type: ignore[arg-type]
+    )
+
+
+def list_companies(
+    db: DatabaseManager,
+    *,
+    query: str | None = None,
+    priority: str | None = None,
+    workspace_status: str | None = None,
+    industry: str | None = None,
+    location: str | None = None,
+    sort_by: str = "priority",
+    sort_order: str = "asc",
+) -> list[CompanyResponse]:
+    """List company records ordered by validated allowlisted field."""
+    return browse_companies(
+        db,
+        query=query,
+        priority=priority,
+        workspace_status=workspace_status,
+        industry=industry,
+        location=location,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=None,
+        offset=0,
+    ).items
 
 
 def get_company_detail(

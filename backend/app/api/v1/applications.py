@@ -15,9 +15,11 @@ from app.schemas.applications import (
     ApplicationTransitionRequest,
     ApplicationUpdate,
 )
+from app.schemas.search import PaginatedResponse
 from app.services.application_states import ApplicationState
 from app.services.applications_service import (
     append_application_event,
+    browse_applications,
     create_application,
     get_application_detail,
     list_application_events,
@@ -36,6 +38,45 @@ def read_canonical_states() -> list[ApplicationStateSpecResponse]:
     return list_canonical_states()
 
 
+@router.get("/browse", response_model=PaginatedResponse[ApplicationResponse])
+def browse_applications_endpoint(
+    request: Request,
+    status_filter: ApplicationState | None = Query(default=None, alias="status"),
+    job_id: int | None = Query(default=None, ge=1),
+    company_id: int | None = Query(default=None, ge=1),
+    company_q: str | None = Query(default=None),
+    title_q: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+    has_next_action: bool | None = Query(default=None),
+    outcome_disposition: str | None = Query(default=None),
+    sort_by: str = Query(default="last_activity_at"),
+    sort_order: str = Query(default="desc"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> PaginatedResponse[ApplicationResponse]:
+    """Paginated, filtered, and allowlist-sorted applications view."""
+    db: DatabaseManager = request.app.state.db
+    return browse_applications(
+        db,
+        status_filter=status_filter,
+        job_id=job_id,
+        company_id=company_id,
+        company_q=company_q,
+        title_q=title_q,
+        date_from=date_from,
+        date_to=date_to,
+        query=q,
+        has_next_action=has_next_action,
+        outcome_disposition=outcome_disposition,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=limit,
+        offset=offset,
+    )
+
+
 @router.get("", response_model=list[ApplicationResponse])
 def read_applications(
     request: Request,
@@ -47,8 +88,12 @@ def read_applications(
     date_from: str | None = Query(default=None),
     date_to: str | None = Query(default=None),
     q: str | None = Query(default=None),
+    has_next_action: bool | None = Query(default=None),
+    outcome_disposition: str | None = Query(default=None),
+    sort_by: str = Query(default="last_activity_at"),
+    sort_order: str = Query(default="desc"),
 ) -> list[ApplicationResponse]:
-    """List applications with state, company, title, and date filters."""
+    """List applications with state, company, title, date, and allowlisted sorting."""
     db: DatabaseManager = request.app.state.db
     return list_applications(
         db,
@@ -60,6 +105,10 @@ def read_applications(
         date_from=date_from,
         date_to=date_to,
         query=q,
+        has_next_action=has_next_action,
+        outcome_disposition=outcome_disposition,
+        sort_by=sort_by,
+        sort_order=sort_order,
     )
 
 

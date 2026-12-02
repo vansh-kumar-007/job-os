@@ -14,8 +14,10 @@ from app.schemas.followups import (
     FollowUpSuggestionsResponse,
     FollowUpUpdate,
 )
+from app.schemas.search import PaginatedResponse
 from app.services.followups_service import (
     apply_suggested_follow_up,
+    browse_follow_ups,
     complete_follow_up,
     create_follow_up,
     delete_follow_up,
@@ -61,6 +63,36 @@ def apply_suggestion_endpoint(
     return apply_suggested_follow_up(db, application_id, payload)
 
 
+@router.get("/browse", response_model=PaginatedResponse[FollowUpResponse])
+def browse_follow_ups_endpoint(
+    request: Request,
+    bucket: str | None = Query(default=None),
+    application_id: int | None = Query(default=None),
+    company_id: int | None = Query(default=None),
+    priority: str | None = Query(default=None),
+    stale_only: bool = Query(default=False),
+    q: str | None = Query(default=None),
+    sort_by: str = Query(default="due_date"),
+    sort_order: str = Query(default="asc"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> PaginatedResponse[FollowUpResponse]:
+    db: DatabaseManager = request.app.state.db
+    return browse_follow_ups(
+        db,
+        bucket=bucket,
+        application_id=application_id,
+        company_id=company_id,
+        priority=priority,
+        stale_only=stale_only,
+        q=q,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=limit,
+        offset=offset,
+    )
+
+
 @router.get("", response_model=list[FollowUpResponse])
 def list_follow_ups_endpoint(
     request: Request,
@@ -70,6 +102,8 @@ def list_follow_ups_endpoint(
     priority: str | None = Query(default=None),
     stale_only: bool = Query(default=False),
     q: str | None = Query(default=None),
+    sort_by: str = Query(default="due_date"),
+    sort_order: str = Query(default="asc"),
 ) -> list[FollowUpResponse]:
     db: DatabaseManager = request.app.state.db
     return list_follow_ups(
@@ -80,6 +114,8 @@ def list_follow_ups_endpoint(
         priority=priority,
         stale_only=stale_only,
         q=q,
+        sort_by=sort_by,
+        sort_order=sort_order,
     )
 
 

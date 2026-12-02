@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 3 (`P3.03`):** Global cross-entity FTS5 search (`Ctrl+K`), reusable multi-page filtering, allowlisted sorting, and paginated lists.
+- **Phase 4 (`P4.01`–`P4.04`):** Automated Job Discovery & Deduplication (Greenhouse, Lever, Ashby, Remotive, Himalayas, Jobicy, The Muse, CSV importer) — ready for user authorization.
+
+---
+
+## [0.3.0-p3.03] — 2026-12-02 (Milestone P3.03 — Verified)
+
+### Added
+- Added forward-only migration `0012_search_fts5.sql` creating SQLite FTS5 `jobs_fts` (`unicode61` tokenizer) kept synchronized with `jobs` via `AFTER INSERT`/`UPDATE`/`DELETE` triggers plus industry/location and deadline indexes.
+- Implemented cross-entity Global Search (`backend/app/services/search_service.py`, `backend/app/schemas/search.py`, `backend/app/api/v1/search.py`: `GET /api/v1/search`) searching strictly across implemented SQLite entities (`jobs`, `companies`, `applications`, `skills`, `follow_ups`) with safe FTS5 quoting + parameterized `LIKE ESCAPE '\\'` fallback for special characters (`C++`, colons, SQL/FTS syntax).
+- Added consistent allowlisted sorting (`sort_by`, `sort_order`), multi-field filtering, and server-side paginated `/browse` endpoints (`/jobs/browse`, `/companies/browse`, `/applications/browse`, `/follow-ups/browse`) using shared `sort_and_paginate_items` (`backend/app/core/helpers.py`) with stable secondary tie-breaking.
+- Upgraded `AppShell.tsx` (`Ctrl+K`) into a debounced grouped Global Search + Quick Jump palette with `HighlightedText` JSX highlighting, keyboard navigation (`ArrowUp`/`ArrowDown`/`Enter`), Clear Search, spinner, and error/empty fallbacks.
+- Upgraded `JobDiscoveryPage.tsx`, `CompaniesPage.tsx`, `ApplicationsPage.tsx`, and `FollowUpsPage.tsx` with URL query-param filter/sort/page synchronization (`useSearchParams`), `PaginationBar`, `TableSkeleton`, and explicit filter-clear recovery actions.
+
+### Verified
+- Backend `pytest`: `59 passed` (including `test_p3_03_search.py` covering FTS5 trigger sync, special character safety, SQL sort-column allowlist rejection `400`, pagination determinism, and the 18-step full Phase 3 integration flow).
+- Frontend `tsc -b && vite build` (`1674` modules) + `vitest run`: **`15 passed` across 10 test files** (including `GlobalSearchAndFilters.test.tsx`).
+- Verified `0012_search_fts5` against disposable copy of `job_os_pre_p3.db` and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`total_applied = 12`, `integrity = ok`).
+- Live simultaneous `uvicorn` (`8093`) + `vite preview` (`5193`) smoke test (`smoke_p3_e2e.py`): **`PHASE3_E2E_LIVE_OK`** (`migrations_applied=12`, `frontend_ok=True`, live KPI/funnel/queue/search/pagination assertions verified).
 
 ---
 

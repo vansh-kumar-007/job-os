@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { PaginatedResponse } from "./search";
 
 export type ReminderType =
   | "application_follow_up"
@@ -113,13 +114,19 @@ export function fetchFollowUpQueue(): Promise<DashboardActionQueueResponse> {
   return apiFetch<DashboardActionQueueResponse>("/follow-ups/queue");
 }
 
-export function fetchFollowUps(filters: {
+export interface FollowUpListFilters {
   bucket?: string;
   application_id?: number;
   company_id?: number;
   priority?: string;
   q?: string;
-} = {}): Promise<FollowUpItem[]> {
+  sort_by?: string;
+  sort_order?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+}
+
+function buildFollowUpsQs(filters: FollowUpListFilters): string {
   const qs = new URLSearchParams();
   if (filters.bucket) qs.set("bucket", filters.bucket);
   if (filters.application_id !== undefined) {
@@ -130,8 +137,24 @@ export function fetchFollowUps(filters: {
   }
   if (filters.priority) qs.set("priority", filters.priority);
   if (filters.q?.trim()) qs.set("q", filters.q.trim());
-  const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  return apiFetch<FollowUpItem[]>(`/follow-ups${suffix}`);
+  if (filters.sort_by) qs.set("sort_by", filters.sort_by);
+  if (filters.sort_order) qs.set("sort_order", filters.sort_order);
+  if (filters.limit !== undefined) qs.set("limit", String(filters.limit));
+  if (filters.offset !== undefined) qs.set("offset", String(filters.offset));
+  const suffix = qs.toString();
+  return suffix ? `?${suffix}` : "";
+}
+
+export function fetchFollowUps(filters: FollowUpListFilters = {}): Promise<FollowUpItem[]> {
+  return apiFetch<FollowUpItem[]>(`/follow-ups${buildFollowUpsQs(filters)}`);
+}
+
+export function browseFollowUps(
+  filters: FollowUpListFilters = {},
+): Promise<PaginatedResponse<FollowUpItem>> {
+  return apiFetch<PaginatedResponse<FollowUpItem>>(
+    `/follow-ups/browse${buildFollowUpsQs(filters)}`,
+  );
 }
 
 export function createFollowUp(payload: FollowUpCreatePayload): Promise<FollowUpItem> {

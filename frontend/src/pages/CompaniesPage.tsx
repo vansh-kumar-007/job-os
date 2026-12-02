@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Building2, FolderCheck, FolderPlus, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import {
+  browseCompanies,
   checkCompanyMatch,
   createCompany,
   deleteCompany,
-  fetchCompanies,
   fetchCompanyDetail,
   syncCompanyWorkspace,
   updateCompany,
@@ -15,8 +16,9 @@ import {
   type WorkspaceStatus,
 } from "../api/companies";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { PaginationBar } from "../components/list/PaginationBar";
 import { MetricCard } from "../components/MetricCard";
-import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
+import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -91,10 +93,25 @@ export function CompaniesPage() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
-  // Filters
-  const [searchQuery, setSearchQuery] = useState("");
-  const [priorityFilter, setPriorityFilter] = useState<CompanyPriority | "">("");
-  const [statusFilter, setStatusFilter] = useState<WorkspaceStatus | "">("");
+  // URL-synced Filters, Sorting & Pagination
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
+  const [priorityFilter, setPriorityFilter] = useState<CompanyPriority | "">(
+    () => (searchParams.get("priority") as CompanyPriority | "") ?? "",
+  );
+  const [statusFilter, setStatusFilter] = useState<WorkspaceStatus | "">(
+    () => (searchParams.get("workspace_status") as WorkspaceStatus | "") ?? "",
+  );
+  const [industryFilter, setIndustryFilter] = useState(() => searchParams.get("industry") ?? "");
+  const [locationFilter, setLocationFilter] = useState(() => searchParams.get("location") ?? "");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sort_by") ?? "priority");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(
+    () => (searchParams.get("sort_order") === "desc" ? "desc" : "asc"),
+  );
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page") || "1")));
+  const [pageSize, setPageSize] = useState(20);
+  const [totalCompanies, setTotalCompanies] = useState(0);
+  const highlightParam = Number(searchParams.get("highlight") || "0") || null;
 
   // Add/Edit form
   const [showForm, setShowForm] = useState(false);
@@ -106,23 +123,72 @@ export function CompaniesPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<CompanyItem | null>(null);
 
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || priorityFilter || statusFilter || industryFilter.trim() || locationFilter.trim(),
+  );
+
+  const clearCompanyFilters = () => {
+    setSearchQuery("");
+    setPriorityFilter("");
+    setStatusFilter("");
+    setIndustryFilter("");
+    setLocationFilter("");
+    setSortBy("priority");
+    setSortOrder("asc");
+    setPage(1);
+    setSearchParams({}, { replace: true });
+  };
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (searchQuery.trim()) next.set("q", searchQuery.trim());
+    if (priorityFilter) next.set("priority", priorityFilter);
+    if (statusFilter) next.set("workspace_status", statusFilter);
+    if (industryFilter.trim()) next.set("industry", industryFilter.trim());
+    if (locationFilter.trim()) next.set("location", locationFilter.trim());
+    if (sortBy !== "priority") next.set("sort_by", sortBy);
+    if (sortOrder !== "asc") next.set("sort_order", sortOrder);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [
+    searchQuery,
+    priorityFilter,
+    statusFilter,
+    industryFilter,
+    locationFilter,
+    sortBy,
+    sortOrder,
+    page,
+    setSearchParams,
+  ]);
+
   const loadCompanies = useCallback(
     async (selectId?: number | null) => {
       setLoading(true);
       setError(null);
       try {
-        const list = await fetchCompanies({
+        const res = await browseCompanies({
           q: searchQuery,
           priority: priorityFilter,
           workspace_status: statusFilter,
+          industry: industryFilter || undefined,
+          location: locationFilter || undefined,
+          sort_by: sortBy,
+          sort_order: sortOrder,
+          limit: pageSize,
+          offset: (page - 1) * pageSize,
         });
-        setCompanies(list);
+        setCompanies(res.items);
+        setTotalCompanies(res.total);
+        const list = res.items;
         const targetId =
-          selectId !== undefined ? selectId : selectedDetail?.id ?? list[0]?.id ?? null;
+          selectId !== undefined
+            ? selectId
+            : highlightParam ?? selectedDetail?.id ?? list[0]?.id ?? null;
         if (targetId && list.some((item) => item.id === targetId)) {
           const detail = await fetchCompanyDetail(targetId);
           setSelectedDetail(detail);
-        } else if (list.length > 0 && targetId === null) {
+        } else if (list.length > 0) {
           const detail = await fetchCompanyDetail(list[0].id);
           setSelectedDetail(detail);
         } else if (list.length === 0) {
@@ -134,7 +200,19 @@ export function CompaniesPage() {
         setLoading(false);
       }
     },
-    [searchQuery, priorityFilter, statusFilter, selectedDetail?.id],
+    [
+      searchQuery,
+      priorityFilter,
+      statusFilter,
+      industryFilter,
+      locationFilter,
+      sortBy,
+      sortOrder,
+      page,
+      pageSize,
+      highlightParam,
+      selectedDetail?.id,
+    ],
   );
 
   useEffect(() => {
@@ -511,21 +589,49 @@ export function CompaniesPage() {
         </form>
       )}
 
-      {/* Filter bar */}
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {/* Filter & Sort bar */}
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
           <input
             type="search"
             aria-label="Search companies"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search company, slug, industry..."
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search company, slug, website..."
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          />
+          <input
+            type="text"
+            aria-label="Filter by industry"
+            value={industryFilter}
+            onChange={(e) => {
+              setIndustryFilter(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Industry..."
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          />
+          <input
+            type="text"
+            aria-label="Filter by location"
+            value={locationFilter}
+            onChange={(e) => {
+              setLocationFilter(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Location (e.g., Bengaluru)..."
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           />
           <select
             aria-label="Filter by priority"
             value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as CompanyPriority | "")}
+            onChange={(e) => {
+              setPriorityFilter(e.target.value as CompanyPriority | "");
+              setPage(1);
+            }}
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           >
             <option value="">All Priorities</option>
@@ -536,7 +642,10 @@ export function CompaniesPage() {
           <select
             aria-label="Filter by workspace status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as WorkspaceStatus | "")}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as WorkspaceStatus | "");
+              setPage(1);
+            }}
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           >
             <option value="">All Workspace States</option>
@@ -545,24 +654,72 @@ export function CompaniesPage() {
             <option value="failed">Failed</option>
           </select>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-secondary)]">Sort by:</span>
+            <select
+              aria-label="Sort companies by"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="priority">Priority</option>
+              <option value="name">Company Name</option>
+              <option value="linked_job_count">Linked Jobs</option>
+              <option value="workspace_status">Workspace Status</option>
+              <option value="created_at">Date Added</option>
+            </select>
+            <select
+              aria-label="Sort companies direction"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as "asc" | "desc");
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearCompanyFilters}
+              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
-        <LoadingState message="Loading company records & workspace state..." />
+        <TableSkeleton rows={4} />
       ) : error ? (
         <ErrorState
           title="Unable to Load Companies"
           message={error}
           onRetry={() => void loadCompanies()}
+          onResetFilters={hasActiveFilters ? clearCompanyFilters : undefined}
         />
       ) : companies.length === 0 ? (
         <EmptyState
-          title="No companies tracked yet"
-          description="Create a company directly or import a job posting — JOB OS automatically creates its dedicated Companies/<Slug>/ workspace tree without dummy folders."
-          actionLabel="Add First Company"
-          onAction={openNewForm}
+          title={hasActiveFilters ? "No companies match your active filters" : "No companies tracked yet"}
+          description={
+            hasActiveFilters
+              ? "No saved companies matched the active query or filter criteria. Clear filters to view all companies."
+              : "Create a company directly or import a job posting — JOB OS automatically creates its dedicated Companies/<Slug>/ workspace tree without dummy folders."
+          }
+          actionLabel={hasActiveFilters ? "Clear Filters" : "Add First Company"}
+          onAction={hasActiveFilters ? clearCompanyFilters : openNewForm}
         />
       ) : (
+        <div className="space-y-4">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-5 space-y-3">
             {companies.map((comp) => {
@@ -724,6 +881,17 @@ export function CompaniesPage() {
               </div>
             )}
           </div>
+        </div>
+        <PaginationBar
+          total={totalCompanies}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+        />
         </div>
       )}
 

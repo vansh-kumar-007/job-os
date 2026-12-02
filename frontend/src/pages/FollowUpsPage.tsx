@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   BellRing,
   CheckCircle2,
@@ -12,12 +13,12 @@ import {
 import { fetchApplications, type ApplicationItem } from "../api/applications";
 import { fetchCompanies, type CompanyItem } from "../api/companies";
 import {
+  browseFollowUps,
   completeFollowUp,
   createFollowUp,
   deleteFollowUp,
   dismissFollowUp,
   fetchFollowUpQueue,
-  fetchFollowUps,
   reopenFollowUp,
   snoozeFollowUp,
   updateFollowUp,
@@ -27,6 +28,7 @@ import {
   type ReminderType,
 } from "../api/followups";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { PaginationBar } from "../components/list/PaginationBar";
 import { MetricCard } from "../components/MetricCard";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
@@ -46,12 +48,25 @@ function bucketTone(bucket: FollowUpItem["display_bucket"]): "forest" | "sage" |
 }
 
 export function FollowUpsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [queue, setQueue] = useState<DashboardActionQueueResponse | null>(null);
   const [items, setItems] = useState<FollowUpItem[]>([]);
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
-  const [bucketFilter, setBucketFilter] = useState<string>("active");
-  const [searchQ, setSearchQ] = useState("");
+  const [bucketFilter, setBucketFilter] = useState<string>(
+    () => searchParams.get("bucket") ?? "active",
+  );
+  const [priorityFilter, setPriorityFilter] = useState<string>(
+    () => searchParams.get("priority") ?? "",
+  );
+  const [searchQ, setSearchQ] = useState(() => searchParams.get("q") ?? "");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sort_by") ?? "due_date");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(
+    () => (searchParams.get("sort_order") === "desc" ? "desc" : "asc"),
+  );
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page") || "1")));
+  const [pageSize, setPageSize] = useState(20);
+  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -74,18 +89,50 @@ export function FollowUpsPage() {
   const [editDueDate, setEditDueDate] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<FollowUpItem | null>(null);
 
+  const hasActiveFilters = Boolean(bucketFilter !== "active" || priorityFilter || searchQ.trim());
+
+  const clearFollowUpFilters = () => {
+    setBucketFilter("active");
+    setPriorityFilter("");
+    setSearchQ("");
+    setSortBy("due_date");
+    setSortOrder("asc");
+    setPage(1);
+    setSearchParams({}, { replace: true });
+  };
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (bucketFilter !== "active") next.set("bucket", bucketFilter);
+    if (priorityFilter) next.set("priority", priorityFilter);
+    if (searchQ.trim()) next.set("q", searchQ.trim());
+    if (sortBy !== "due_date") next.set("sort_by", sortBy);
+    if (sortOrder !== "asc") next.set("sort_order", sortOrder);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [bucketFilter, priorityFilter, searchQ, sortBy, sortOrder, page, setSearchParams]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [qData, listData, appList, compList] = await Promise.all([
+      const [qData, pagedList, appList, compList] = await Promise.all([
         fetchFollowUpQueue(),
-        fetchFollowUps({ bucket: bucketFilter, q: searchQ }),
+        browseFollowUps({
+          bucket: bucketFilter,
+          priority: priorityFilter || undefined,
+          q: searchQ,
+          sort_by: sortBy,
+          sort_order: sortOrder,
+          limit: pageSize,
+          offset: (page - 1) * pageSize,
+        }),
         fetchApplications().catch(() => []),
         fetchCompanies().catch(() => []),
       ]);
       setQueue(qData);
-      setItems(listData);
+      setItems(pagedList.items);
+      setTotalItems(pagedList.total);
       setApplications(appList);
       setCompanies(compList);
       setNewDueDate((prev) => prev || qData.today_local);
@@ -94,7 +141,7 @@ export function FollowUpsPage() {
     } finally {
       setLoading(false);
     }
-  }, [bucketFilter, searchQ]);
+  }, [bucketFilter, priorityFilter, searchQ, sortBy, sortOrder, page, pageSize]);
 
   useEffect(() => {
     void loadAll();
@@ -467,51 +514,119 @@ export function FollowUpsPage() {
       )}
 
       {/* Bucket Filter Tabs & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: "active", label: "Active" },
-            { id: "overdue", label: "Overdue" },
-            { id: "due_today", label: "Due Today" },
-            { id: "upcoming", label: "Upcoming" },
-            { id: "snoozed", label: "Snoozed" },
-            { id: "stale", label: "Stale" },
-            { id: "completed", label: "Completed" },
-            { id: "dismissed", label: "Dismissed" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setBucketFilter(tab.id)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                bucketFilter === tab.id
-                  ? "bg-[#354C3C] text-[#E9E2D0]"
-                  : "border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      {/* Bucket Filter Tabs, Priority, Sort & Search */}
+      <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: "active", label: "Active" },
+              { id: "overdue", label: "Overdue" },
+              { id: "due_today", label: "Due Today" },
+              { id: "upcoming", label: "Upcoming" },
+              { id: "snoozed", label: "Snoozed" },
+              { id: "stale", label: "Stale" },
+              { id: "completed", label: "Completed" },
+              { id: "dismissed", label: "Dismissed" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setBucketFilter(tab.id);
+                  setPage(1);
+                }}
+                className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                  bucketFilter === tab.id
+                    ? "bg-[#354C3C] text-[#E9E2D0]"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            aria-label="Search reminders"
+            value={searchQ}
+            onChange={(e) => {
+              setSearchQ(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search title, company, or contact..."
+            className="w-64 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          />
         </div>
-        <input
-          type="search"
-          aria-label="Search reminders"
-          value={searchQ}
-          onChange={(e) => setSearchQ(e.target.value)}
-          placeholder="Search title, company, or contact..."
-          className="w-64 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter reminders by priority"
+              value={priorityFilter}
+              onChange={(e) => {
+                setPriorityFilter(e.target.value);
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="">All Priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <select
+              aria-label="Sort reminders by"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="due_date">Sort: Due Date</option>
+              <option value="priority">Sort: Priority</option>
+              <option value="title">Sort: Title</option>
+              <option value="created_at">Sort: Created Date</option>
+            </select>
+            <select
+              aria-label="Sort reminders direction"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as "asc" | "desc");
+                setPage(1);
+              }}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+            >
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFollowUpFilters}
+              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Reminders List */}
       {items.length === 0 ? (
         <EmptyState
-          title="No Reminders in This Bucket"
-          description="Create a follow-up reminder manually or generate one from any tracked application's detail panel."
-          actionLabel="Create Reminder"
-          onAction={() => setShowCreateForm(true)}
+          title={hasActiveFilters ? "No reminders match your filters" : "No Reminders in This Bucket"}
+          description={
+            hasActiveFilters
+              ? "Clear filters or switch bucket tabs to view other follow-up reminders."
+              : "Create a follow-up reminder manually or generate one from any tracked application's detail panel."
+          }
+          actionLabel={hasActiveFilters ? "Clear Filters" : "Create Reminder"}
+          onAction={hasActiveFilters ? clearFollowUpFilters : () => setShowCreateForm(true)}
         />
       ) : (
+        <div className="space-y-4">
         <ul className="space-y-3">
           {items.map((item) => (
             <li
@@ -640,6 +755,18 @@ export function FollowUpsPage() {
             </li>
           ))}
         </ul>
+
+        <PaginationBar
+          total={totalItems}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(sz) => {
+            setPageSize(sz);
+            setPage(1);
+          }}
+        />
+        </div>
       )}
 
       <ConfirmDialog

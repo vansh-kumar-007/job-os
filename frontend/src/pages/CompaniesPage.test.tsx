@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompaniesPage } from "./CompaniesPage";
 
@@ -47,6 +48,22 @@ describe("CompaniesPage", () => {
         );
       }
 
+      if (url.startsWith("/api/v1/companies/browse") && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            items: companies,
+            total: companies.length,
+            limit: 20,
+            offset: 0,
+            page: 1,
+            page_size: 20,
+            sort_by: "priority",
+            sort_order: "asc",
+          }),
+          { status: 200 },
+        );
+      }
+
       if (url === "/api/v1/companies" || url.startsWith("/api/v1/companies?")) {
         if (method === "GET") {
           return new Response(JSON.stringify(companies), { status: 200 });
@@ -89,7 +106,11 @@ describe("CompaniesPage", () => {
       return new Response("Not Found", { status: 404 });
     });
 
-    render(<CompaniesPage />);
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(/No companies tracked yet/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Add First Company/i }));

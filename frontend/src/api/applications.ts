@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { PaginatedResponse } from "./search";
 
 export type ApplicationState =
   | "discovered"
@@ -96,7 +97,7 @@ export function fetchCanonicalStates(): Promise<ApplicationStateSpec[]> {
   return apiFetch<ApplicationStateSpec[]>("/applications/states");
 }
 
-export function fetchApplications(filters: {
+export interface ApplicationListFilters {
   status?: ApplicationState | "";
   job_id?: number;
   company_q?: string;
@@ -104,7 +105,14 @@ export function fetchApplications(filters: {
   date_from?: string;
   date_to?: string;
   q?: string;
-} = {}): Promise<ApplicationItem[]> {
+  has_next_action?: boolean;
+  sort_by?: string;
+  sort_order?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+}
+
+function buildAppsQs(filters: ApplicationListFilters): string {
   const qs = new URLSearchParams();
   if (filters.status) qs.set("status", filters.status);
   if (filters.job_id !== undefined) qs.set("job_id", String(filters.job_id));
@@ -113,8 +121,29 @@ export function fetchApplications(filters: {
   if (filters.date_from) qs.set("date_from", filters.date_from);
   if (filters.date_to) qs.set("date_to", filters.date_to);
   if (filters.q?.trim()) qs.set("q", filters.q.trim());
-  const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  return apiFetch<ApplicationItem[]>(`/applications${suffix}`);
+  if (filters.has_next_action !== undefined) {
+    qs.set("has_next_action", String(filters.has_next_action));
+  }
+  if (filters.sort_by) qs.set("sort_by", filters.sort_by);
+  if (filters.sort_order) qs.set("sort_order", filters.sort_order);
+  if (filters.limit !== undefined) qs.set("limit", String(filters.limit));
+  if (filters.offset !== undefined) qs.set("offset", String(filters.offset));
+  const suffix = qs.toString();
+  return suffix ? `?${suffix}` : "";
+}
+
+export function fetchApplications(
+  filters: ApplicationListFilters = {},
+): Promise<ApplicationItem[]> {
+  return apiFetch<ApplicationItem[]>(`/applications${buildAppsQs(filters)}`);
+}
+
+export function browseApplications(
+  filters: ApplicationListFilters = {},
+): Promise<PaginatedResponse<ApplicationItem>> {
+  return apiFetch<PaginatedResponse<ApplicationItem>>(
+    `/applications/browse${buildAppsQs(filters)}`,
+  );
 }
 
 export function fetchApplicationDetail(appId: number): Promise<ApplicationDetail> {

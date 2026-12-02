@@ -16,6 +16,22 @@ describe("JobDiscoveryPage", () => {
       const url = typeof input === "string" ? input : input.toString();
       const method = init?.method ?? "GET";
 
+      if (url.startsWith("/api/v1/jobs/browse") && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            items: savedJobs,
+            total: savedJobs.length,
+            limit: 20,
+            offset: 0,
+            page: 1,
+            page_size: 20,
+            sort_by: "created_at",
+            sort_order: "desc",
+          }),
+          { status: 200 },
+        );
+      }
+
       if (url === "/api/v1/jobs" || url.startsWith("/api/v1/jobs?")) {
         if (method === "GET") {
           return new Response(JSON.stringify(savedJobs), { status: 200 });

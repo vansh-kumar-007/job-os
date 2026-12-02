@@ -61,6 +61,21 @@ describe("ApplicationsPage", () => {
           { status: 200 },
         );
       }
+      if (url.startsWith("/api/v1/applications/browse") && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            items: apps,
+            total: apps.length,
+            limit: 20,
+            offset: 0,
+            page: 1,
+            page_size: 20,
+            sort_by: "last_activity_at",
+            sort_order: "desc",
+          }),
+          { status: 200 },
+        );
+      }
       if (url === "/api/v1/applications" || url.startsWith("/api/v1/applications?")) {
         if (method === "GET") return new Response(JSON.stringify(apps), { status: 200 });
         if (method === "POST") {
