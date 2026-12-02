@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 6 (`P6.02`):** Local Ollama Hardware Benchmark Suite on RTX 3050 6 GB VRAM.
+- **Phase 6 (`P6.03`):** Prompt-Injection Quarantined Company Research Fetcher (`source_url` + `Verified`/`Likely`/`Unverified` confidence).
+
+---
+
+## [0.6.1-p6.02] — 2026-12-03 (Milestone P6.02 — Verified)
+
+### Added
+- Added forward-only migration `0022_ollama_benchmarks.sql` creating `ollama_hardware_snapshots`, `ollama_benchmark_runs`, and `ollama_model_benchmark_results`.
+- Implemented `backend/app/services/agents/benchmark_service.py` + `schemas/benchmarks.py` + `api/v1/benchmarks.py`:
+  - Probes host OS, CPU, RAM (`GlobalMemoryStatusEx`), NVIDIA GPU/VRAM (`nvidia-smi`), disk free space (`C:`, `D:`, `E:`, `JOBOS_DATA_DIR`, `OLLAMA_MODELS`), and local Ollama reachability without ever installing Ollama or pulling weights automatically.
+  - Refuses execution cleanly on low RAM or disk headroom, runs strictly non-sensitive synthetic prompts (`bench_v1.0`) sequentially, clears VRAM between models via `keep_alive: 0`, leaves unavailable/zero telemetry as `None`, and computes measured-only per-role recommendations (`company_research`, `jd_analysis`, `resume_assistance`, `interview_preparation`, `general_reasoning`).
+  - Integrated into `AgentOrchestrator` (`ollama_benchmark.run_model_benchmark`), writes non-sensitive JSON reports under `System/AI_Benchmarks/`, and added `OllamaBenchmarkPanel.tsx` in frontend `AI & Agents` and `Settings`.
+
+### Verified
+- Backend `pytest`: **`100 passed`** (including `7` comprehensive P6.02 benchmark unit/API tests); `D:\JobOS_Data\System\job_os.db` cleanly migrated to `22` migrations (`integrity: ok`, `fk: []`).
+- Frontend `vitest run`: **`28 passed` across 22 files** + `tsc -b && vite build` (`1698 modules`).
 
 ---
 

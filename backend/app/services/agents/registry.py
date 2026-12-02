@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.core.exceptions import NotFoundError
+from app.schemas.benchmarks import BenchmarkRunCreateRequest
 from app.schemas.project_ranking import ProjectRankingRequest
 from app.services import (
     dedup_service,
@@ -17,6 +18,7 @@ from app.services import (
     scoring_service,
     search_service,
 )
+from app.services.agents import benchmark_service
 from app.services.agents.execution_context import ExecutionContext
 from app.services.agents.execution_policy import (
     POLICY_CLOUD_WITH_APPROVAL,
@@ -45,6 +47,24 @@ class ExtractRequirementsTaskInput(BaseModel):
 class SearchTaskInput(BaseModel):
     query: str = Field(..., min_length=1, max_length=200)
     limit_per_group: int = Field(default=6, ge=1, le=20)
+
+
+class BenchmarkRunTaskInput(BaseModel):
+    models: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(
+        default_factory=lambda: [
+            "basic_reasoning",
+            "structured_json",
+            "jd_understanding",
+            "summarization",
+            "technical_explanation",
+        ]
+    )
+    repetitions: int = Field(default=2, ge=1, le=5)
+    warmup_enabled: bool = True
+    timeout_seconds: int = Field(default=60, ge=5, le=300)
+    min_free_ram_gb: float = Field(default=0.75, ge=0.1, le=16.0)
+    min_free_disk_gb: float = Field(default=0.25, ge=0.05, le=50.0)
 
 
 class DedupScanTaskInput(BaseModel):
@@ -162,6 +182,26 @@ def _handle_global_search(ctx: ExecutionContext, payload: dict[str, Any]) -> dic
     )
     return {
         "summary": f"Search '{res.query}' matched {res.total_count} records.",
+        "data": res.model_dump(),
+    }
+
+
+def _handle_ollama_benchmark(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    req = BenchmarkRunCreateRequest(**payload)
+    res = benchmark_service.run_ollama_benchmark(
+        ctx.db,
+        ctx.vault,
+        ctx.settings,
+        req,
+        agent_run_id=ctx.run_id,
+        ollama_transport=ctx.ollama_transport,
+    )
+    return {
+        "summary": (
+            f"Ollama benchmark run #{res.id}: {res.status} "
+            f"({len(res.comparison)} model(s) measured)"
+            + (f" — {res.safe_error_summary}" if res.safe_error_summary else ".")
+        ),
         "data": res.model_dump(),
     }
 
@@ -347,6 +387,28 @@ class TaskRegistry:
                 modifies_app_data=False,
                 implemented=True,
                 deterministic_handler=_handle_global_search,
+            ),
+            TaskDefinition(
+                task_id="ollama_benchmark.run_model_benchmark",
+                agent_name="OllamaBenchmarker",
+                display_name="Run Local Ollama Hardware Benchmark",
+                description="Measures actual local Ollama speeds, VRAM/RAM usage, and JSON reliability using synthetic non-sensitive prompts.",
+                category="ollama_benchmark",
+                input_schema=BenchmarkRunTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:system_health", "llm:local_generate", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=300,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_ollama_benchmark,
             ),
             # 2. P6.01 AI Inference & Privacy Gate Verification Tasks (Local Ollama / Explicit Cloud Approval)
             TaskDefinition(

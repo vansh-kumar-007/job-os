@@ -45,6 +45,8 @@ TaskCategory = Literal[
     "learning_plan",
     "career_recommendation",
     "job_evaluation",
+    "ollama_benchmark",
+    "resource_management",
     "system_test",
 ]
 

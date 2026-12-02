@@ -12,6 +12,7 @@ import {
   type ProviderTestResponse,
 } from "../api/agents";
 import { ErrorState, LoadingState } from "./StatePanels";
+import { OllamaBenchmarkPanel } from "./OllamaBenchmarkPanel";
 import { StatusBadge } from "./StatusBadge";
 
 const STATUS_TONE: Record<
@@ -355,6 +356,8 @@ export function AiProvidersDashboard({ onPreferencesChanged }: AiProvidersDashbo
           </div>
         </div>
       )}
+
+      <OllamaBenchmarkPanel onPreferredModelSelected={() => void loadAll()} />
     </div>
   );
 }

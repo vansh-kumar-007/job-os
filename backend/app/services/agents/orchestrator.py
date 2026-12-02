@@ -586,6 +586,8 @@ class AgentOrchestrator:
             settings=self.settings,
             run_id=run_id,
             granted_permissions=frozenset(task.required_permissions),
+            ollama_transport=self.router.ollama_transport,
+            gemini_transport=self.router.gemini_transport,
         )
 
         last_err: ProviderExecutionError | None = None

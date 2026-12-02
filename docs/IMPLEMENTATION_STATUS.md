@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P6.01` — Central Agent Orchestrator, Execution Ledger & Multi-Provider Privacy Gate)  
+> **Last Verified:** 2026-12-03 (Milestone `P6.02` — Local Ollama Hardware Benchmark Harness on RTX 3050 6 GB)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -50,7 +50,8 @@
 | `P5.03` | Phase 5 | Static Code, Dependency, Test, Diff & README Claim Analyzer | **Verified** | `0019_project_analysis.sql`, pure static AST/manifest inspection (zero repo execution), 5-state README verification, manual skill confirmation & ownership attribution, `ProjectAnalysisPanel`, `pytest` `81/81`, `vitest` `23/23` |
 | `P5.04` | Phase 5 | Project-to-Job Relevance Ranker & Full Phase 5 E2E | **Verified** | `0020_project_relevance_ranking.sql`, `proj_rank_v1.0` 6-factor bounded ranker, whole-token boundary matching, `ProjectRankingPanel`, `PROJECT_RELEVANCE_SCORING.md`, `pytest` `83/83`, `vitest` `24/24` |
 | `P6.01` | Phase 6 | Central Orchestrator, `agent_runs` Ledger & AI Router + PII Gate | **Verified** | `0021_agent_orchestrator_and_ledger.sql`, TaskRegistry, Bounded Queue + Crash Recovery, Deterministic/Ollama/Gemini Free (`gemini-3.5-flash-lite` free verified), Secret/PII Gate + one-time approval, `AiAgentsPage` & `AgentActivityPage`, `pytest` `93/93`, `vitest` `26/26` |
-| `P6.02`–`P6.04` | Phase 6 | Ollama Hardware Benchmark & Cited Company Research | **Planned** | Next milestones in Phase 6 |
+| `P6.02` | Phase 6 | Ollama Hardware Benchmark Harness (RTX 3050 6 GB) | **Verified** | `0022_ollama_benchmarks.sql`, synthetic `bench_v1.0` trials, `nvidia-smi` VRAM + RAM/disk headroom checks, `keep_alive: 0` sequential unload, zero auto-install/pull, `/api/v1/agents/benchmarks/*`, `OllamaBenchmarkPanel`, `pytest` `100/100`, `vitest` `28/28` |
+| `P6.03`–`P6.04` | Phase 6 | Cited Company Research & Workspace Resource Sync | **Planned** | Next milestones in Phase 6 Batch 2 |
 | `P7.01`–`P7.05` | Phase 7 | Resume Intelligence (LaTeX Preservation & PDF QA) | **Planned** | Original `.tex` preservation, PDF QA, `job_id` traceability |
 | `P8.01`–`P8.03` | Phase 8 | Skills, Gap Analysis & Shared Learning Tracks | **Planned** | Shared cross-job skill tracks & assessments |
 | `P9.01`–`P9.03` | Phase 9 | Interview Preparation Center | **Planned** | Project deep dives & 1-question interactive mock interviews |

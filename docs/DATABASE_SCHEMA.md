@@ -79,6 +79,7 @@ agent_runs, notifications, settings, schema_migrations
 
 ### E. System & Search Tables
 27. **`agent_runs`**, **`agent_run_events`**, **`agent_approval_requests`**, & **`agent_provider_quotas`** (Phase 6 implemented via `0021`) — Central execution ledger (`queued`, `running`, `awaiting_approval`, `succeeded`, `failed`, `cancelled`, `interrupted`, `blocked_by_privacy`, `provider_unavailable`, `quota_exhausted`), **trigger-enforced append-only** `agent_run_events` audit timeline (`trg_agent_run_events_immutable_update` / `delete`), single-use `payload_sha256`-bound approval tokens (`agent_approval_requests`), and free-tier quota tracking (`agent_provider_quotas`), with zero raw secrets or raw PII in ledger entries.
+28. **`ollama_hardware_snapshots`**, **`ollama_benchmark_runs`**, & **`ollama_model_benchmark_results`** (Phase 6 implemented via `0022`) — Live CPU/RAM/GPU/disk/Ollama probes, historical benchmark run headers & non-sensitive JSON report references, and per-trial nanosecond timings, tok/s speeds, VRAM peak, RAM delta, JSON/schema validity, and quality scores.
 28. **`notifications`** — `id` (PK), `category`, `title`, `body`, `entity_type`, `entity_id`, `is_read`, `created_at`.
 29. **`settings`** — `key` (PK), `value_json`, `updated_at`.
 30. **`schema_migrations`** — `version` (PK), `name`, `checksum`, `applied_at`.

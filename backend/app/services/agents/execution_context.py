@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
+import httpx
+
 from app.core.config import Settings
 from app.db import DatabaseManager
 from app.services.vault import WorkspaceVaultManager
@@ -50,3 +52,5 @@ class ExecutionContext:
     settings: Settings
     run_id: int
     granted_permissions: frozenset[str]
+    ollama_transport: httpx.BaseTransport | None = None
+    gemini_transport: httpx.BaseTransport | None = None

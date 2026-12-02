@@ -8,6 +8,7 @@ from app.api.v1.agents import router as agents_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
+from app.api.v1.benchmarks import router as benchmarks_router
 from app.api.v1.certifications import router as certifications_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.csv_import import router as csv_import_router
@@ -52,3 +53,4 @@ api_v1_router.include_router(github_router)
 api_v1_router.include_router(project_analysis_router)
 api_v1_router.include_router(project_ranking_router)
 api_v1_router.include_router(agents_router)
+api_v1_router.include_router(benchmarks_router)
