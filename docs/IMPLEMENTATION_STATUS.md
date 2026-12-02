@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P4.01` — Official/Public ATS Job Discovery Connectors)  
+> **Last Verified:** 2026-12-02 (Milestone `P4.02` — Permitted Free Job Feed Connectors)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -42,7 +42,8 @@
 | `P3.02` | Phase 3 | Daily Command Center UI & Activity Charts | **Verified** | `OverviewPage.tsx` (6 KPIs, Daily Action Queue, Eligible Queue filters, Recent Activity), `FunnelChartPanel`, `WeeklyActivityChart`, `StatePanels` skeletons/errors, `vitest` `13/13` |
 | `P3.03` | Phase 3 | Global FTS5 Search, Reusable Filtering & Sorting | **Verified** | `0012_search_fts5.sql` (synchronized `jobs_fts`), `GET /api/v1/search`, `/browse` paginated allowlist endpoints, `Ctrl+K` Global Search UI, URL-synced filters/pagination, `pytest` `59/59`, `vitest` `15/15` |
 | `P4.01` | Phase 4 | Official/Public ATS Connectors (Greenhouse, Lever Global/EU, Ashby) | **Verified** | `0013_ats_connectors.sql`, `/api/v1/ats` endpoints, allowlisted HTTPS client, preview-before-import `AtsBoardPanel` UI, edit-preserving sync, `pytest` `66/66`, `vitest` `16/16` |
-| `P4.02`–`P4.04` | Phase 4 | Free Public Feeds, CSV Import & Cross-Source Dedup | **Planned** | Remotive, Himalayas, Jobicy RSS, The Muse, optional personal Adzuna (`in`), CSV importer, `P4.04` cross-source dedup |
+| `P4.02` | Phase 4 | Free Public Job Feeds (Remotive, Himalayas, Jobicy, The Muse, Adzuna `in`) | **Verified** | `0014_job_feed_sources_and_provenance.sql`, unified `ingestion/` + `feeds/` pipeline, attribution & exact `applicationLink` preservation, The Muse blocked (`403` Cloudflare), Adzuna opt-in disabled, `pytest` `70/70`, `vitest` `17/17` |
+| `P4.03`–`P4.04` | Phase 4 | Bulk CSV Importer & Multi-Signal Job Deduplication | **Planned** | Next sequential milestones in Phase 4 Batch 2 |
 | `P5.01`–`P5.04` | Phase 5 | Career Vault Docs & GitHub Portfolio Intelligence | **Planned** | Master `.pdf`/`.tex` ingestion, `vansh-kumar-007` code/commit inspection |
 | `P6.01`–`P6.04` | Phase 6 | Company Intelligence & Central Orchestrator | **Planned** | `agent_runs`, RTX 3050 Ollama benchmark, Gemini Free PII gate, cited company research |
 | `P7.01`–`P7.05` | Phase 7 | Resume Intelligence (LaTeX Preservation & PDF QA) | **Planned** | Original `.tex` preservation, PDF QA, `job_id` traceability |

@@ -23,6 +23,11 @@ PROVIDER_ALLOWED_HOSTS: dict[str, frozenset[str]] = {
     "greenhouse": frozenset({"boards-api.greenhouse.io"}),
     "lever": frozenset({"api.lever.co", "api.eu.lever.co"}),
     "ashby": frozenset({"api.ashbyhq.com"}),
+    "remotive": frozenset({"remotive.com"}),
+    "himalayas": frozenset({"himalayas.app"}),
+    "jobicy": frozenset({"jobicy.com"}),
+    "the_muse": frozenset({"www.themuse.com"}),
+    "adzuna_in": frozenset({"api.adzuna.com"}),
 }
 
 SleepFn = Callable[[float], None]
@@ -110,6 +115,7 @@ def fetch_provider_json(
     board_identifier: str,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     max_bytes: int = MAX_ATS_JSON_BYTES,
+    extra_headers: dict[str, str] | None = None,
     transport: httpx.BaseTransport | None = None,
     sleep_fn: SleepFn | None = None,
 ) -> tuple[Any, str]:
@@ -120,6 +126,8 @@ def fetch_provider_json(
         "User-Agent": USER_AGENT,
         "Accept": "application/json",
     }
+    if extra_headers:
+        headers.update(extra_headers)
     client_kwargs: dict[str, Any] = {
         "timeout": httpx.Timeout(timeout, connect=DEFAULT_CONNECT_TIMEOUT_SECONDS),
         "headers": headers,

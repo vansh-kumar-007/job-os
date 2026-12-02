@@ -39,7 +39,16 @@
 - `GET /jobs/{id}/requirements` · `POST /jobs/{id}/requirements/extract` · `POST /jobs/{id}/requirements` · `PATCH /jobs/{id}/requirements/{req_id}` · `DELETE /jobs/{id}/requirements/{req_id}` — Structured requirements management & provenance (`P2.05`).
 - `GET /jobs/{id}/eligibility` · `POST /jobs/{id}/eligibility/evaluate` — Rule-based deterministic eligibility evaluation & snapshot history (`P2.06`).
 - `GET /jobs/{id}/fit` · `POST /jobs/{id}/fit/evaluate` — Explainable `fit_v1.0` scoring breakdown, data coverage & priority (`P2.07`).
-- `POST /jobs/import/csv` *(Planned Phase 4 — `P4.03`)* · `POST /jobs/discover/run` *(Planned Phase 4 — `P4.02`)*.
+- `POST /jobs/import/csv` *(Planned Phase 4 — `P4.03`)* · `/api/v1/feeds/*` *(Implemented Phase 4 — `P4.02`)*.
+
+### Free Public Job Feeds (Phase 4 — `P4.02`)
+- `GET /feeds/presets` — Target role keywords (`AI Engineer`, `LLM Engineer`, `Python Developer`, etc.) & India location presets.
+- `GET /feeds/sources` · `PATCH /feeds/sources/{id}` — Inspect/toggle Remotive, Himalayas, Jobicy, The Muse (blocked), and optional Adzuna India (personal credentials required) with rate-limit status.
+- `POST /feeds/sources/{id}/test` — Minimal connectivity & quota validation test (`mode=test`).
+- `POST /feeds/sources/{id}/preview` — Live search with explicit upstream vs local filter transparency (`india_remote_only` excludes non-India restricted listings cleanly).
+- `POST /feeds/sources/{id}/sync` — Explicit user-confirmed ingestion respecting Remotive `4/day` & `<=2 RPM` rules, Himalayas exact `applicationLink` + expiry removal, and Jobicy 7-day rolling window safety.
+- `POST /feeds/sources/{id}/check-expiries` — Batch-check active Jobicy IDs against `/api/jobs/status`.
+- `GET /feeds/sources/{id}/runs` — Inspect feed sync run audit history.
 
 ### Official Public ATS Connectors (Phase 4 — `P4.01`)
 - `POST /ats/extract-identifier` — Parse pasted Greenhouse / Lever (Global or EU) / Ashby public board URL or identifier cleanly with company & existing-board match checks.

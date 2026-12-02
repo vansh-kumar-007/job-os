@@ -19,6 +19,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PaginationBar } from "../components/list/PaginationBar";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { AtsBoardPanel } from "../components/AtsBoardPanel";
+import { FeedSourcesPanel } from "../components/FeedSourcesPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -105,6 +106,9 @@ export function JobDiscoveryPage() {
   );
   const [fitTierFilter, setFitTierFilter] = useState(() => searchParams.get("fit_tier") ?? "");
   const [skillFilter, setSkillFilter] = useState(() => searchParams.get("skill") ?? "");
+  const [sourceFilter, setSourceFilter] = useState(
+    () => searchParams.get("source_provider") ?? "",
+  );
   const [jobStatusFilter, setJobStatusFilter] = useState(
     () => searchParams.get("job_status") ?? "",
   );
@@ -123,6 +127,7 @@ export function JobDiscoveryPage() {
       eligibilityFilter ||
       fitTierFilter ||
       skillFilter.trim() ||
+      sourceFilter ||
       jobStatusFilter,
   );
 
@@ -132,6 +137,7 @@ export function JobDiscoveryPage() {
     setEligibilityFilter("");
     setFitTierFilter("");
     setSkillFilter("");
+    setSourceFilter("");
     setJobStatusFilter("");
     setSortBy("created_at");
     setSortOrder("desc");
@@ -146,6 +152,7 @@ export function JobDiscoveryPage() {
     if (eligibilityFilter) next.set("eligibility", eligibilityFilter);
     if (fitTierFilter) next.set("fit_tier", fitTierFilter);
     if (skillFilter.trim()) next.set("skill", skillFilter.trim());
+    if (sourceFilter) next.set("source_provider", sourceFilter);
     if (jobStatusFilter) next.set("job_status", jobStatusFilter);
     if (sortBy !== "created_at") next.set("sort_by", sortBy);
     if (sortOrder !== "desc") next.set("sort_order", sortOrder);
@@ -157,6 +164,7 @@ export function JobDiscoveryPage() {
     eligibilityFilter,
     fitTierFilter,
     skillFilter,
+    sourceFilter,
     jobStatusFilter,
     sortBy,
     sortOrder,
@@ -165,6 +173,7 @@ export function JobDiscoveryPage() {
   ]);
 
   const [showAtsPanel, setShowAtsPanel] = useState(false);
+  const [showFeedsPanel, setShowFeedsPanel] = useState(false);
 
   const loadJobs = useCallback(
     async (selectId?: number | null) => {
@@ -177,6 +186,7 @@ export function JobDiscoveryPage() {
           eligibility: eligibilityFilter || undefined,
           fit_tier: fitTierFilter || undefined,
           skill: skillFilter || undefined,
+          source_provider: sourceFilter || undefined,
           job_status: jobStatusFilter || undefined,
           sort_by: sortBy,
           sort_order: sortOrder,
@@ -209,6 +219,7 @@ export function JobDiscoveryPage() {
       eligibilityFilter,
       fitTierFilter,
       skillFilter,
+      sourceFilter,
       jobStatusFilter,
       sortBy,
       sortOrder,
@@ -491,6 +502,30 @@ export function JobDiscoveryPage() {
         </div>
 
         {showAtsPanel && <AtsBoardPanel onJobsImported={() => void loadJobs()} />}
+      </section>
+
+      {/* Permitted Free Job Feeds (Remotive, Himalayas, Jobicy, The Muse, Adzuna India) */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif-heading text-base font-semibold text-[var(--text-primary)]">
+              Method D: Permitted Free Job Feeds (Remotive · Himalayas · Jobicy · The Muse · Adzuna)
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Manual, rate-limited search across free public feeds preserving source attribution and
+              required external Apply links.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowFeedsPanel((prev) => !prev)}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+          >
+            {showFeedsPanel ? "Hide Public Feeds" : "Open Public Feeds"}
+          </button>
+        </div>
+
+        {showFeedsPanel && <FeedSourcesPanel onJobsImported={() => void loadJobs()} />}
       </section>
 
       {/* Review & Edit Parsed Draft Before Saving */}
@@ -863,6 +898,26 @@ export function JobDiscoveryPage() {
             <option value="active">Open &amp; Not Expired</option>
             <option value="expired">Expired / Archived</option>
           </select>
+          <select
+            aria-label="Filter by source provider"
+            value={sourceFilter}
+            onChange={(e) => {
+              setSourceFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
+          >
+            <option value="">All Sources</option>
+            <option value="remotive">Remotive</option>
+            <option value="himalayas">Himalayas</option>
+            <option value="jobicy">Jobicy</option>
+            <option value="adzuna_in">Adzuna India</option>
+            <option value="ats_greenhouse">ATS Greenhouse</option>
+            <option value="ats_lever">ATS Lever</option>
+            <option value="ats_ashby">ATS Ashby</option>
+            <option value="csv_import">CSV Import</option>
+            <option value="manual_jd">Manual Import</option>
+          </select>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1003,18 +1058,57 @@ export function JobDiscoveryPage() {
                     >
                       Open Job Workbench
                     </Link>
-                    {selectedJob.canonical_url && (
+                    {selectedJob.primary_apply_url && (
                       <a
-                        href={selectedJob.canonical_url}
+                        href={selectedJob.primary_apply_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                        className="inline-flex items-center gap-1 rounded border border-[#354C3C]/35 bg-[#354C3C]/12 px-2.5 py-1 text-xs font-medium text-[#354C3C] hover:bg-[#354C3C]/18"
                       >
-                        Source Link <ExternalLink className="h-3 w-3" />
+                        Apply Link <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
+                    {selectedJob.canonical_url &&
+                      selectedJob.canonical_url !== selectedJob.primary_apply_url && (
+                        <a
+                          href={selectedJob.canonical_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                        >
+                          Source Link <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                   </div>
                 </div>
+
+                {((selectedJob.source_links && selectedJob.source_links.length > 0) ||
+                  selectedJob.sources.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-[var(--text-secondary)]">Provenance:</span>
+                    {selectedJob.source_links && selectedJob.source_links.length > 0
+                      ? selectedJob.source_links.map((sl) => (
+                          <a
+                            key={`${sl.source_provider}-${sl.external_job_id}`}
+                            href={sl.attribution_url ?? sl.source_job_url ?? "#"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--text-primary)] hover:underline"
+                          >
+                            Source: {sl.attribution_text ?? sl.source_provider} (
+                            {sl.external_job_id}) <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        ))
+                      : selectedJob.sources.map((src) => (
+                          <span
+                            key={src.id}
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
+                          >
+                            {src.source_name}
+                          </span>
+                        ))}
+                  </div>
+                )}
 
                 {selectedJob.extracted_skills.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">

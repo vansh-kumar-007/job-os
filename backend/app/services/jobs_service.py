@@ -22,6 +22,7 @@ from app.schemas.jobs import (
     JobDetailResponse,
     JobImportPreviewResponse,
     JobResponse,
+    JobSourceLinkSummary,
     JobSourceResponse,
     JobTextParseRequest,
     JobUpdatePayload,
@@ -83,7 +84,29 @@ def _row_to_source(row: sqlite3.Row) -> JobSourceResponse:
     )
 
 
-def _row_to_job(row: sqlite3.Row) -> JobResponse:
+def _row_to_source_link(row: sqlite3.Row) -> JobSourceLinkSummary:
+    return JobSourceLinkSummary(
+        source_provider=row["source_provider"],
+        external_job_id=row["external_job_id"],
+        requisition_id=row["requisition_id"],
+        source_job_url=row["source_job_url"],
+        apply_url=row["apply_url"],
+        attribution_text=row["attribution_text"],
+        attribution_url=row["attribution_url"],
+        source_publication_date=row["source_publication_date"],
+        source_expiry_date=row["source_expiry_date"],
+        is_active_on_source=bool(row["is_active_on_source"]),
+        first_seen_at=row["first_seen_at"],
+        last_seen_at=row["last_seen_at"],
+    )
+
+
+def _row_to_job(
+    row: sqlite3.Row,
+    *,
+    source_providers: list[str] | None = None,
+    primary_apply_url: str | None = None,
+) -> JobResponse:
     company_id = row["company_id"] if "company_id" in row.keys() else None
     return JobResponse(
         id=row["id"],
@@ -92,6 +115,8 @@ def _row_to_job(row: sqlite3.Row) -> JobResponse:
         title=row["title"],
         company_name=row["company_name"],
         canonical_url=row["canonical_url"],
+        primary_apply_url=primary_apply_url or row["canonical_url"],
+        source_providers=source_providers or [],
         location=row["location"],
         work_mode=row["work_mode"],
         employment_type=row["employment_type"],
@@ -255,6 +280,61 @@ def parse_job_text(
     )
 
 
+def _load_source_meta_map(
+    conn: sqlite3.Connection, job_ids: list[int] | None = None
+) -> dict[int, tuple[list[str], str | None]]:
+    """Return mapping job_id -> (distinct ordered source_providers, preferred apply_url)."""
+    if job_ids is not None and not job_ids:
+        return {}
+    where_clause = ""
+    params: tuple[Any, ...] = ()
+    if job_ids is not None:
+        placeholders = ",".join("?" for _ in job_ids)
+        where_clause = f"WHERE job_id IN ({placeholders})"
+        params = tuple(job_ids)
+
+    links = conn.execute(
+        f"""
+        SELECT job_id, source_provider, apply_url, source_job_url
+        FROM job_source_links
+        {where_clause}
+        ORDER BY id ASC;
+        """,
+        params,
+    ).fetchall()
+    sources = conn.execute(
+        f"""
+        SELECT job_id, source_name, source_url
+        FROM job_sources
+        {where_clause}
+        ORDER BY id ASC;
+        """,
+        params,
+    ).fetchall()
+
+    providers_map: dict[int, list[str]] = {}
+    apply_map: dict[int, str | None] = {}
+    for row in links:
+        jid = int(row["job_id"])
+        provs = providers_map.setdefault(jid, [])
+        prov = str(row["source_provider"])
+        if prov not in provs:
+            provs.append(prov)
+        if not apply_map.get(jid):
+            apply_map[jid] = row["apply_url"] or row["source_job_url"]
+
+    for row in sources:
+        jid = int(row["job_id"])
+        provs = providers_map.setdefault(jid, [])
+        sname = str(row["source_name"])
+        if sname not in provs:
+            provs.append(sname)
+        if not apply_map.get(jid) and row["source_url"]:
+            apply_map[jid] = row["source_url"]
+
+    return {jid: (providers_map[jid], apply_map.get(jid)) for jid in providers_map}
+
+
 def _fetch_job_detail_in_conn(conn: sqlite3.Connection, job_id: int) -> JobDetailResponse:
     row = conn.execute("SELECT * FROM jobs WHERE id = ?;", (job_id,)).fetchone()
     if row is None:
@@ -262,12 +342,18 @@ def _fetch_job_detail_in_conn(conn: sqlite3.Connection, job_id: int) -> JobDetai
     sources = conn.execute(
         "SELECT * FROM job_sources WHERE job_id = ? ORDER BY id DESC;", (job_id,)
     ).fetchall()
-    base = _row_to_job(row)
+    source_links_rows = conn.execute(
+        "SELECT * FROM job_source_links WHERE job_id = ? ORDER BY id ASC;", (job_id,)
+    ).fetchall()
+    meta_map = _load_source_meta_map(conn, [job_id])
+    providers, apply_url = meta_map.get(job_id, ([], None))
+    base = _row_to_job(row, source_providers=providers, primary_apply_url=apply_url)
     return JobDetailResponse(
         **base.model_dump(),
         jd_raw_text=row["jd_raw_text"],
         jd_parsed=_decode_json_dict(row["jd_parsed_json"]),
         sources=[_row_to_source(s) for s in sources],
+        source_links=[_row_to_source_link(sl) for sl in source_links_rows],
     )
 
 
@@ -436,6 +522,7 @@ def browse_jobs(
     eligibility: str | None = None,
     fit_tier: str | None = None,
     skill: str | None = None,
+    source_provider: str | None = None,
     job_status: str | None = None,
     imported_from: str | None = None,
     imported_to: str | None = None,
@@ -476,8 +563,24 @@ def browse_jobs(
             ORDER BY j.id DESC;
             """
         ).fetchall()
+        meta_map = _load_source_meta_map(conn)
 
-    jobs = [_row_to_job(r) for r in rows]
+    jobs = [
+        _row_to_job(
+            r,
+            source_providers=meta_map.get(int(r["id"]), ([], None))[0],
+            primary_apply_url=meta_map.get(int(r["id"]), ([], None))[1],
+        )
+        for r in rows
+    ]
+
+    if source_provider and source_provider.strip():
+        sp_needle = source_provider.strip().lower()
+        jobs = [
+            j
+            for j in jobs
+            if any(sp_needle == sp.lower() or sp_needle in sp.lower() for sp in j.source_providers)
+        ]
 
     if job_status == "active":
         jobs = [
@@ -599,6 +702,7 @@ def list_jobs(
     eligibility: str | None = None,
     fit_tier: str | None = None,
     skill: str | None = None,
+    source_provider: str | None = None,
     job_status: str | None = None,
     imported_from: str | None = None,
     imported_to: str | None = None,
@@ -617,6 +721,7 @@ def list_jobs(
         eligibility=eligibility,
         fit_tier=fit_tier,
         skill=skill,
+        source_provider=source_provider,
         job_status=job_status,
         imported_from=imported_from,
         imported_to=imported_to,
@@ -764,6 +869,21 @@ def update_job(db: DatabaseManager, job_id: int, payload: JobUpdatePayload) -> J
                 conn.execute(
                     "UPDATE ats_posting_links SET user_edited_fields_json = ? WHERE id = ?;",
                     (json.dumps(merged), link["id"]),
+                )
+            src_links = conn.execute(
+                "SELECT id, user_edited_fields_json FROM job_source_links WHERE job_id = ?;",
+                (job_id,),
+            ).fetchall()
+            for sl in src_links:
+                try:
+                    raw_edited = json.loads(sl["user_edited_fields_json"] or "[]")
+                    existing_edited = {str(x) for x in raw_edited if isinstance(x, str)}
+                except json.JSONDecodeError:
+                    existing_edited = set()
+                merged = sorted(existing_edited | {str(k) for k in updates.keys()})
+                conn.execute(
+                    "UPDATE job_source_links SET user_edited_fields_json = ? WHERE id = ?;",
+                    (json.dumps(merged), sl["id"]),
                 )
         return _fetch_job_detail_in_conn(conn, job_id)
 

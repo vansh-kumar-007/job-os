@@ -9,6 +9,7 @@ from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.eligibility import router as eligibility_router
+from app.api.v1.feeds import router as feeds_router
 from app.api.v1.followups import router as followups_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
@@ -34,3 +35,4 @@ api_v1_router.include_router(applications_router)
 api_v1_router.include_router(followups_router)
 api_v1_router.include_router(companies_router)
 api_v1_router.include_router(ats_router)
+api_v1_router.include_router(feeds_router)

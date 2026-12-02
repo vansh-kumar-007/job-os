@@ -263,6 +263,23 @@ class JobSourceResponse(BaseModel):
     fetched_at: str
 
 
+class JobSourceLinkSummary(BaseModel):
+    """Rich consolidated provenance & exact apply-link record per upstream provider."""
+
+    source_provider: str
+    external_job_id: str
+    requisition_id: str | None = None
+    source_job_url: str | None = None
+    apply_url: str | None = None
+    attribution_text: str | None = None
+    attribution_url: str | None = None
+    source_publication_date: str | None = None
+    source_expiry_date: str | None = None
+    is_active_on_source: bool = True
+    first_seen_at: str
+    last_seen_at: str
+
+
 class JobResponse(BaseModel):
     """Saved job summary returned by list endpoints."""
 
@@ -272,6 +289,8 @@ class JobResponse(BaseModel):
     title: str
     company_name: str
     canonical_url: str | None = None
+    primary_apply_url: str | None = None
+    source_providers: list[str] = Field(default_factory=list)
     location: str | None = None
     work_mode: WorkModeChoice
     employment_type: EmploymentTypeChoice
@@ -303,3 +322,4 @@ class JobDetailResponse(JobResponse):
     jd_raw_text: str
     jd_parsed: dict[str, Any] = Field(default_factory=dict)
     sources: list[JobSourceResponse] = Field(default_factory=list)
+    source_links: list[JobSourceLinkSummary] = Field(default_factory=list)

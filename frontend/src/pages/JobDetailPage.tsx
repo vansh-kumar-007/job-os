@@ -449,9 +449,45 @@ export function JobDetailPage() {
             {job.location ? ` · ${job.location}` : ""} · {job.work_mode} ·{" "}
             {job.employment_type.replace("_", " ")}
           </p>
+          {((job.source_links && job.source_links.length > 0) || job.sources.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+              <span className="text-[var(--text-secondary)]">Sources:</span>
+              {job.source_links && job.source_links.length > 0
+                ? job.source_links.map((sl) => (
+                    <a
+                      key={`${sl.source_provider}-${sl.external_job_id}`}
+                      href={sl.apply_url ?? sl.source_job_url ?? sl.attribution_url ?? "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-primary)] hover:underline"
+                    >
+                      {sl.attribution_text ?? sl.source_provider} ({sl.external_job_id})
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  ))
+                : job.sources.map((s) => (
+                    <span
+                      key={s.id}
+                      className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
+                    >
+                      {s.source_name}
+                    </span>
+                  ))}
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {job.canonical_url && (
+          {job.primary_apply_url && (
+            <a
+              href={job.primary_apply_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded bg-[#354C3C]/15 border border-[#354C3C]/35 px-3 py-1.5 text-xs font-medium text-[#354C3C] hover:bg-[#354C3C]/22"
+            >
+              Apply via Source <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          {job.canonical_url && job.canonical_url !== job.primary_apply_url && (
             <a
               href={job.canonical_url}
               target="_blank"

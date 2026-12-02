@@ -8,7 +8,27 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 4 (`P4.02`–`P4.04`):** Free Public Feeds (Remotive, Himalayas, Jobicy RSS, The Muse, optional personal Adzuna `in`), Bulk CSV Job Importer, and Cross-Provider Deduplication — pending user authorization.
+- **Phase 4 (`P4.03`–`P4.04`):** Bulk CSV Job Importer & Multi-Signal Job Deduplication Engine.
+
+---
+
+## [0.4.0-p4.02] — 2026-12-02 (Milestone P4.02 — Verified)
+
+### Added
+- Added forward-only migration `0014_job_feed_sources_and_provenance.sql` (`job_feed_sources`, `feed_sync_runs`, `job_source_links`) providing unified source registry metadata, compliance rate-limit counters, audit logs, and rich multi-source provenance links.
+- Built shared normalization & persistence pipeline (`backend/app/services/ingestion/`): `models.py`, `normalizer.py` (India remote geographic eligibility verifier preventing false assumptions on generic `"Remote"` / `"USA Only"`, seniority detection, currency-preserving salary parsing, HTML sanitization), and `persistence.py` (reusing `create_job`, `get_or_create_company_for_job`, `job_sources`, requirements extraction, and user-edit protection).
+- Built permitted free public feed adapters (`backend/app/services/feeds/`):
+  - **Remotive** (`remotive.py`): keyless public endpoint obeying 24h delay notice, `<=2 RPM` cooldown, 4 syncs/day cap, original URL, and Remotive attribution.
+  - **Himalayas** (`himalayas.py`): browse + search endpoints using `nextCursor` cursor pagination (optional server-only `HIMALAYAS_API_KEY`), preserving exact `applicationLink` character-for-character and expiring stale listings cleanly.
+  - **Jobicy** (`jobicy.py`): keyless public `api/jobs` cursor pagination + `/api/jobs/status` batch check (zero Commercial API/wallet), preserving Jobicy `url` apply link & attribution without deleting older 7-day-aged active roles.
+  - **The Muse** (`the_muse.py`): verified live HTTP `403` Cloudflare anti-bot challenge on `/developers/api/v2/terms` and `/api/public/jobs`; marked `blocked` & disabled cleanly without scraping.
+  - **Adzuna India** (`adzuna.py`): strictly optional personal `in` adapter disabled by default unless local `.env` credentials (`ADZUNA_APP_ID` / `ADZUNA_APP_KEY`) are configured and enabled by user; redacts URL secrets (`redact_url_secrets`) and flags `salary_is_predicted` as non-verified estimate.
+- Implemented `/api/v1/feeds/*` routes (`feeds_service.py`, `schemas/feeds.py`, `api/v1/feeds.py`), `source_provider` filter on `/api/v1/jobs`, and `FeedSourcesPanel.tsx` UI + consolidated source attribution & Apply link display in `JobDiscoveryPage.tsx` and `JobDetailPage.tsx`.
+- Documented provider terms, verification results, and compliance limits in [docs/JOB_FEED_PROVIDERS.md](docs/JOB_FEED_PROVIDERS.md) and synchronized [docs/FREE_SERVICES_REGISTER.md](docs/FREE_SERVICES_REGISTER.md).
+
+### Verified
+- Backend `pytest`: **`70 passed`** (`tests/test_p4_02_feeds.py` covering Remotive geo/rate/attribution, Himalayas cursor & exact `applicationLink`, Jobicy non-destructive rolling window & `/api/jobs/status`, The Muse blocked state, Adzuna secret redaction & predicted salary isolation).
+- Frontend `tsc -b && vite build` (`1678` modules) + `vitest run`: **`17 passed` across 12 test files** (including `FeedSourcesPanel.test.tsx`).
 
 ---
 

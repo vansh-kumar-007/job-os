@@ -69,6 +69,21 @@ export interface JobSource {
   fetched_at: string;
 }
 
+export interface JobSourceLinkSummary {
+  source_provider: string;
+  external_job_id: string;
+  requisition_id: string | null;
+  source_job_url: string | null;
+  apply_url: string | null;
+  attribution_text: string | null;
+  attribution_url: string | null;
+  source_publication_date: string | null;
+  source_expiry_date: string | null;
+  is_active_on_source: boolean;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
 export interface JobItem {
   id: number;
   company_id: number | null;
@@ -76,6 +91,8 @@ export interface JobItem {
   title: string;
   company_name: string;
   canonical_url: string | null;
+  primary_apply_url?: string | null;
+  source_providers?: string[];
   location: string | null;
   work_mode: WorkMode;
   employment_type: EmploymentType;
@@ -105,6 +122,7 @@ export interface JobDetail extends JobItem {
   jd_raw_text: string;
   jd_parsed: Record<string, unknown>;
   sources: JobSource[];
+  source_links?: JobSourceLinkSummary[];
 }
 
 export interface JobCreatePayload {
@@ -168,6 +186,7 @@ export interface JobListFilters {
   eligibility?: string;
   fit_tier?: string;
   skill?: string;
+  source_provider?: string;
   job_status?: string;
   imported_from?: string;
   imported_to?: string;
@@ -187,6 +206,9 @@ function buildJobsQs(filters: JobListFilters): string {
   if (filters.eligibility) qs.set("eligibility", filters.eligibility);
   if (filters.fit_tier) qs.set("fit_tier", filters.fit_tier);
   if (filters.skill && filters.skill.trim()) qs.set("skill", filters.skill.trim());
+  if (filters.source_provider && filters.source_provider.trim()) {
+    qs.set("source_provider", filters.source_provider.trim());
+  }
   if (filters.job_status) qs.set("job_status", filters.job_status);
   if (filters.imported_from) qs.set("imported_from", filters.imported_from);
   if (filters.imported_to) qs.set("imported_to", filters.imported_to);
