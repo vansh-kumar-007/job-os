@@ -117,7 +117,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P4.01` — Official/public ATS connectors (Greenhouse, Lever Global/EU, Ashby) — **Verified** (`0013`, `/api/v1/ats`, preview-before-import UI, [ATS Connectors](docs/ATS_CONNECTORS.md))
 - [x] `P4.02` — Permitted free job feed connectors (Remotive, Himalayas, Jobicy, The Muse *(blocked/disabled)*, optional personal Adzuna `in` *(opt-in)*) — **Verified** (`0014`, `/api/v1/feeds`, [Job Feed Providers](docs/JOB_FEED_PROVIDERS.md))
 - [x] `P4.03` — Bulk CSV job importer + normalization pipeline — **Verified** (`0015`, `/api/v1/jobs/import/csv/*`, formula-safe export)
-- [ ] `P4.04` — Multi-signal job deduplication engine — **Planned**
+- [x] `P4.04` — Multi-signal job deduplication engine — **Verified** (`0016`, `/api/v1/dedup/*`, side-by-side merge UI & audit logs)
 
 ### Phase 5 — Career Vault Documents & GitHub Portfolio Intelligence
 - [ ] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Planned**

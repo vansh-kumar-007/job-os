@@ -100,12 +100,49 @@ def classify_candidate_against_db(
                 duplicate_candidates=[],
             )
 
-    duplicates = find_duplicate_candidates(
+    from app.services.dedup_service import comparable_from_candidate, find_multi_signal_matches_for_snapshot
+
+    duplicates: list[DuplicateJobMatch] = []
+    seen_ids: set[int] = set()
+
+    snap = comparable_from_candidate(candidate)
+    for jid, ev in find_multi_signal_matches_for_snapshot(conn, snap, min_score=55.0):
+        row = conn.execute(
+            "SELECT id, title, company_name, canonical_url FROM jobs WHERE id = ?;", (jid,)
+        ).fetchone()
+        if row is not None:
+            seen_ids.add(jid)
+            duplicates.append(
+                DuplicateJobMatch(
+                    id=jid,
+                    title=row["title"],
+                    company_name=row["company_name"],
+                    canonical_url=row["canonical_url"],
+                    match_reason="; ".join(ev.matched_signals[:3])
+                    or f"Multi-signal match ({ev.confidence_score:.0f})",
+                    confidence_tier=ev.confidence_tier,
+                    confidence_score=ev.confidence_score,
+                    matched_signals=ev.matched_signals,
+                )
+            )
+
+    fallback_dups = find_duplicate_candidates(
         conn,
         canonical_url=candidate.canonical_url or candidate.source_job_url or candidate.apply_url,
         company_name=candidate.company_name,
         title=candidate.title,
+        location=candidate.location,
+        work_mode=candidate.work_mode,
+        employment_type=candidate.employment_type,
+        jd_raw_text=candidate.jd_raw_text,
+        extracted_skills=candidate.extracted_skills,
+        requisition_id=candidate.requisition_id,
     )
+    for d in fallback_dups:
+        if d.id not in seen_ids:
+            seen_ids.add(d.id)
+            duplicates.append(d)
+
     if candidate.requisition_id:
         norm_c = normalize_canonical_name(candidate.company_name)
         req_rows = conn.execute(
@@ -117,9 +154,9 @@ def classify_candidate_against_db(
             """,
             (candidate.requisition_id, norm_c),
         ).fetchall()
-        seen_ids = {d.id for d in duplicates}
         for r in req_rows:
             if int(r["id"]) not in seen_ids:
+                seen_ids.add(int(r["id"]))
                 duplicates.append(
                     DuplicateJobMatch(
                         id=int(r["id"]),
@@ -127,6 +164,9 @@ def classify_candidate_against_db(
                         company_name=r["company_name"],
                         canonical_url=r["canonical_url"],
                         match_reason=f"Matching requisition ID '{candidate.requisition_id}'",
+                        confidence_tier="exact_match",
+                        confidence_score=95.0,
+                        matched_signals=[f"Matching requisition ID '{candidate.requisition_id}'"],
                     )
                 )
 
@@ -157,6 +197,7 @@ def upsert_normalized_candidate(
     *,
     sync_run_id: int | None = None,
     allow_duplicate: bool = False,
+    auto_link_exact: bool = False,
 ) -> tuple[str, int]:
     """Persist or idempotently update a normalized candidate into the single jobs table."""
     with db.connection() as conn:
@@ -373,6 +414,88 @@ def upsert_normalized_candidate(
                 pass
         return "updated", job_id
 
+    if classification.status == "potential_duplicate" and auto_link_exact:
+        exact_hit = next(
+            (m for m in classification.duplicate_candidates if m.confidence_tier == "exact_match"),
+            None,
+        )
+        if exact_hit is not None:
+            with db.transaction() as conn:
+                src_cur = conn.execute(
+                    """
+                    INSERT INTO job_sources (job_id, source_name, source_url, fetch_status, raw_snapshot_text, fetched_at)
+                    VALUES (?, ?, ?, 'fetched', ?, ?);
+                    """,
+                    (
+                        exact_hit.id,
+                        candidate.source_provider,
+                        candidate.apply_url or candidate.source_job_url or candidate.canonical_url,
+                        candidate.raw_snapshot_text,
+                        now,
+                    ),
+                )
+                src_id = int(src_cur.lastrowid)
+                conn.execute(
+                    """
+                    INSERT INTO job_source_links (
+                        job_id, job_source_id, sync_run_id, source_provider, external_job_id,
+                        requisition_id, source_job_url, apply_url, source_company_name,
+                        source_company_id, attribution_text, attribution_url,
+                        first_seen_at, last_seen_at, last_synced_at,
+                        source_publication_date, source_expiry_date,
+                        source_payload_hash, source_metadata_json,
+                        is_active_on_source, user_edited_fields_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')
+                    ON CONFLICT(source_provider, external_job_id) DO UPDATE SET
+                        last_seen_at = excluded.last_seen_at,
+                        last_synced_at = excluded.last_synced_at,
+                        sync_run_id = COALESCE(excluded.sync_run_id, job_source_links.sync_run_id),
+                        is_active_on_source = excluded.is_active_on_source;
+                    """,
+                    (
+                        exact_hit.id,
+                        src_id,
+                        sync_run_id,
+                        candidate.source_provider,
+                        candidate.external_job_id,
+                        candidate.requisition_id,
+                        candidate.source_job_url,
+                        candidate.apply_url,
+                        candidate.source_company_name,
+                        candidate.source_company_id,
+                        candidate.attribution_text,
+                        candidate.attribution_url,
+                        now,
+                        now,
+                        now,
+                        candidate.source_publication_date,
+                        candidate.source_expiry_date,
+                        candidate.content_checksum,
+                        json.dumps(candidate.source_metadata, ensure_ascii=False),
+                        int(candidate.is_active_on_source),
+                    ),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO dedup_decision_logs (
+                        candidate_id, survivor_job_id, merged_job_id, action,
+                        confidence_tier, confidence_score,
+                        matched_signals_json, mismatch_blockers_json,
+                        moved_records_json, merged_job_snapshot_json,
+                        note, created_at
+                    ) VALUES (NULL, ?, NULL, 'auto_linked', 'exact_match', ?, ?, '[]', ?, '{}', ?, ?);
+                    """,
+                    (
+                        exact_hit.id,
+                        exact_hit.confidence_score or 95.0,
+                        json.dumps(exact_hit.matched_signals, ensure_ascii=False),
+                        json.dumps({"job_source_links": 1, "job_sources": 1}),
+                        f"Auto-linked exact match from {candidate.source_provider} ({candidate.external_job_id})",
+                        now,
+                    ),
+                )
+            return "auto_linked", exact_hit.id
+
     if classification.status == "potential_duplicate" and not allow_duplicate:
         first = classification.duplicate_candidates[0]
         raise ConflictError(
@@ -473,6 +596,9 @@ def upsert_normalized_candidate(
                     int(candidate.is_active_on_source),
                 ),
             )
+            from app.services.dedup_service import queue_candidates_for_job_in_conn
+
+            queue_candidates_for_job_in_conn(conn, created.id)
     except Exception:
         with db.transaction() as conn:
             conn.execute("DELETE FROM jobs WHERE id = ?;", (created.id,))

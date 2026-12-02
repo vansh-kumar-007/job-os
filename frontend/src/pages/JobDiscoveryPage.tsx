@@ -20,6 +20,7 @@ import { PaginationBar } from "../components/list/PaginationBar";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { AtsBoardPanel } from "../components/AtsBoardPanel";
 import { CsvImportPanel } from "../components/CsvImportPanel";
+import { DedupReviewPanel } from "../components/DedupReviewPanel";
 import { FeedSourcesPanel } from "../components/FeedSourcesPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -176,6 +177,7 @@ export function JobDiscoveryPage() {
   const [showAtsPanel, setShowAtsPanel] = useState(false);
   const [showFeedsPanel, setShowFeedsPanel] = useState(false);
   const [showCsvPanel, setShowCsvPanel] = useState(false);
+  const [showDedupPanel, setShowDedupPanel] = useState(false);
 
   const loadJobs = useCallback(
     async (selectId?: number | null) => {
@@ -552,6 +554,30 @@ export function JobDiscoveryPage() {
         </div>
 
         {showCsvPanel && <CsvImportPanel onJobsImported={() => void loadJobs()} />}
+      </section>
+
+      {/* Deduplication Review Queue */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-serif-heading text-lg font-semibold text-[var(--text-primary)]">
+              Multi-Signal Deduplication &amp; Merge Review
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Inspect cross-source duplicate candidates, compare signals and blockers side by side,
+              and merge safely without losing sources or application history.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowDedupPanel((prev) => !prev)}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+          >
+            {showDedupPanel ? "Hide Deduplication Queue" : "Open Deduplication Queue"}
+          </button>
+        </div>
+
+        {showDedupPanel && <DedupReviewPanel onResolved={() => void loadJobs()} />}
       </section>
 
       {/* Review & Edit Parsed Draft Before Saving */}

@@ -52,9 +52,14 @@ def parse_manual_jd_text(
 @router.post("", response_model=JobDetailResponse, status_code=status.HTTP_201_CREATED)
 def save_imported_job(payload: JobCreatePayload, request: Request) -> JobDetailResponse:
     """Persist a user-reviewed job posting and sync linked company workspace."""
+    from app.services.dedup_service import queue_candidates_for_job_in_conn
+
     db: DatabaseManager = request.app.state.db
     vault = getattr(request.app.state, "vault", None)
-    return create_job(db, payload, vault=vault)
+    created = create_job(db, payload, vault=vault)
+    with db.transaction() as conn:
+        queue_candidates_for_job_in_conn(conn, created.id)
+    return created
 
 
 @router.get("/browse", response_model=PaginatedResponse[JobResponse])

@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 4 (`P4.04`):** Multi-Signal Job Deduplication Engine & Safe Source Consolidation.
+- **Phase 5 (`P5.01`):** Career Vault Master Resume (`.pdf` + `.tex`) Ingestion & Certifications Manager.
+
+---
+
+## [0.4.0-p4.04] — 2026-12-02 (Milestone P4.04 — Verified)
+
+### Added
+- Added forward-only migration `0016_deduplication_engine.sql` creating `dedup_candidates` (ordered `(job_a_id, job_b_id)` review queue with `recommended_survivor_job_id`, confidence score & tier, matched signals, blockers, differences, signal breakdown) and immutable `dedup_decision_logs`.
+- Implemented Multi-Signal Job Deduplication Engine (`backend/app/schemas/dedup.py`, `backend/app/services/dedup_service.py`, `backend/app/api/v1/dedup.py`):
+  - Deterministic weighted signal scorer across normalized tracking-stripped URLs (`+55`), legal-suffix-stripped company matching (`+20`), requisition IDs (`+45`), role title similarity (`+28`), JD fingerprint & 4-gram shingle Jaccard (`+40`/`+32`), location/work-mode (`+8`), skills (`+7`), salary range (`+5`), and posting window (`+5`).
+  - Hard mismatch protections preventing false merges across `different_company`, `different_requisition_id`, `different_seniority` (e.g. Senior vs Junior, Intern vs Full-Time), `different_employment_type`, `different_role_specialization` (Frontend vs Backend), `materially_different_location`, and `separate_hiring_window` (`>=90d`).
+  - Transactional merge engine (`resolve_dedup_candidate`, `merge_jobs_directly`) reassigning `job_sources`, `job_source_links`, `ats_posting_links`, non-colliding `job_requirements`, `eligibility_assessments`, `job_fit_assessments`, and `csv_import_rows`; automatically swapping survivor when only the duplicate has `applications`, blocking (`409`) when both have independent applications, updating FTS5 via SQLite triggers, and recording immutable `dedup_decision_logs`.
+  - Upgraded `ingestion/persistence.py` (with opt-in `auto_link_exact` on feed syncs), `jobs_service.py`, `ats_service.py`, and `csv_import_service.py` to share unified multi-signal matching and incremental queue population.
+- Built `frontend/src/api/dedup.ts` and `DedupReviewPanel.tsx` integrated into `JobDiscoveryPage.tsx` (`Multi-Signal Deduplication & Merge Review` with side-by-side cards, signal/blocker chips, canonical selection, Merge / Keep Separate / Similar Distinct / Dismiss actions, and audit Decision Log).
+
+### Verified
+- Backend `pytest`: **`75 passed`** (`tests/test_p4_04_dedup.py` covering multi-signal tiers, all 7 hard mismatch blockers, application-swap & conflict merge guards, `kept_separate` persistence across scans, and a full 18-step integrated Batch 2 E2E pipeline).
+- Frontend `tsc -b && vite build` (`1682` modules) + `vitest run`: **`19 passed` across 14 test files** (`DedupReviewPanel.test.tsx`).
 
 ---
 

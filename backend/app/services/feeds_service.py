@@ -829,7 +829,14 @@ def sync_feed_source(
 
     selected_set = {x.strip() for x in payload.selected_external_ids if x.strip()}
     allow_dup_set = {x.strip() for x in payload.allow_duplicate_external_ids if x.strip()}
-    counts = {"imported": 0, "updated": 0, "unchanged": 0, "duplicate_skipped": 0, "failed": len(fetch_res.item_warnings)}
+    counts = {
+        "imported": 0,
+        "updated": 0,
+        "unchanged": 0,
+        "auto_linked": 0,
+        "duplicate_skipped": 0,
+        "failed": len(fetch_res.item_warnings),
+    }
     items_out: list[FeedSyncItemResult] = []
     warnings = list(fetch_res.item_warnings)
 
@@ -844,8 +851,13 @@ def sync_feed_source(
                 cand,
                 sync_run_id=run_id,
                 allow_duplicate=allow_dup,
+                auto_link_exact=payload.auto_link_exact,
             )
-            counts[outcome] += 1
+            if outcome == "auto_linked":
+                counts["auto_linked"] += 1
+                counts["unchanged"] += 1
+            else:
+                counts[outcome] += 1
             items_out.append(
                 FeedSyncItemResult(
                     external_job_id=cand.external_job_id,

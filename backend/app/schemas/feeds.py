@@ -185,13 +185,14 @@ class FeedSyncRequest(BaseModel):
     selected_external_ids: list[str] = Field(default_factory=list)
     allow_all_duplicates: bool = False
     allow_duplicate_external_ids: list[str] = Field(default_factory=list)
+    auto_link_exact: bool = False
     force_bypass_cooldown: bool = False
 
 
 class FeedSyncItemResult(BaseModel):
     external_job_id: str
     title: str
-    outcome: Literal["imported", "updated", "unchanged", "duplicate_skipped", "failed"]
+    outcome: Literal["imported", "updated", "unchanged", "auto_linked", "duplicate_skipped", "failed"]
     job_id: int | None = None
     reason: str | None = None
 

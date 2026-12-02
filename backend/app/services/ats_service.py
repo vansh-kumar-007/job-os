@@ -626,6 +626,12 @@ def _classify_postings(
                     canonical_url=posting.canonical_url,
                     company_name=posting.company_name,
                     title=posting.title,
+                    location=posting.location,
+                    work_mode=posting.work_mode,
+                    employment_type=posting.employment_type,
+                    jd_raw_text=posting.jd_raw_text,
+                    extracted_skills=posting.extracted_skills,
+                    requisition_id=posting.internal_job_id,
                 )
                 if duplicates:
                     status_val = "potential_duplicate"
@@ -639,6 +645,12 @@ def _classify_postings(
                 canonical_url=posting.canonical_url,
                 company_name=posting.company_name,
                 title=posting.title,
+                location=posting.location,
+                work_mode=posting.work_mode,
+                employment_type=posting.employment_type,
+                jd_raw_text=posting.jd_raw_text,
+                extracted_skills=posting.extracted_skills,
+                requisition_id=posting.internal_job_id,
             )
             if duplicates:
                 status_val = "potential_duplicate"
@@ -909,6 +921,9 @@ def _create_new_ats_job(
                     now,
                 ),
             )
+            from app.services.dedup_service import queue_candidates_for_job_in_conn
+
+            queue_candidates_for_job_in_conn(conn, created.id)
     except Exception:
         with db.transaction() as conn:
             conn.execute("DELETE FROM jobs WHERE id = ?;", (created.id,))

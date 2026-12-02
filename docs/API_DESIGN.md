@@ -39,7 +39,13 @@
 - `GET /jobs/{id}/requirements` · `POST /jobs/{id}/requirements/extract` · `POST /jobs/{id}/requirements` · `PATCH /jobs/{id}/requirements/{req_id}` · `DELETE /jobs/{id}/requirements/{req_id}` — Structured requirements management & provenance (`P2.05`).
 - `GET /jobs/{id}/eligibility` · `POST /jobs/{id}/eligibility/evaluate` — Rule-based deterministic eligibility evaluation & snapshot history (`P2.06`).
 - `GET /jobs/{id}/fit` · `POST /jobs/{id}/fit/evaluate` — Explainable `fit_v1.0` scoring breakdown, data coverage & priority (`P2.07`).
-- `/api/v1/jobs/import/csv/*` *(Implemented Phase 4 — `P4.03`)* · `/api/v1/feeds/*` *(Implemented Phase 4 — `P4.02`)*.
+- `/api/v1/jobs/import/csv/*` *(Implemented Phase 4 — `P4.03`)* · `/api/v1/feeds/*` *(Implemented Phase 4 — `P4.02`)* · `/api/v1/dedup/*` *(Implemented Phase 4 — `P4.04`)*.
+
+### Multi-Signal Deduplication & Source Consolidation (Phase 4 — `P4.04`)
+- `POST /dedup/scan` — Run deterministic multi-signal comparison across saved jobs (with hard blockers for company, requisition ID, seniority, employment type, specialization, location, and hiring window) and queue review pairs.
+- `GET /dedup/candidates` · `GET /dedup/candidates/{id}` — List candidate pairs by status or inspect full side-by-side comparison, matched signals, differences, and breakdown.
+- `POST /dedup/candidates/{id}/resolve` · `POST /dedup/merge` — Confirm transactional merge (preserving all `job_sources` / `job_source_links` / `ats_posting_links` / non-colliding `job_requirements` and safeguarding applications via survivor swap or `409`), `keep_separate`, `similar_distinct`, or `dismiss`.
+- `GET /dedup/decisions` — Retrieve immutable deduplication merge, auto-link, and review decision history.
 
 ### Bulk CSV Job Importer (Phase 4 — `P4.03`)
 - `GET /jobs/import/csv/template` — Download sample UTF-8 CSV template with formula-safe escaping.

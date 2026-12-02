@@ -157,56 +157,30 @@ def find_duplicate_candidates(
     canonical_url: str | None = None,
     company_name: str | None = None,
     title: str | None = None,
+    location: str | None = None,
+    work_mode: str = "unknown",
+    employment_type: str = "unknown",
+    jd_raw_text: str = "",
+    extracted_skills: list[str] | None = None,
+    requisition_id: str | None = None,
     exclude_job_id: int | None = None,
 ) -> list[DuplicateJobMatch]:
-    """Identify potential duplicate jobs by normalized URL or company+title."""
-    matches: list[DuplicateJobMatch] = []
-    seen_ids: set[int] = set()
+    """Identify potential duplicate jobs via deterministic multi-signal scoring."""
+    from app.services.dedup_service import evaluate_draft_duplicates
 
-    if canonical_url:
-        rows = conn.execute(
-            "SELECT id, title, company_name, canonical_url FROM jobs WHERE canonical_url = ?;",
-            (canonical_url,),
-        ).fetchall()
-        for row in rows:
-            if exclude_job_id is not None and row["id"] == exclude_job_id:
-                continue
-            seen_ids.add(row["id"])
-            matches.append(
-                DuplicateJobMatch(
-                    id=row["id"],
-                    title=row["title"],
-                    company_name=row["company_name"],
-                    canonical_url=row["canonical_url"],
-                    match_reason="Same canonical job URL",
-                )
-            )
-
-    if company_name and title:
-        norm_c = normalize_canonical_name(company_name)
-        norm_t = normalize_canonical_name(title)
-        rows = conn.execute(
-            """
-            SELECT id, title, company_name, canonical_url
-            FROM jobs
-            WHERE normalized_company_name = ? AND normalized_title = ?;
-            """,
-            (norm_c, norm_t),
-        ).fetchall()
-        for row in rows:
-            if row["id"] in seen_ids or (exclude_job_id is not None and row["id"] == exclude_job_id):
-                continue
-            seen_ids.add(row["id"])
-            matches.append(
-                DuplicateJobMatch(
-                    id=row["id"],
-                    title=row["title"],
-                    company_name=row["company_name"],
-                    canonical_url=row["canonical_url"],
-                    match_reason="Same company and normalized role title",
-                )
-            )
-    return matches
+    return evaluate_draft_duplicates(
+        conn,
+        canonical_url=canonical_url,
+        company_name=company_name,
+        title=title,
+        location=location,
+        work_mode=work_mode,
+        employment_type=employment_type,
+        jd_raw_text=jd_raw_text,
+        extracted_skills=extracted_skills,
+        requisition_id=requisition_id,
+        exclude_job_id=exclude_job_id,
+    )
 
 
 def preview_job_url(
@@ -378,6 +352,11 @@ def create_job(
                 canonical_url=canonical,
                 company_name=payload.company_name,
                 title=payload.title,
+                location=payload.location,
+                work_mode=payload.work_mode,
+                employment_type=payload.employment_type,
+                jd_raw_text=payload.jd_raw_text,
+                extracted_skills=payload.extracted_skills,
             )
             if duplicates:
                 first = duplicates[0]

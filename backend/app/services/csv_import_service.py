@@ -600,6 +600,12 @@ def _evaluate_row(
             canonical_url=candidate.canonical_url,
             company_name=candidate.company_name,
             title=candidate.title,
+            location=candidate.location,
+            work_mode=candidate.work_mode,
+            employment_type=candidate.employment_type,
+            jd_raw_text=candidate.jd_raw_text,
+            extracted_skills=candidate.extracted_skills,
+            requisition_id=candidate.requisition_id,
         )
         for m in extra_dups:
             dup_refs.append(

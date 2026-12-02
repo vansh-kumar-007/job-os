@@ -84,6 +84,9 @@ class DuplicateJobMatch(BaseModel):
     company_name: str
     canonical_url: str | None = None
     match_reason: str
+    confidence_tier: str | None = None
+    confidence_score: float | None = None
+    matched_signals: list[str] = Field(default_factory=list)
 
 
 class ExtractedJobDraft(BaseModel):
