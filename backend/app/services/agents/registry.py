@@ -1,0 +1,461 @@
+"""Central Task Registry coordinating implemented deterministic handlers & registered AI tasks."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from app.core.exceptions import NotFoundError
+from app.schemas.project_ranking import ProjectRankingRequest
+from app.services import (
+    dedup_service,
+    eligibility_service,
+    project_analysis_service,
+    project_ranking_service,
+    requirements_service,
+    scoring_service,
+    search_service,
+)
+from app.services.agents.execution_context import ExecutionContext
+from app.services.agents.execution_policy import (
+    POLICY_CLOUD_WITH_APPROVAL,
+    POLICY_DETERMINISTIC_ONLY,
+    POLICY_LOCAL_FIRST,
+)
+from app.services.agents.task_definition import TaskDefinition
+
+
+# --- Input / Output Schemas for Built-In Orchestrated Tasks ---
+
+
+class JobIdTaskInput(BaseModel):
+    job_id: int = Field(..., ge=1)
+
+
+class RepoIdTaskInput(BaseModel):
+    repository_id: int = Field(..., ge=1)
+
+
+class ExtractRequirementsTaskInput(BaseModel):
+    job_id: int = Field(..., ge=1)
+    replace_unconfirmed: bool = True
+
+
+class SearchTaskInput(BaseModel):
+    query: str = Field(..., min_length=1, max_length=200)
+    limit_per_group: int = Field(default=6, ge=1, le=20)
+
+
+class DedupScanTaskInput(BaseModel):
+    min_score: float = Field(default=55.0, ge=0.0, le=100.0)
+    include_similar: bool = False
+
+
+class PublicSummaryTaskInput(BaseModel):
+    topic: str = Field(..., min_length=2, max_length=200)
+    public_text: str = Field(..., min_length=10, max_length=8000)
+
+
+class CareerDraftTaskInput(BaseModel):
+    prompt_goal: str = Field(..., min_length=3, max_length=500)
+    candidate_context: dict[str, Any] = Field(default_factory=dict)
+
+
+class GenericStructuredResult(BaseModel):
+    summary: str
+    data: dict[str, Any] = Field(default_factory=dict)
+    referenced_job_ids: list[int] = Field(default_factory=list)
+    referenced_repository_ids: list[int] = Field(default_factory=list)
+    referenced_skill_ids: list[int] = Field(default_factory=list)
+
+
+class FuturePlaceholderInput(BaseModel):
+    target_id: int | None = None
+    notes: str | None = None
+
+
+class TextSummaryOutput(BaseModel):
+    summary: str
+    key_points: list[str] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
+
+
+# --- Deterministic Domain Service Adapters (Never duplicate business logic!) ---
+
+
+def _handle_eligibility(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    res = eligibility_service.evaluate_job_eligibility(ctx.db, job_id)
+    return {
+        "summary": f"Eligibility evaluated: {res.overall_status} ({len(res.items)} criteria checked).",
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_fit_score(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    res = scoring_service.evaluate_job_fit(ctx.db, job_id)
+    return {
+        "summary": f"Job fit score computed: {res.fit_score}/100 ({res.priority_recommendation}).",
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_extract_requirements(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    replace_unconfirmed = bool(payload.get("replace_unconfirmed", True))
+    res = requirements_service.extract_job_requirements(
+        ctx.db, job_id, replace_unconfirmed=replace_unconfirmed
+    )
+    return {
+        "summary": f"Extracted {len(res.requirements)} structured job requirements.",
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_rank_projects(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    res = project_ranking_service.rank_projects_for_job(
+        ctx.db, job_id, payload=ProjectRankingRequest()
+    )
+    return {
+        "summary": res.status_message,
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+        "referenced_repository_ids": [r.repository_id for r in res.rankings],
+    }
+
+
+def _handle_analyze_repo(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    if ctx.vault is None:
+        raise ValueError("WorkspaceVaultManager is required for static repository analysis.")
+    repo_id = int(payload["repository_id"])
+    res = project_analysis_service.analyze_repository(ctx.db, ctx.vault, repo_id)
+    return {
+        "summary": res.snapshot.summary_text if res.snapshot else f"Analyzed {res.full_name}",
+        "data": res.model_dump(),
+        "referenced_repository_ids": [repo_id],
+    }
+
+
+def _handle_dedup_scan(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    res = dedup_service.scan_duplicate_candidates(
+        ctx.db,
+        min_score=float(payload.get("min_score", 55.0)),
+        include_similar=bool(payload.get("include_similar", False)),
+    )
+    return {
+        "summary": f"Evaluated {res.pairs_evaluated} pairs ({res.candidates_created} new, {res.candidates_updated} updated).",
+        "data": res.model_dump(),
+    }
+
+
+def _handle_global_search(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    res = search_service.global_search(
+        ctx.db,
+        query=str(payload["query"]),
+        limit_per_group=int(payload.get("limit_per_group", 6)),
+    )
+    return {
+        "summary": f"Search '{res.query}' matched {res.total_count} records.",
+        "data": res.model_dump(),
+    }
+
+
+class TaskRegistry:
+    """Centralized registry of orchestrated deterministic & AI-backed tasks."""
+
+    def __init__(self) -> None:
+        self._tasks: dict[str, TaskDefinition] = {}
+        self._register_builtin_tasks()
+
+    def register(self, task: TaskDefinition) -> None:
+        self._tasks[task.task_id] = task
+
+    def get(self, task_id: str) -> TaskDefinition:
+        task = self._tasks.get(task_id)
+        if task is None:
+            raise NotFoundError(
+                f"Unknown orchestrated task '{task_id}'.",
+                details={"task_id": task_id},
+            )
+        return task
+
+    def list_tasks(self, *, category: str | None = None) -> list[TaskDefinition]:
+        items = list(self._tasks.values())
+        if category:
+            items = [t for t in items if t.category == category]
+        return sorted(items, key=lambda t: (not t.implemented, t.category, t.task_id))
+
+    def _register_builtin_tasks(self) -> None:
+        # 1. Implemented Deterministic Domain Tasks
+        for task in (
+            TaskDefinition(
+                task_id="job_evaluation.check_eligibility",
+                agent_name="EligibilityEvaluator",
+                display_name="Evaluate Job Eligibility",
+                description="Runs deterministic rule checks for degree, branch, graduation year, CGPA, backlogs, and experience.",
+                category="job_evaluation",
+                input_schema=JobIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:profile", "read:jobs", "write:job_assessments"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_eligibility,
+            ),
+            TaskDefinition(
+                task_id="job_evaluation.score_fit",
+                agent_name="FitScorer",
+                display_name="Compute Explainable Job-Fit Score",
+                description="Computes deterministic fit_v1.0 factor breakdown for a saved job.",
+                category="job_evaluation",
+                input_schema=JobIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:profile", "read:skills", "read:jobs", "write:job_assessments"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_fit_score,
+            ),
+            TaskDefinition(
+                task_id="jd_analysis.extract_requirements",
+                agent_name="RequirementsExtractor",
+                display_name="Extract Structured JD Requirements",
+                description="Parses raw JD lines into categorized requirements preserving user confirmations.",
+                category="jd_analysis",
+                input_schema=ExtractRequirementsTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "read:skills", "write:job_assessments"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_extract_requirements,
+            ),
+            TaskDefinition(
+                task_id="project_ranking.rank_for_job",
+                agent_name="ProjectRanker",
+                display_name="Rank GitHub Projects for Job",
+                description="Computes proj_rank_v1.0 relevance scores comparing static repo evidence with job requirements.",
+                category="project_ranking",
+                input_schema=JobIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="CONFIDENTIAL",
+                required_permissions=("read:jobs", "read:projects", "write:project_rankings"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_rank_projects,
+            ),
+            TaskDefinition(
+                task_id="github_analysis.analyze_static_repo",
+                agent_name="GitHubStaticAnalyst",
+                display_name="Run Static Code & README Analysis",
+                description="Pure static non-executing AST/manifest/README verification on a shallow clone.",
+                category="github_analysis",
+                input_schema=RepoIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="CONFIDENTIAL",
+                required_permissions=("read:projects", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_analyze_repo,
+            ),
+            TaskDefinition(
+                task_id="job_evaluation.scan_duplicates",
+                agent_name="JobHunterDedup",
+                display_name="Scan Multi-Signal Job Duplicates",
+                description="Runs deterministic multi-signal deduplication comparison across saved jobs.",
+                category="job_evaluation",
+                input_schema=DedupScanTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "write:job_assessments"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_dedup_scan,
+            ),
+            TaskDefinition(
+                task_id="system.search_jobs",
+                agent_name="SystemSearch",
+                display_name="Global FTS5 Workspace Search",
+                description="Searches jobs, companies, applications, skills, and follow-ups via parameterized FTS5.",
+                category="career_recommendation",
+                input_schema=SearchTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:jobs", "read:skills"),
+                requires_approval=False,
+                max_execution_seconds=15,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=False,
+                implemented=True,
+                deterministic_handler=_handle_global_search,
+            ),
+            # 2. P6.01 AI Inference & Privacy Gate Verification Tasks (Local Ollama / Explicit Cloud Approval)
+            TaskDefinition(
+                task_id="assistant.public_summary",
+                agent_name="CentralOrchestrator",
+                display_name="Summarize Public Content (AI Task)",
+                description="Summarizes untrusted PUBLIC text using Local Ollama first or explicitly consented Gemini Free.",
+                category="company_research",
+                input_schema=PublicSummaryTaskInput,
+                output_schema=TextSummaryOutput,
+                allowed_providers=("ollama", "gemini_free"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="PUBLIC",
+                required_permissions=("llm:local_generate", "llm:cloud_approved_generate"),
+                requires_approval=False,
+                max_execution_seconds=45,
+                max_retries=1,
+                max_output_tokens=800,
+                idempotent_by_key=True,
+                modifies_app_data=False,
+                implemented=True,
+            ),
+            TaskDefinition(
+                task_id="assistant.career_draft",
+                agent_name="CentralOrchestrator",
+                display_name="Draft Career Reflection (Privacy-Gated)",
+                description="Processes PERSONAL/CONFIDENTIAL candidate context locally via Ollama, or blocks for explicit redacted approval before Gemini Free.",
+                category="career_recommendation",
+                input_schema=CareerDraftTaskInput,
+                output_schema=TextSummaryOutput,
+                allowed_providers=("ollama", "gemini_free"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="PERSONAL",
+                required_permissions=("read:profile", "llm:local_generate", "llm:cloud_approved_generate"),
+                requires_approval=True,
+                max_execution_seconds=45,
+                max_retries=1,
+                max_output_tokens=900,
+                idempotent_by_key=True,
+                modifies_app_data=False,
+                implemented=True,
+            ),
+            # 3. Future Phase Roadmap Task Specifications (Planned — NOT implemented in P6.01!)
+            TaskDefinition(
+                task_id="company_research.gather_public_brief",
+                agent_name="CompanyResearcher",
+                display_name="Company Research Brief (Planned P6.03)",
+                description="Planned P6.03 workflow: gathers source-cited public company notes with quarantine.",
+                category="company_research",
+                input_schema=FuturePlaceholderInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic", "ollama", "gemini_free"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "llm:local_generate"),
+                requires_approval=False,
+                implemented=False,
+            ),
+            TaskDefinition(
+                task_id="resume_intelligence.tailor_tex",
+                agent_name="ResumeIntelligence",
+                display_name="Tailor LaTeX Resume Copy (Planned Phase 7)",
+                description="Planned Phase 7 workflow: tailored .tex copy & PDF QA preserving original resume format.",
+                category="resume_intelligence",
+                input_schema=FuturePlaceholderInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("ollama",),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="CONFIDENTIAL",
+                required_permissions=("read:resumes", "read:projects", "read:jobs", "llm:local_generate"),
+                requires_approval=True,
+                modifies_app_data=False,
+                implemented=False,
+            ),
+            TaskDefinition(
+                task_id="interview_prep.mock_session",
+                agent_name="InterviewCoach",
+                display_name="Mock Interview Coaching Session (Planned Phase 9)",
+                description="Planned Phase 9 workflow: 1-question-at-a-time technical & project mock interview.",
+                category="interview_prep",
+                input_schema=FuturePlaceholderInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("ollama", "gemini_free"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="CONFIDENTIAL",
+                required_permissions=("read:profile", "read:projects", "llm:local_generate"),
+                requires_approval=True,
+                implemented=False,
+            ),
+            TaskDefinition(
+                task_id="learning_plan.generate_shared_track",
+                agent_name="LearningCoach",
+                display_name="Shared Learning Plan Generator (Planned Phase 8)",
+                description="Planned Phase 8 workflow: generates cross-job shared skill study plans.",
+                category="learning_plan",
+                input_schema=FuturePlaceholderInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic", "ollama"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="PERSONAL",
+                required_permissions=("read:skills", "read:jobs", "llm:local_generate"),
+                requires_approval=False,
+                implemented=False,
+            ),
+        ):
+            self.register(task)
