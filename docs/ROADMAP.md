@@ -31,7 +31,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ## Phase 2 — Early Usable Career & Application Core (Dependencies: Phase 1) · *Complexity: High*
 > **Goal:** Immediately usable daily job-hunting companion without waiting for later automation phases.
 - **`P2.01` [Verified]** — Candidate Profile & Education CRUD (UI + API + DB, zero hardcoded rules).
-- **`P2.02` [Planned]** — Skills Matrix (`L0`–`L5`) & `skill_evidence` linking.
+- **`P2.02` [Verified]** — Skills Matrix (`L0`–`L5`) & `skill_evidence` linking.
 - **`P2.03` [Planned]** — Manual Job Import (URL fetch where permitted + raw JD paste + structured extraction).
 - **`P2.04` [Planned]** — Company record creation + automatic `D:\JobOS_Data\Companies\<Slug>\` folder tree + `company.json`.
 - **`P2.05` [Planned]** — Job requirements parser & storage (mandatory vs preferred skills, degree, batch, CGPA, YOE).

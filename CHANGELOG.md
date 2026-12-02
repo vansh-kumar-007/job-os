@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.02`–`P2.09`):** Skills matrix (`L0`–`L5`), Manual URL/JD import, Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.03`–`P2.09`):** Manual URL/JD import, Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.02] — 2026-12-02 (Milestone P2.02 — Verified)
+
+### Added
+- Added shared backend validation/normalization helpers (`backend/app/core/helpers.py`).
+- Added sequential migration `0003_skills_and_evidence.sql` (`skills`, `skill_evidence`, `skill_proficiency_history` audit history).
+- Implemented Pydantic schemas (`backend/app/schemas/skills.py`), SQLite service (`backend/app/services/skills_service.py`), and REST endpoints under `/api/v1/skills` (`backend/app/api/v1/skills.py`) with case-insensitive duplicate protection (`409`), custom category support, proficiency history logging, and strict `verified` vs `user_declared` vs `unverified` separation.
+- Implemented React `SkillsPage` (`frontend/src/pages/SkillsPage.tsx`, `frontend/src/api/skills.ts`, `frontend/src/pages/SkillsPage.test.tsx`) with summary metrics, filters, custom category input, evidence drawer, and proficiency audit history.
+
+### Verified
+- Backend `pytest`: `25 passed` including `test_p2_02_skills.py` (custom category, dedup, verified-evidence proof requirement, honest verification state derivation, audit history, cascade deletes).
+- Frontend `tsc -b && vite build` (`1656` modules) + `vitest run`: `6 passed`.
+- Applied `0003_skills_and_evidence` cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`).
 
 ---
 

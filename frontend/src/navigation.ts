@@ -113,8 +113,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "My Skills",
     path: "/skills",
     group: "CAREER",
-    phaseLabel: "Phase 2 (Matrix) · Phase 8 (Assessments)",
-    status: "planned",
+    phaseLabel: "Phase 2 (Active) · Phase 8 (Assessments)",
+    status: "active",
     summary:
       "Evidence-backed skills inventory using standardized L0–L5 proficiency levels and practical validations.",
     plannedCapabilities: [

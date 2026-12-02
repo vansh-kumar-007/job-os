@@ -7,6 +7,7 @@ import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SkillsPage } from "./pages/SkillsPage";
 
 export function AppContent() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
@@ -69,20 +70,20 @@ export function AppContent() {
           element={<ProfilePage />}
         />
         <Route
+          path="/skills"
+          element={<SkillsPage />}
+        />
+        <Route
           path="/settings"
           element={<SettingsPage onThemeSync={(next) => setTheme(next)} />}
         />
-        {NAV_ITEMS.filter(
-          (item) => item.path !== "/" && item.path !== "/settings" && item.path !== "/profile",
-        ).map(
-          (item) => (
-            <Route
-              key={item.id}
-              path={item.path}
-              element={<ModuleRoadmapPage item={item} />}
-            />
-          ),
-        )}
+        {NAV_ITEMS.filter((item) => item.status === "planned").map((item) => (
+          <Route
+            key={item.id}
+            path={item.path}
+            element={<ModuleRoadmapPage item={item} />}
+          />
+        ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 2 (`P2.01` Verified, continuing `P2.02`–`P2.04` Career Vault & Job Core). Phase 1 Foundation Verified.  
+> **Status:** Phase 2 (`P2.01`–`P2.02` Verified, continuing `P2.03`–`P2.04` Manual Job Import & Company Workspaces). Phase 1 Foundation Verified.  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -32,7 +32,7 @@ Status taxonomy used across all JOB OS trackers:
 | :--- | :--- | :--- |
 | **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
 | **Phase 1: Project Foundation** | **Verified** | All milestones `P1.01`–`P1.06` verified: Python 3.13 `.venv`, FastAPI `/health` & `/settings`, SQLite WAL migrations, secure `D:\JobOS_Data` vault, Heritage & Forest React UI, and live E2E smoke test. |
-| **Phase 2–3: Early Usable Career Core & Dashboard** | **In progress** | `P2.01` Candidate Profile & Education CRUD verified; implementing Skills Matrix, Job Import, and Company Workspaces next. |
+| **Phase 2–3: Early Usable Career Core & Dashboard** | **In progress** | `P2.01`–`P2.02` Profile CRUD and Skills Matrix (`L0`–`L5` + evidence) verified; implementing Job Import and Company Workspaces next. |
 | **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
 
 ---
@@ -99,7 +99,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ### Phase 2 — Early Usable Career & Application Core
 - [x] `P2.01` — Candidate profile & education CRUD (editable Career Vault baseline) — **Verified**
-- [ ] `P2.02` — Skills matrix (L0–L5) and verified evidence linking — **Planned**
+- [x] `P2.02` — Skills matrix (L0–L5) and verified evidence linking — **Verified**
 - [ ] `P2.03` — Manual job import (URL fetch where permitted + raw JD paste + structured extraction) — **Planned**
 - [ ] `P2.04` — Company record creation + automatic `Companies/<Name>/` workspace folder generation — **Planned**
 - [ ] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Planned**
