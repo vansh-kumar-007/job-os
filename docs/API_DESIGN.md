@@ -95,11 +95,12 @@
 - `GET /certifications` · `POST /certifications` · `GET /certifications/{id}` · `PATCH /certifications/{id}` · `DELETE /certifications/{id}` — Credential tracker with free/paid classification & explicit verification gating.
 - `POST /certifications/{id}/document` · `GET /certifications/{id}/document` · `POST /certifications/{id}/skills` · `DELETE /certifications/{id}/skills/{skill_id}` — Safe proof archival and `skill_evidence` linking.
 
-### GitHub Portfolio Intelligence (Phase 5 — `P5.02`+)
+### GitHub Portfolio Intelligence & Static Code Analysis (Phase 5 — `P5.02`–`P5.03`)
 - `GET /github/account` · `POST /github/account/discover` — Read-only REST discovery (`vansh-kumar-007` default) with `Link` pagination and `X-RateLimit-*` tracking.
 - `GET /github/repositories` · `PATCH /github/repositories/{id}` · `POST /github/repositories/bulk-select` · `POST /github/repositories/{id}/refresh-meta` — Repository inventory management, manual category overrides, and per-repo metadata enrichment.
 - `POST /github/repositories/{id}/clone` · `POST /github/clones/sync-selected` · `DELETE /github/repositories/{id}/clone` · `GET /github/runs` — Hooks/LFS-safe `--depth 1` shallow clones in `Career_Vault/GitHub_Projects/`, dirty-tree protection, and run history.
-- *(Upcoming `P5.03`–`P5.04`)* Static project analysis (`/github/repositories/{id}/analyze`) and project-to-job relevance ranking (`/jobs/{id}/projects/rank`).
+- `POST /github/repositories/{id}/analyze` · `GET /github/repositories/{id}/analysis` · `POST /github/repositories/{id}/skills/{link_id}/confirm` · `PUT /github/repositories/{id}/contribution` — Pure static non-executing code/dependency/test/diff analyzer, README claim verification, user-confirmed `skill_evidence` linking, and manual ownership attribution (`P5.03`).
+- *(Upcoming `P5.04`)* Project-to-job relevance ranking (`/jobs/{id}/projects/rank`).
 
 ### Resume Intelligence (Phase 7)
 - `POST /resumes/tailor` (SSE) — Analyze JD + rank projects + map verified evidence + generate tailored `.tex` + compile PDF via portable LaTeX + run PDF QA checks.

@@ -122,7 +122,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 ### Phase 5 — Career Vault Documents & GitHub Portfolio Intelligence
 - [x] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Verified** (`0017`, `/api/v1/resumes/*`, `/api/v1/certifications/*`, [Resume Ingestion](docs/RESUME_INGESTION.md))
 - [x] `P5.02` — GitHub REST API discovery + shallow local clone manager (`vansh-kumar-007`) — **Verified** (`0018`, `/api/v1/github/*`, [GitHub Integration](docs/GITHUB_INTEGRATION.md))
-- [ ] `P5.03` — Source code, dependency, test & commit analyzer (code reality vs README claims) — **Planned**
+- [x] `P5.03` — Source code, dependency, test & commit analyzer (code reality vs README claims) — **Verified** (`0019`, static AST/manifest/README verification, [Project Analysis](docs/PROJECT_ANALYSIS.md))
 - [ ] `P5.04` — Project-to-job relevance ranker — **Planned**
 
 ### Phase 6 — Company Intelligence & Research Engine
@@ -172,6 +172,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Database Schema](docs/DATABASE_SCHEMA.md)
 - [ATS Connectors (`P4.01`)](docs/ATS_CONNECTORS.md)
 - [Job Feed Providers (`P4.02`)](docs/JOB_FEED_PROVIDERS.md)
+- [Resume Ingestion & Certifications (`P5.01`)](docs/RESUME_INGESTION.md)
+- [GitHub Integration (`P5.02`)](docs/GITHUB_INTEGRATION.md)
+- [Static Project Analysis (`P5.03`)](docs/PROJECT_ANALYSIS.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

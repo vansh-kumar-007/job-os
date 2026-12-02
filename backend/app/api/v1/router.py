@@ -18,6 +18,7 @@ from app.api.v1.github import router as github_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.profile import router as profile_router
+from app.api.v1.project_analysis import router as project_analysis_router
 from app.api.v1.requirements import router as requirements_router
 from app.api.v1.resumes import router as resumes_router
 from app.api.v1.scoring import router as scoring_router
@@ -46,3 +47,4 @@ api_v1_router.include_router(dedup_router)
 api_v1_router.include_router(resumes_router)
 api_v1_router.include_router(certifications_router)
 api_v1_router.include_router(github_router)
+api_v1_router.include_router(project_analysis_router)

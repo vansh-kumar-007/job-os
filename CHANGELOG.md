@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 5 (`P5.03`):** Source Code, Dependency, Test & Commit Analyzer (Code Reality vs README Claims).
+- **Phase 5 (`P5.04`):** Project-to-Job Relevance Ranker.
+
+---
+
+## [0.5.0-p5.03] — 2026-12-02 (Milestone P5.03 — Verified)
+
+### Added
+- Added forward-only migration `0019_project_analysis.sql` creating `project_analysis_snapshots`, `project_languages`, `project_dependencies`, `project_test_evidence`, `project_readme_claims`, `project_code_evidence`, `project_commits`, `project_skill_links`, and `project_contributions`.
+- Implemented pure static, strictly non-executing Project Code & README Reality Analyzer (`backend/app/schemas/project_analysis.py`, `backend/app/services/project_analyzer.py`, `backend/app/services/project_analysis_service.py`, `backend/app/api/v1/project_analysis.py`):
+  - Walks local shallow clones safely (never follows escaping symlinks, never imports/executes repo scripts, tests, builds, or binaries).
+  - Extracts Python `ast` imports/entry points/HTTP routes, JS/TS imports/routes, SQL schemas, Docker/CI presence, manifest packages vs `used_in_code` import evidence, versioned snapshot diffs (`diff_from_previous`), and static test evidence (`not_executed_static_only`).
+  - Verifies README claims against code evidence across 5 states (`supported_by_code`, `partially_supported`, `no_evidence_found`, `potentially_inconsistent`, `requires_manual_review`) with `file:line` citations.
+  - Requires explicit user confirmation (`POST /api/v1/github/repositories/{id}/skills/{link_id}/confirm`) before linking detected skills into `skill_evidence`, plus manual contribution attribution (`PUT /api/v1/github/repositories/{id}/contribution`).
+- Added `ProjectAnalysisPanel` UI module integrated into `GitHubProjectsPage` (`/projects`) and [docs/PROJECT_ANALYSIS.md](docs/PROJECT_ANALYSIS.md).
+
+### Verified
+- Backend `pytest`: **`81 passed`** (`test_p5_03_analysis.py` + regression suite).
+- Frontend `vitest run`: **`23 passed` across 18 test files** + `tsc -b && vite build` cleanly built.
 
 ---
 

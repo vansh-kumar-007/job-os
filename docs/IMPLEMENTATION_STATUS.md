@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P5.02` — GitHub Discovery & Shallow Clone Manager)  
+> **Last Verified:** 2026-12-02 (Milestone `P5.03` — Static Project Code, Dependency, Test & README Claim Analyzer)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -47,7 +47,8 @@
 | `P4.04` | Phase 4 | Multi-Signal Job Deduplication Engine | **Verified** | `0016_deduplication_engine.sql`, weighted multi-signal scorer & hard blockers, transactional merge protecting applications, `DedupReviewPanel` UI, `pytest` `75/75`, `vitest` `19/19` |
 | `P5.01` | Phase 5 | Original Resume Ingestion (`.pdf` + `.tex`) & Certifications Manager | **Verified** | `0017_resume_vault_and_certifications.sql`, `pypdf` + Poppler previews, static LaTeX inspector, fact review promotion, Certifications + `skill_evidence`, `pytest` `77/77`, `vitest` `21/21` |
 | `P5.02` | Phase 5 | GitHub REST API Discovery & Shallow Clone Manager (`vansh-kumar-007`) | **Verified** | `0018_github_discovery_and_clones.sql`, `api.github.com` client, depth-1 hooks/LFS-safe shallow clones, dirty-tree guard, `GitHubProjectsPage`, `pytest` `79/79`, `vitest` `22/22` |
-| `P5.03`–`P5.04` | Phase 5 | Static Code Analyzer, README Verifier & Project-Job Ranker | **Planned** | Next milestones in Phase 5 |
+| `P5.03` | Phase 5 | Static Code, Dependency, Test, Diff & README Claim Analyzer | **Verified** | `0019_project_analysis.sql`, pure static AST/manifest inspection (zero repo execution), 5-state README verification, manual skill confirmation & ownership attribution, `ProjectAnalysisPanel`, `pytest` `81/81`, `vitest` `23/23` |
+| `P5.04` | Phase 5 | Project-to-Job Relevance Ranker | **Planned** | Next milestone in Phase 5 |
 | `P6.01`–`P6.04` | Phase 6 | Company Intelligence & Central Orchestrator | **Planned** | `agent_runs`, RTX 3050 Ollama benchmark, Gemini Free PII gate, cited company research |
 | `P7.01`–`P7.05` | Phase 7 | Resume Intelligence (LaTeX Preservation & PDF QA) | **Planned** | Original `.tex` preservation, PDF QA, `job_id` traceability |
 | `P8.01`–`P8.03` | Phase 8 | Skills, Gap Analysis & Shared Learning Tracks | **Planned** | Shared cross-job skill tracks & assessments |

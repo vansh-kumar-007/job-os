@@ -7,6 +7,7 @@ import {
   Trash2,
   ExternalLink,
   ShieldCheck,
+  Code2,
 } from "lucide-react";
 import {
   bulkSelectGitHubRepositories,
@@ -25,6 +26,7 @@ import {
   type RepoCategory,
 } from "../api/github";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ProjectAnalysisPanel } from "../components/ProjectAnalysisPanel";
 import { EmptyState, ErrorState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -52,6 +54,7 @@ export function GitHubProjectsPage() {
   const [discovering, setDiscovering] = useState(false);
   const [cloningId, setCloningId] = useState<number | null>(null);
   const [syncingSelected, setSyncingSelected] = useState(false);
+  const [expandedRepoId, setExpandedRepoId] = useState<number | null>(null);
   const [removeTarget, setRemoveTarget] = useState<GitHubRepository | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -352,6 +355,9 @@ export function GitHubProjectsPage() {
                       label={`Clone: ${repo.clone?.clone_status ?? "not_cloned"}`}
                       tone={repo.clone?.clone_status === "cloned" ? "forest" : repo.clone?.clone_status === "dirty" ? "earth" : "sage"}
                     />
+                    {repo.last_analyzed_at && (
+                      <StatusBadge label="Analyzed" tone="forest" />
+                    )}
                   </div>
                   <p className="text-[var(--text-secondary)]">
                     {repo.description || "No repository description."}
@@ -406,6 +412,16 @@ export function GitHubProjectsPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() =>
+                      setExpandedRepoId((prev) => (prev === repo.id ? null : repo.id))
+                    }
+                    className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 hover:bg-[var(--bg-surface)]"
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    {expandedRepoId === repo.id ? "Hide Analysis" : "Inspect Analysis"}
+                  </button>
+                  <button
+                    type="button"
                     disabled={cloningId === repo.id || repo.excluded}
                     onClick={() => void handleClone(repo)}
                     className="rounded bg-[var(--accent-forest)] px-2.5 py-1 font-medium text-white disabled:opacity-50"
@@ -440,6 +456,15 @@ export function GitHubProjectsPage() {
                   {(repo.clone.disk_size_bytes / 1024).toFixed(1)} KB on disk ·{" "}
                   {repo.clone.head_commit_message}
                 </p>
+              )}
+              {expandedRepoId === repo.id && (
+                <ProjectAnalysisPanel
+                  repositoryId={repo.id}
+                  hasLocalClone={
+                    repo.clone?.clone_status === "cloned" || repo.clone?.clone_status === "dirty"
+                  }
+                  onUpdated={() => void loadAll()}
+                />
               )}
             </div>
           ))}
