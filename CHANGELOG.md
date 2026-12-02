@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 7 (`P7.02`–`P7.03`):** JD Requirement Extraction, Candidate Evidence Mapping & Template-Preserving `.tex` Tailoring.
+- **Phase 7 (`P7.03`):** Evidence-Backed LaTeX Tailoring Preserving Original Template Typography & Structure.
+
+---
+
+## [0.7.0-p7.02] — 2026-12-03 (Milestone P7.02 — Verified)
+
+### Added
+- Forward-only SQLite migration `0026_resume_evidence_mapping.sql` creating `jd_extraction_runs`, `jd_requirement_annotations`, `jd_requirement_evidence_maps`, `jd_coverage_snapshots` (`is_ats_score = 0` DB invariant), and `jd_mapping_audit_logs`.
+- Implemented [resume_intelligence_service.py](backend/app/services/resume_intelligence_service.py), [schemas/resume_intelligence.py](backend/app/schemas/resume_intelligence.py), and [api/v1/resume_intelligence.py](backend/app/api/v1/resume_intelligence.py):
+  - Sanitizes prompt-injection directives out of JD working copies without mutating raw stored JD (`jobs.jd_raw_text`), preserves multi-word engineering concepts cleanly, and deduplicates synonym clusters (`Postgres`/`PostgreSQL`, `K8s`/`Kubernetes`, `CI/CD`, etc.).
+  - Discovers local evidence across Skills Matrix (`L0`–`L5`), verified `skill_evidence`, active/verified `certifications`, analyzed GitHub `project_analysis_snapshots` / `project_code_evidence` / `project_dependencies` / `project_test_evidence`, approved `resume_extracted_facts`, and `candidate_profile`/`education_records`.
+  - Enforces non-inflation: sibling technologies map strictly to `transferable_evidence` (never promoted to `direct_evidence`), `L0` awareness skills & un-analyzed repo metadata stay `needs_review`, rejected resume facts stay excluded, and ungrounded manual claims return HTTP `400`/`404`.
+  - Preserves human-confirmed, edited, and rejected evidence mappings across re-extraction runs and logs executions deterministically through `AgentOrchestrator` (`resume_intelligence.extract_jd_requirements`, `resume_intelligence.map_candidate_evidence`).
+- Added `frontend/src/api/resumeIntelligence.ts`, `ResumeIntelligencePanel.tsx` (+ Vitest suite) inside `JobDetailPage.tsx` with transparent weighted non-ATS coverage disclaimer, classification filters, evidence source navigation, gap list, and Confirm/Reject controls; documented in [docs/RESUME_INTELLIGENCE.md](docs/RESUME_INTELLIGENCE.md).
+
+### Verified
+- Backend `pytest`: `116 passed` (`tests/test_p7_02_evidence_mapping.py` + full Phase 1–7 suite).
+- Frontend `vitest`: `27` test files, `33 passed`; `tsc -b && vite build`: `1708` modules cleanly built.
 
 ---
 

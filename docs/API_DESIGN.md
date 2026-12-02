@@ -104,6 +104,7 @@
 
 ### Resume Intelligence (Phase 7)
 - `GET /resumes/compiler/status` · `POST /resumes/compiler/smoke-test` · `POST /resumes/compiler/baseline-original` · `GET /resumes/compiler/runs` — Portable E:-drive Tectonic/MiKTeX diagnostics, security-scanned isolated `.tex` compilation, and baseline template check (`P7.01`).
+- `GET /jobs/{job_id}/resume-intelligence` · `POST /jobs/{job_id}/resume-intelligence/analyze` · `PATCH /jobs/{job_id}/resume-intelligence/mappings/{mapping_id}` · `POST /jobs/{job_id}/resume-intelligence/mappings` — Sanitized JD extraction, candidate evidence mapping (`direct_evidence` / `partial_evidence` / `transferable_evidence` / `needs_review` / `unsupported`), explicit non-ATS coverage formula, and human review persistence (`P7.02`).
 - `POST /resumes/tailor` (SSE) — Analyze JD + rank projects + map verified evidence + generate tailored `.tex` + compile PDF via portable LaTeX + run PDF QA checks.
 - `GET /resumes/{id}` · `GET /resumes/{id}/diff` · `GET /resumes/{id}/qa` — Inspect changes, evidence traceability, keyword coverage, page count, links, spelling.
 - `POST /resumes/{id}/approve` — Explicitly mark resume approved before application attachment.

@@ -26,6 +26,7 @@ from app.api.v1.project_analysis import router as project_analysis_router
 from app.api.v1.project_ranking import router as project_ranking_router
 from app.api.v1.requirements import router as requirements_router
 from app.api.v1.resources import router as resources_router
+from app.api.v1.resume_intelligence import router as resume_intelligence_router
 from app.api.v1.resumes import router as resumes_router
 from app.api.v1.scoring import router as scoring_router
 from app.api.v1.search import router as search_router
@@ -54,6 +55,7 @@ api_v1_router.include_router(feeds_router)
 api_v1_router.include_router(dedup_router)
 api_v1_router.include_router(latex_router)
 api_v1_router.include_router(resumes_router)
+api_v1_router.include_router(resume_intelligence_router)
 api_v1_router.include_router(certifications_router)
 api_v1_router.include_router(github_router)
 api_v1_router.include_router(project_analysis_router)

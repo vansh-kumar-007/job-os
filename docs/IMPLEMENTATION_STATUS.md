@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-03 (Milestone `P7.01` — Portable E: LaTeX Compiler Setup; Awaiting Manual Bundle Warm-Up & Original `.tex`)  
+> **Last Verified:** 2026-12-03 (Milestone `P7.02` — JD Extraction & Candidate Evidence Mapping Verified)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -54,7 +54,8 @@
 | `P6.03` | Phase 6 | Prompt-Injection Quarantined Public Company Research | **Verified** | `0023_company_research.sql` (+ `company_research_fts`), SSRF/redirect/robots/content-type/rate-limit guard, `<untrusted_data>` quarantine, `<= 25`-word excerpts, `Verified`/`Likely`/`Unverified`, human-edit preservation, `/research` & `CompanyResearchPanel`, `pytest` `105/105`, `vitest` `29/29` |
 | `P6.04` | Phase 6 | Resource Manager & Company Workspace Sync (`06_Resources/`) | **Verified** | `0024_resources_and_workspace_sync.sql`, global URL dedup, `free`/`freemium`/`paid` tiers, SHA-256 vault uploads, suggestion review queue, bidirectional `06_Resources/` sync protecting manual edits & importing untracked files, `/resources` & `CompanyResourcesSyncPanel`, `pytest` `108/108`, `vitest` `31/31` |
 | `P7.01` | Phase 7 | Portable E: LaTeX Compiler (`Tectonic 0.17.0`) | **Implemented (Awaiting Manual Bundle Warm-Up & `.tex`)** | `0025_latex_compiler.sql`, official `tectonic.exe` verified on `E:\JobOS_Tools\Tectonic`, `E:\JobOS_Cache\tectonic`, `E:\JobOS_Cache\latex_tmp`, `--untrusted` + `scan_tex_security`, C: clean, `pytest` `113/113`, `vitest` `32/32` |
-| `P7.02`–`P7.05` | Phase 7 | Evidence Mapping, `.tex` Tailoring & PDF QA | **Planned** | Next milestones in Phase 7 |
+| `P7.02` | Phase 7 | JD Extraction & Candidate Evidence Mapping | **Verified** | `0026_resume_evidence_mapping.sql`, multi-word phrase/concept extraction & synonym dedup, prompt-injection JD sanitization, truthful direct/partial/transferable/needs_review/unsupported mapping, explicit non-ATS formula (`is_ats_score = false`), human-edit preservation & `AgentOrchestrator` integration, `ResumeIntelligencePanel`, `pytest` `116/116`, `vitest` `33/33` |
+| `P7.03`–`P7.05` | Phase 7 | `.tex` Tailoring, PDF QA & Resume Versions | **Planned** | Next milestones in Phase 7 (`P7.03` authorized next) |
 | `P8.01`–`P8.03` | Phase 8 | Skills, Gap Analysis & Shared Learning Tracks | **Planned** | Shared cross-job skill tracks & assessments |
 | `P9.01`–`P9.03` | Phase 9 | Interview Preparation Center | **Planned** | Project deep dives & 1-question interactive mock interviews |
 | `P10.01`–`P10.02` | Phase 10 | Networking & Recruiter Outreach | **Planned** | Contact timeline & truthful personalized drafts |

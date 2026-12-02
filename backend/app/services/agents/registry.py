@@ -18,6 +18,7 @@ from app.services import (
     project_ranking_service,
     requirements_service,
     resources_service,
+    resume_intelligence_service,
     scoring_service,
     search_service,
 )
@@ -193,6 +194,25 @@ def _handle_dedup_scan(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[s
     return {
         "summary": f"Evaluated {res.pairs_evaluated} pairs ({res.candidates_created} new, {res.candidates_updated} updated).",
         "data": res.model_dump(),
+    }
+
+
+def _handle_extract_jd_intelligence(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    replace_unconfirmed = bool(payload.get("replace_unconfirmed", True))
+    res = resume_intelligence_service.analyze_job_resume_intelligence(
+        ctx.db,
+        job_id,
+        replace_unconfirmed=replace_unconfirmed,
+        agent_run_id=ctx.run_id,
+    )
+    return {
+        "summary": (
+            f"Resume intelligence analyzed job #{job_id}: {len(res.items)} requirements, "
+            f"{res.coverage.coverage_estimate_pct}% internal evidence coverage."
+        ),
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
     }
 
 
@@ -634,6 +654,50 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_sync_company_workspace,
+            ),
+            TaskDefinition(
+                task_id="resume_intelligence.extract_jd_requirements",
+                agent_name="ResumeIntelligence",
+                display_name="Extract JD Requirements (Sanitized & Enriched)",
+                description="Extracts normalized multi-word concepts, skills, and requirements from sanitized JD text without altering raw JD.",
+                category="resume_intelligence",
+                input_schema=ExtractRequirementsTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "write:job_assessments", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_extract_jd_intelligence,
+            ),
+            TaskDefinition(
+                task_id="resume_intelligence.map_candidate_evidence",
+                agent_name="ResumeIntelligence",
+                display_name="Map Candidate Evidence to JD Requirements",
+                description="Maps verified Skills, Certifications, Code Evidence, and Approved Resume Facts honestly with transferable/gap classification.",
+                category="resume_intelligence",
+                input_schema=ExtractRequirementsTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:jobs", "read:skills", "read:projects", "read:resumes", "read:profile", "write:job_assessments", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_extract_jd_intelligence,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",
