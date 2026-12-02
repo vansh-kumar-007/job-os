@@ -82,6 +82,7 @@ class AgentOrchestrator:
         max_workers: int = 2,
         ollama_transport: httpx.BaseTransport | None = None,
         gemini_transport: httpx.BaseTransport | None = None,
+        web_transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.db = db
         self.vault = vault
@@ -89,6 +90,7 @@ class AgentOrchestrator:
         self.registry = TaskRegistry()
         self.run_manager = AgentRunManager(db, settings=settings)
         self.queue = LocalTaskQueue(max_workers=max_workers)
+        self.web_transport = web_transport
         self.router = AIProviderRouter(
             db,
             settings,
@@ -101,10 +103,12 @@ class AgentOrchestrator:
         *,
         ollama_transport: httpx.BaseTransport | None = None,
         gemini_transport: httpx.BaseTransport | None = None,
+        web_transport: httpx.BaseTransport | None = None,
     ) -> None:
         """Install deterministic HTTP transports cleanly during automated integration tests."""
         self.router.ollama_transport = ollama_transport
         self.router.gemini_transport = gemini_transport
+        self.web_transport = web_transport
 
     def startup(self) -> list[int]:
         """Run crash recovery at app startup so leftover queued/running runs become `interrupted`."""
@@ -588,6 +592,7 @@ class AgentOrchestrator:
             granted_permissions=frozenset(task.required_permissions),
             ollama_transport=self.router.ollama_transport,
             gemini_transport=self.router.gemini_transport,
+            web_transport=self.web_transport,
         )
 
         last_err: ProviderExecutionError | None = None

@@ -54,3 +54,4 @@ class ExecutionContext:
     granted_permissions: frozenset[str]
     ollama_transport: httpx.BaseTransport | None = None
     gemini_transport: httpx.BaseTransport | None = None
+    web_transport: httpx.BaseTransport | None = None

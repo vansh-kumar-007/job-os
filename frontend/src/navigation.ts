@@ -199,8 +199,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Company Research",
     path: "/research",
     group: "INTELLIGENCE",
-    phaseLabel: "Phase 6",
-    status: "planned",
+    phaseLabel: "Phase 6 (Active · P6.03)",
+    status: "active",
     summary:
       "Source-cited company intelligence marked Verified, Likely, or Unverified with prompt-injection quarantine.",
     plannedCapabilities: [

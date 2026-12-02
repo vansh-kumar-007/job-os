@@ -11,6 +11,7 @@ from app.api.v1.ats import router as ats_router
 from app.api.v1.benchmarks import router as benchmarks_router
 from app.api.v1.certifications import router as certifications_router
 from app.api.v1.companies import router as companies_router
+from app.api.v1.company_research import router as company_research_router
 from app.api.v1.csv_import import router as csv_import_router
 from app.api.v1.dedup import router as dedup_router
 from app.api.v1.eligibility import router as eligibility_router
@@ -44,6 +45,7 @@ api_v1_router.include_router(scoring_router)
 api_v1_router.include_router(applications_router)
 api_v1_router.include_router(followups_router)
 api_v1_router.include_router(companies_router)
+api_v1_router.include_router(company_research_router)
 api_v1_router.include_router(ats_router)
 api_v1_router.include_router(feeds_router)
 api_v1_router.include_router(dedup_router)

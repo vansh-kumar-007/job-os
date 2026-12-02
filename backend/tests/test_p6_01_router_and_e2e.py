@@ -168,7 +168,7 @@ def test_p6_01_full_18_step_integrated_e2e_and_restart_recovery(tmp_path: Path) 
         assert tasks_resp.status_code == 200
         tasks_map = {t["task_id"]: t for t in tasks_resp.json()}
         assert tasks_map["job_evaluation.score_fit"]["implemented"] is True
-        assert tasks_map["company_research.gather_public_brief"]["implemented"] is False
+        assert tasks_map["resume_intelligence.tailor_tex"]["implemented"] is False
 
         det_run = client.post(
             "/api/v1/agents/runs",

@@ -286,10 +286,10 @@ describe("JOB OS Frontend Foundation", () => {
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.getByRole("dialog", { name: /Quick navigation/i })).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/Jump to module/i), {
-      target: { value: "Company Research" },
+      target: { value: "Market Insights" },
     });
-    const quickJumpMatches = screen.getAllByText("Company Research");
+    const quickJumpMatches = screen.getAllByText("Market Insights");
     fireEvent.click(quickJumpMatches[quickJumpMatches.length - 1]);
-    expect(screen.getByText(/Planned · Phase 6/i)).toBeInTheDocument();
+    expect(screen.getByText(/Planned · Phase 8/i)).toBeInTheDocument();
   });
 });

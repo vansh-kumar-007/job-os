@@ -128,7 +128,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 ### Phase 6 — Company Intelligence & Research Engine
 - [x] `P6.01` — Central orchestrator & `agent_runs` execution ledger + AI provider router (Deterministic / Ollama / Gemini Free + PII gate) — **Verified** (`0021`, `/api/v1/agents/*`, [Agent Orchestration](docs/AGENT_ORCHESTRATION.md), [AI Provider Architecture](docs/AI_PROVIDER_ARCHITECTURE.md), [PII & Privacy Policy](docs/PII_AND_PRIVACY_POLICY.md))
 - [x] `P6.02` — Ollama hardware benchmark harness on RTX 3050 6 GB VRAM — **Verified** (`0022`, `/api/v1/agents/benchmarks/*`, [Ollama Hardware Benchmarks](docs/OLLAMA_HARDWARE_BENCHMARKS.md))
-- [ ] `P6.03` — Prompt-injection quarantined company research fetcher (source URL + `Verified`/`Likely`/`Unverified` confidence) — **Planned**
+- [x] `P6.03` — Prompt-injection quarantined company research fetcher (source URL + `Verified`/`Likely`/`Unverified` confidence) — **Verified** (`0023`, `/api/v1/companies/{id}/research/*`, `/research`, [Company Research](docs/COMPANY_RESEARCH.md))
 - [ ] `P6.04` — Resource manager & company workspace file synchronization — **Planned**
 
 ### Phase 7 — Resume Intelligence (Original LaTeX Format Preservation)
@@ -181,6 +181,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [PII & Privacy Policy (`P6.01`)](docs/PII_AND_PRIVACY_POLICY.md)
 - [Model Weight Licenses & Free-Tier Register (`P6.01`)](docs/MODEL_LICENSES.md)
 - [Ollama Hardware Benchmarks (`P6.02`)](docs/OLLAMA_HARDWARE_BENCHMARKS.md)
+- [Quarantined Company Research (`P6.03`)](docs/COMPANY_RESEARCH.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

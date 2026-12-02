@@ -20,6 +20,7 @@ import { PaginationBar } from "../components/list/PaginationBar";
 import { MetricCard } from "../components/MetricCard";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { AtsBoardPanel } from "../components/AtsBoardPanel";
+import { CompanyResearchPanel } from "../components/CompanyResearchPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -853,6 +854,16 @@ export function CompaniesPage() {
                     companyId={selectedDetail.id}
                     companyName={selectedDetail.name}
                     onJobsImported={() => void loadCompanies(selectedDetail.id)}
+                  />
+                </div>
+
+                <div className="border-t border-[var(--border-subtle)] pt-4">
+                  <CompanyResearchPanel
+                    key={`research-${selectedDetail.id}`}
+                    compact
+                    companyId={selectedDetail.id}
+                    companyName={selectedDetail.name}
+                    onResearched={() => void loadCompanies(selectedDetail.id)}
                   />
                 </div>
 

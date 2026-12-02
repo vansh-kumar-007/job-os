@@ -8,8 +8,10 @@ from pydantic import BaseModel, Field
 
 from app.core.exceptions import NotFoundError
 from app.schemas.benchmarks import BenchmarkRunCreateRequest
+from app.schemas.company_research import CompanyResearchRunRequest
 from app.schemas.project_ranking import ProjectRankingRequest
 from app.services import (
+    company_research_service,
     dedup_service,
     eligibility_service,
     project_analysis_service,
@@ -37,6 +39,19 @@ class JobIdTaskInput(BaseModel):
 
 class RepoIdTaskInput(BaseModel):
     repository_id: int = Field(..., ge=1)
+
+
+class CompanyResearchTaskInput(BaseModel):
+    company_id: int = Field(..., ge=1)
+    urls: list[str] = Field(default_factory=list)
+    execution_mode: str = "deterministic"
+    discover_subpages: bool = False
+    max_sources: int = Field(default=6, ge=1, le=10)
+    approval_token: str | None = None
+
+
+class CompanyIdTaskInput(BaseModel):
+    company_id: int = Field(..., ge=1)
 
 
 class ExtractRequirementsTaskInput(BaseModel):
@@ -202,6 +217,47 @@ def _handle_ollama_benchmark(ctx: ExecutionContext, payload: dict[str, Any]) -> 
             f"({len(res.comparison)} model(s) measured)"
             + (f" — {res.safe_error_summary}" if res.safe_error_summary else ".")
         ),
+        "data": res.model_dump(),
+    }
+
+
+def _handle_company_research(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    company_id = int(payload["company_id"])
+    req = CompanyResearchRunRequest(
+        urls=list(payload.get("urls") or []),
+        execution_mode=str(payload.get("execution_mode") or "deterministic"),  # type: ignore[arg-type]
+        discover_subpages=bool(payload.get("discover_subpages", False)),
+        max_sources=int(payload.get("max_sources", 6)),
+        approval_token=payload.get("approval_token"),
+    )
+    res = company_research_service.run_company_research(
+        ctx.db,
+        ctx.vault,
+        ctx.settings,
+        company_id,
+        req,
+        agent_run_id=ctx.run_id,
+        web_transport=ctx.web_transport,
+        ollama_transport=ctx.ollama_transport,
+        gemini_transport=ctx.gemini_transport,
+    )
+    return {
+        "summary": res.summary_text or f"Company research run #{res.id} completed ({res.status}).",
+        "data": res.model_dump(),
+    }
+
+
+def _handle_refresh_company_sources(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    company_id = int(payload["company_id"])
+    res = company_research_service.refresh_company_research_sources(
+        ctx.db,
+        ctx.vault,
+        ctx.settings,
+        company_id,
+        web_transport=ctx.web_transport,
+    )
+    return {
+        "summary": res.summary_text or f"Refreshed sources for company #{company_id} ({res.status}).",
         "data": res.model_dump(),
     }
 
@@ -453,22 +509,50 @@ class TaskRegistry:
                 modifies_app_data=False,
                 implemented=True,
             ),
-            # 3. Future Phase Roadmap Task Specifications (Planned — NOT implemented in P6.01!)
+            # 3. Implemented P6.03 Company Research & Future Phase Roadmap Task Specifications
             TaskDefinition(
                 task_id="company_research.gather_public_brief",
                 agent_name="CompanyResearcher",
-                display_name="Company Research Brief (Planned P6.03)",
-                description="Planned P6.03 workflow: gathers source-cited public company notes with quarantine.",
+                display_name="Gather Quarantined Public Company Brief",
+                description="Fetches allowed public company pages with SSRF/robots/prompt-injection quarantine and stores cited claims.",
                 category="company_research",
-                input_schema=FuturePlaceholderInput,
+                input_schema=CompanyResearchTaskInput,
                 output_schema=GenericStructuredResult,
-                allowed_providers=("deterministic", "ollama", "gemini_free"),
-                preferred_provider="ollama",
-                default_policy=POLICY_LOCAL_FIRST,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
                 data_classification="PUBLIC",
-                required_permissions=("read:jobs", "llm:local_generate"),
+                required_permissions=("read:jobs", "llm:local_generate", "llm:cloud_approved_generate", "write:agent_outputs"),
                 requires_approval=False,
-                implemented=False,
+                max_execution_seconds=60,
+                max_retries=0,
+                max_output_tokens=900,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_company_research,
+            ),
+            TaskDefinition(
+                task_id="company_research.refresh_sources",
+                agent_name="CompanyResearcher",
+                display_name="Refresh Public Company Research Sources",
+                description="Re-fetches active public sources for a company, tracking freshness while preserving user-verified edits.",
+                category="company_research",
+                input_schema=CompanyIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=60,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_refresh_company_sources,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

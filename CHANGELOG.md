@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 6 (`P6.03`):** Prompt-Injection Quarantined Company Research Fetcher (`source_url` + `Verified`/`Likely`/`Unverified` confidence).
+- **Phase 6 (`P6.04`):** Resource Manager (`free`/`freemium`/`paid` distinction) & Bidirectional Company `06_Resources/` Workspace Synchronization.
+
+---
+
+## [0.6.2-p6.03] — 2026-12-03 (Milestone P6.03 — Verified)
+
+### Added
+- Added forward-only migration `0023_company_research.sql` creating `company_research_runs`, `company_research_sources`, `company_research_claims`, `company_research_history`, and synchronized `company_research_fts`.
+- Implemented `backend/app/services/company_research_service.py` + `schemas/company_research.py` + `api/v1/company_research.py`:
+  - Reuses SSRF, private-IP/link-local/DNS-rebinding locks, hop-by-hop redirect checks, `robots.txt` enforcement, `2 MiB` cap, per-domain rate budget, binary/PDF content-type rejection, and login/anti-bot detection.
+  - Multi-layer prompt-injection firewall strips `<script>`/`<style>`/comments, scans visible DOM + `<meta>` + JSON-LD payloads, wraps sanitized text in `<untrusted_data>`, strips directive lines, downgrades tainted claims to `Unverified`, enforces `<= 25`-word factual quotes and mandatory `source_url` citations, and preserves `user_verified`/`user_edited`/`archived` claims across refreshes.
+  - Integrated into `AgentOrchestrator` (`company_research.gather_public_brief`, `company_research.refresh_sources`), exports clean Markdown briefs into `Companies/<Slug>/00_Company_Intelligence/research_brief.md`, and adds `CompanyResearchPanel` + `/research` UI.
+
+### Verified
+- Backend `pytest`: **`105 passed`**; `D:\JobOS_Data\System\job_os.db` cleanly migrated to `23` migrations (`integrity: ok`, `fk: []`).
+- Frontend `vitest run`: **`29 passed` across 23 files** + `tsc -b && vite build` (`1701 modules`).
 
 ---
 

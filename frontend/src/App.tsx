@@ -8,6 +8,7 @@ import { AiAgentsPage } from "./pages/AiAgentsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { CertificationsPage } from "./pages/CertificationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
+import { CompanyResearchPage } from "./pages/CompanyResearchPage";
 import { FollowUpsPage } from "./pages/FollowUpsPage";
 import { GitHubProjectsPage } from "./pages/GitHubProjectsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
@@ -86,6 +87,10 @@ export function AppContent() {
         <Route
           path="/companies"
           element={<CompaniesPage />}
+        />
+        <Route
+          path="/research"
+          element={<CompanyResearchPage />}
         />
         <Route
           path="/jobs"
