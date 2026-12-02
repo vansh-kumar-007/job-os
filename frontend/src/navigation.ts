@@ -213,10 +213,10 @@ export const NAV_ITEMS: NavItem[] = [
     label: "AI Agents",
     path: "/agents",
     group: "INTELLIGENCE",
-    phaseLabel: "Phase 6",
-    status: "planned",
+    phaseLabel: "Phase 6 (Active · P6.01)",
+    status: "active",
     summary:
-      "Central orchestrator controls, RTX 3050 6 GB VRAM Ollama benchmarks, and opt-in Gemini Free privacy/quota guardrails.",
+      "Central orchestrator controls, Deterministic / Ollama / Gemini Free provider routing, and outbound PII consent gate.",
     plannedCapabilities: [
       "Deterministic / Local Ollama / Opt-In Gemini Free routing",
       "Explicit PII approval gate & zero-cost Search Grounding lock",
@@ -255,10 +255,10 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Agent Activity",
     path: "/activity",
     group: "SYSTEM",
-    phaseLabel: "Phase 6",
-    status: "planned",
+    phaseLabel: "Phase 6 (Active · P6.01)",
+    status: "active",
     summary:
-      "Searchable agent_runs audit log tracking provider used, mutations, duration, and errors.",
+      "Searchable SQLite agent_runs & append-only agent_run_events ledger with outbound approval queue & privacy block explanations.",
     plannedCapabilities: [
       "Full provenance for every automated or AI-assisted step",
     ],

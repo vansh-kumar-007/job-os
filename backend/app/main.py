@@ -13,6 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import DatabaseError, register_exception_handlers
 from app.core.logging import configure_logging
 from app.db import DatabaseManager, apply_migrations
+from app.services.agents.orchestrator import AgentOrchestrator
 from app.services.vault import WorkspaceVaultManager
 
 
@@ -28,6 +29,7 @@ def create_app(
     logger = configure_logging(resolved_settings, enable_file_logging=enable_file_logging)
     db_manager = DatabaseManager(resolved_settings.sqlite_db_path)
     vault_manager = WorkspaceVaultManager(resolved_settings.jobos_data_dir)
+    orchestrator = AgentOrchestrator(db_manager, vault_manager, resolved_settings)
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
@@ -52,6 +54,12 @@ def create_app(
                         "total_migrations": result.total_applied,
                     },
                 )
+                recovered = orchestrator.startup()
+                if recovered:
+                    logger.warning(
+                        "Recovered interrupted agent runs on startup",
+                        extra={"interrupted_run_ids": recovered},
+                    )
             except DatabaseError as exc:
                 logger.error("Database initialization failed: %s", exc.message)
         logger.info(
@@ -65,6 +73,7 @@ def create_app(
         try:
             yield
         finally:
+            orchestrator.shutdown()
             logger.info("JOB OS backend shutting down")
             for handler in list(logger.handlers):
                 handler.flush()
@@ -79,6 +88,7 @@ def create_app(
     application.state.logger = logger
     application.state.db = db_manager
     application.state.vault = vault_manager
+    application.state.orchestrator = orchestrator
 
     application.add_middleware(
         CORSMiddleware,

@@ -32,5 +32,6 @@
 - **Zero Duplication & Clean Boundaries:** Thin API routers → modular domain service layer → SQLite repository helpers; explicit Pydantic schemas at every boundary.
 - **Database Transactions:** Wrap multi-table mutations (e.g., `applications` status update + `application_events` append) in atomic transactions.
 - **Path Confinement:** Reject any file path containing traversal segments or resolving outside `JOBOS_DATA_DIR`.
-- **Untrusted Input Handling:** Sanitize/escape all external HTML/JDs/CSVs; never pass raw scraped text directly as agent system instructions or shell commands.
+- **Untrusted Input Handling:** Sanitize/escape all external HTML/JDs/CSVs; never pass raw scraped text directly as agent system instructions or shell commands. Use `wrap_untrusted_content()` delimiters (`P6.01`).
+- **Privacy & Secret Gate (`P6.01`):** Route `PUBLIC`/`PERSONAL`/`CONFIDENTIAL`/`SECRET` payloads through `privacy_gate.py`. Never permit `SECRET` data on any provider or log/ledger entry, and never allow outbound Gemini calls containing personal context without a fresh `payload_sha256`-bound single-use approval token.
 - **ADR Discipline:** Document any meaningful architectural change as a new numbered ADR inside [docs/ARCHITECTURE.md](ARCHITECTURE.md).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from app.api.v1.agents import router as agents_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
@@ -50,3 +51,4 @@ api_v1_router.include_router(certifications_router)
 api_v1_router.include_router(github_router)
 api_v1_router.include_router(project_analysis_router)
 api_v1_router.include_router(project_ranking_router)
+api_v1_router.include_router(agents_router)

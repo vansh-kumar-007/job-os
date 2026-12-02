@@ -1,8 +1,8 @@
 # Agent & AI Provider Design — JOB OS
 
-## 1. Lightweight Central Orchestrator Architecture
+## 1. Lightweight Central Orchestrator Architecture (Implemented Core in `P6.01`)
 
-Rather than running 10+ independent autonomous loops that duplicate memory or overwrite state, JOB OS implements **one central Python Orchestrator** coordinating **10 modular domain services** over a single shared SQLite database:
+Rather than running 10+ independent autonomous loops that duplicate memory or overwrite state, JOB OS implements **one central Python Orchestrator** (`backend/app/services/agents/orchestrator.py` — detailed in [AGENT_ORCHESTRATION.md](AGENT_ORCHESTRATION.md) & [AI_PROVIDER_ARCHITECTURE.md](AI_PROVIDER_ARCHITECTURE.md)) coordinating existing deterministic modules and upcoming phase agents over SQLite `agent_runs` + append-only `agent_run_events`:
 
 | # | Agent Service | Primary Responsibilities | Deterministic vs AI |
 | :--- | :--- | :--- | :--- |

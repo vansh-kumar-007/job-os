@@ -4,6 +4,7 @@ import {
   updateSettings,
   type SettingsResponse,
 } from "../api/system";
+import { AiProvidersDashboard } from "../components/AiProvidersDashboard";
 import { ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -253,6 +254,8 @@ export function SettingsPage({ onThemeSync }: SettingsPageProps) {
           ))}
         </div>
       </section>
+
+      <AiProvidersDashboard />
     </div>
   );
 }

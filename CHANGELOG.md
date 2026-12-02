@@ -8,7 +8,31 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 6 (`P6.01`):** Company Intelligence & Central Orchestrator Core (`agent_runs`, hardware-benchmarked local Ollama + opt-in Gemini Free router).
+- **Phase 6 (`P6.02`):** Local Ollama Hardware Benchmark Suite on RTX 3050 6 GB VRAM.
+
+---
+
+## [0.6.0-p6.01] — 2026-12-02 (Milestone P6.01 — Verified)
+
+### Added
+- Added forward-only migration `0021_agent_orchestrator_and_ledger.sql` creating `agent_runs`, SQLite-trigger-protected append-only `agent_run_events`, payload-hash-bound `agent_approval_requests`, and `agent_provider_quotas`.
+- Implemented modular Central Agent Orchestrator (`backend/app/services/agents/`):
+  - `registry.py` / `task_definition.py`: Centralized registry delegating cleanly to existing deterministic services alongside explicit `implemented=False` future phase stubs.
+  - `run_manager.py` / `event_ledger.py` / `task_queue.py`: Bounded concurrency (`max_workers=2`), strict 10-state transition machine, secret scrubbing, cooperative cancellation, timeout handling, and startup crash recovery (`interrupted` status).
+  - `execution_context.py` / `permissions.py` / `result_validator.py`: Per-task read/write permission checks, `<untrusted_data>` XML prompt-injection quarantine, Pydantic validation, and DB ID grounding checks.
+- Implemented Three-Tier AI Provider Abstraction (`providers/base.py`, `deterministic.py`, `ollama.py`, `gemini.py`):
+  - **Deterministic Engine:** 100% offline rule engine; refuses generative prose cleanly rather than fabricating AI responses.
+  - **Local Ollama:** Official REST client (`127.0.0.1:11434` loop-back locked; non-local endpoints blocked), CLI & daemon inspection without auto-installing/pulling weights, RTX 3050 6 GB VRAM hardware candidates register.
+  - **Google Gemini Free Tier:** Verified free Flash-Lite allowlist (`gemini-3.5-flash-lite` default as of `2026-12-02`), strict paid-model & Search Grounding (`$14/1k`) billing lock, `x-goog-api-key` header hygiene, zero-retry `429` quota exhaustion tracking, and explicit Google Free Tier privacy notice.
+- Implemented Real Classification, PII Gate & Single-Use Consent (`privacy_gate.py`, `provider_router.py`):
+  - `PUBLIC`/`PERSONAL`/`CONFIDENTIAL`/`SECRET` classification combining structured profile/key awareness + patterns; blocks `SECRET` everywhere and blocks uncertain classifications (`blocked_uncertain`).
+  - One-time `payload_sha256`-bound approval tokens invalidating immediately if payloads change or are consumed.
+  - Policy router enforcing `DETERMINISTIC_ONLY`, `LOCAL_FIRST` (zero silent cloud fallback), and `CLOUD_WITH_EXPLICIT_APPROVAL`.
+- Built Frontend `/agents` (`AiAgentsPage`), `/activity` (`AgentActivityPage`), `AiProvidersDashboard` inside `SettingsPage`, REST endpoints (`/api/v1/agents/*`), and updated documentation (`AI_PROVIDER_ARCHITECTURE.md`, `AGENT_ORCHESTRATION.md`, `PII_AND_PRIVACY_POLICY.md`, `MODEL_LICENSES.md`).
+
+### Verified
+- Backend `pytest`: **`93 passed`** (orchestrator/ledger, deterministic/Ollama, Gemini/privacy gate, router & full 18-step restart E2E).
+- Frontend `vitest run`: **`26 passed` across 21 test files** + `tsc -b && vite build` cleanly built (`1696 modules`).
 
 ---
 

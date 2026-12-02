@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { fetchHealth, type HealthResponse } from "./api/system";
 import { AppShell } from "./components/AppShell";
 import { NAV_ITEMS } from "./navigation";
+import { AgentActivityPage } from "./pages/AgentActivityPage";
+import { AiAgentsPage } from "./pages/AiAgentsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { CertificationsPage } from "./pages/CertificationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
@@ -112,6 +114,14 @@ export function AppContent() {
         <Route
           path="/projects"
           element={<GitHubProjectsPage />}
+        />
+        <Route
+          path="/agents"
+          element={<AiAgentsPage />}
+        />
+        <Route
+          path="/activity"
+          element={<AgentActivityPage />}
         />
         <Route
           path="/settings"

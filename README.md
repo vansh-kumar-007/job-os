@@ -126,7 +126,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P5.04` — Project-to-job relevance ranker — **Verified** (`0020`, `/api/v1/jobs/{id}/projects/*`, [Project Relevance Scoring](docs/PROJECT_RELEVANCE_SCORING.md))
 
 ### Phase 6 — Company Intelligence & Research Engine
-- [ ] `P6.01` — Central orchestrator & `agent_runs` execution ledger + AI provider router (Deterministic / Ollama / Gemini Free + PII gate) — **Planned**
+- [x] `P6.01` — Central orchestrator & `agent_runs` execution ledger + AI provider router (Deterministic / Ollama / Gemini Free + PII gate) — **Verified** (`0021`, `/api/v1/agents/*`, [Agent Orchestration](docs/AGENT_ORCHESTRATION.md), [AI Provider Architecture](docs/AI_PROVIDER_ARCHITECTURE.md), [PII & Privacy Policy](docs/PII_AND_PRIVACY_POLICY.md))
 - [ ] `P6.02` — Ollama hardware benchmark harness on RTX 3050 6 GB VRAM — **Planned**
 - [ ] `P6.03` — Prompt-injection quarantined company research fetcher (source URL + `Verified`/`Likely`/`Unverified` confidence) — **Planned**
 - [ ] `P6.04` — Resource manager & company workspace file synchronization — **Planned**
@@ -176,6 +176,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [GitHub Integration (`P5.02`)](docs/GITHUB_INTEGRATION.md)
 - [Static Project Analysis (`P5.03`)](docs/PROJECT_ANALYSIS.md)
 - [Project Relevance Scoring (`P5.04`)](docs/PROJECT_RELEVANCE_SCORING.md)
+- [AI Provider Architecture (`P6.01`)](docs/AI_PROVIDER_ARCHITECTURE.md)
+- [Agent Orchestration & Execution Ledger (`P6.01`)](docs/AGENT_ORCHESTRATION.md)
+- [PII & Privacy Policy (`P6.01`)](docs/PII_AND_PRIVACY_POLICY.md)
+- [Model Weight Licenses & Free-Tier Register (`P6.01`)](docs/MODEL_LICENSES.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

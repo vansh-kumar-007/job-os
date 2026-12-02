@@ -88,7 +88,7 @@ All filesystem paths are driven by environment variables (`.env` / `.env.example
 - **Decision:** One central Python orchestrator coordinating 10 modular domain services through shared SQLite transactions and `agent_runs` logs, avoiding unpredictable autonomous loops and duplicate agent memories.
 
 ### ADR-006 — Privacy-First AI Priority (Deterministic → Local Ollama → Opt-In Gemini Free)
-- **Decision:** Deterministic Python handles critical rules/math; local Ollama (`E:\JobOS_Models`) is default for private candidate/resume data (models benchmarked on RTX 3050 6 GB VRAM before choosing defaults); Gemini Free Tier is strictly opt-in, quota-guarded, PII-gated, and never uses Search Grounding or billing.
+- **Decision (`P6.01` Implemented):** Deterministic Python handles critical rules/math offline (`DETERMINISTIC_ONLY`); local Ollama (`127.0.0.1:11434`, `E:\JobOS_Models`) handles sensitive career context without network egress (`LOCAL_FIRST`; benchmarked on RTX 3050 6 GB VRAM in `P6.02`); Gemini Free Tier (`gemini-3.5-flash-lite`) is strictly opt-in (`CLOUD_WITH_EXPLICIT_APPROVAL`), quota-tracked (`429` stops cleanly without retries), gated by structured/pattern PII classification + single-use `payload_sha256` approval tokens ([PII_AND_PRIVACY_POLICY.md](PII_AND_PRIVACY_POLICY.md)), and locks Search Grounding & paid tiers OFF.
 
 ### ADR-007 — Original `.tex` Preservation via Portable LaTeX (`MiKTeX Portable` or `Tectonic` on `E:`)
 - **Options Considered:** (a) HTML-to-PDF redesign (WeasyPrint), (b) Full TeX Live (~5 GB), (c) Portable MiKTeX (~140 MB) / Tectonic (~50 MB) compiling tailored copies of user's original `.tex`.

@@ -66,7 +66,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ---
 
 ## Phase 6 — Company Intelligence & Orchestrator Core (Dependencies: Phase 2, 5) · *Complexity: High*
-- **`P6.01` [Planned]** — Central Orchestrator + `agent_runs` audit log + `AIProviderRouter` (Deterministic / Ollama / Opt-In Gemini Free + PII gate + billing block).
+- **`P6.01` [Verified]** — Central Agent Orchestrator, immutable `agent_runs`/`agent_run_events` execution ledger (`0021`), Deterministic/Ollama/Gemini Free abstraction, AIProviderRouter (`DETERMINISTIC_ONLY`, `LOCAL_FIRST`, `CLOUD_WITH_EXPLICIT_APPROVAL`), 4-tier PII Privacy Gate with one-time `payload_sha256`-bound approvals, and AI Providers + Agent Activity UI (`/agents`, `/activity`).
 - **`P6.02` [Planned]** — Local Ollama hardware benchmark suite on RTX 3050 6 GB VRAM (record tokens/sec, VRAM footprint & license per model).
 - **`P6.03` [Planned]** — Prompt-injection quarantined public Company Research fetcher (`source_url` + `Verified`/`Likely`/`Unverified`).
 - **`P6.04` [Planned]** — Company Resource Manager (`06_Resources/`) & workspace sync.

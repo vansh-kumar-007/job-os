@@ -78,7 +78,7 @@ agent_runs, notifications, settings, schema_migrations
 26. **`interview_feedback`** — `id` (PK), `question_id` (FK → `interview_questions`), `technical_accuracy`, `communication`, `depth`, `problem_solving`, `gaps_identified_json`, `improvement_suggestions`.
 
 ### E. System & Search Tables
-27. **`agent_runs`** — `id` (PK), `agent_name`, `task_name`, `provider_used` (`deterministic`, `ollama`, `gemini_free`), `model_name`, `input_refs_json`, `output_summary_json`, `db_mutations_json`, `status` (`running`, `completed`, `failed`, `blocked_approval`), `error_message`, `duration_ms`, `started_at`, `finished_at`.
+27. **`agent_runs`**, **`agent_run_events`**, **`agent_approval_requests`**, & **`agent_provider_quotas`** (Phase 6 implemented via `0021`) — Central execution ledger (`queued`, `running`, `awaiting_approval`, `succeeded`, `failed`, `cancelled`, `interrupted`, `blocked_by_privacy`, `provider_unavailable`, `quota_exhausted`), **trigger-enforced append-only** `agent_run_events` audit timeline (`trg_agent_run_events_immutable_update` / `delete`), single-use `payload_sha256`-bound approval tokens (`agent_approval_requests`), and free-tier quota tracking (`agent_provider_quotas`), with zero raw secrets or raw PII in ledger entries.
 28. **`notifications`** — `id` (PK), `category`, `title`, `body`, `entity_type`, `entity_id`, `is_read`, `created_at`.
 29. **`settings`** — `key` (PK), `value_json`, `updated_at`.
 30. **`schema_migrations`** — `version` (PK), `name`, `checksum`, `applied_at`.
