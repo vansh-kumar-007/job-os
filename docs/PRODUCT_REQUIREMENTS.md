@@ -47,8 +47,8 @@ To deliver real daily value early without sacrificing long-term architecture:
 - Prioritize genuinely free learning resources & distinguish free courses vs paid exams in Certifications.
 
 ### Module K, L, M, O — Application Lifecycle, Automation, Networking & Reminders (Phase 2 Core + Phase 10–11)
-- 16-state application lifecycle (`Discovered`, `Shortlisted`, `Preparing`, `Ready to Apply`, `Applied`, `Assessment`, `Recruiter Screening`, `Technical Interview`, `HR Interview`, `Final Round`, `Offer`, `Rejected`, `Ghosted`, `Withdrawn`, `Job Closed`, `On Hold`).
-- Append-only `application_events` history (no silent overwriting of past state transitions).
+- Canonical 16-state application lifecycle (`discovered`, `shortlisted`, `preparing`, `ready_to_apply`, `applied`, `assessment`, `recruiter_screening`, `technical_interview`, `hr_interview`, `final_round`, `offer`, `rejected`, `ghosted`, `withdrawn`, `job_closed`, `on_hold`), paired with orthogonal `outcome_disposition` (`none`, `offer_pending`, `offer_accepted`, `offer_declined`) and `attention_flag` (`none`, `no_response`, `deadline_approaching`) so offer decisions and recruiter stalls preserve exact stage fidelity.
+- Append-only `application_events` history enforced with database `BEFORE UPDATE`/`BEFORE DELETE` abort triggers (no silent overwriting or deletion of past state transitions).
 - Configurable follow-up rules and deadline reminders.
 - **Automation (`Playwright`):** Three explicit modes (`copilot`, `approval_gated` [default], `limited_autopilot`), defaulting strictly to `approval_gated`. Auto-halts on OTP, CAPTCHA, legal declarations, ineligible jobs, or duplicate applications; records screenshots and confirmation IDs.
 - Contact manager & truthful personalized outreach templates (no spam automation).

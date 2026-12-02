@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from app.api.v1.applications import router as applications_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.eligibility import router as eligibility_router
 from app.api.v1.health import router as health_router
@@ -23,4 +24,5 @@ api_v1_router.include_router(jobs_router)
 api_v1_router.include_router(requirements_router)
 api_v1_router.include_router(eligibility_router)
 api_v1_router.include_router(scoring_router)
+api_v1_router.include_router(applications_router)
 api_v1_router.include_router(companies_router)

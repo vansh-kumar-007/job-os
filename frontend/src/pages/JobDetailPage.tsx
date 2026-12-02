@@ -1,6 +1,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, ExternalLink, Gauge, Pencil, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  CheckCircle2,
+  ExternalLink,
+  Gauge,
+  Pencil,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
+import {
+  createApplication,
+  fetchApplications,
+  type ApplicationItem,
+  type ApplicationState,
+} from "../api/applications";
 import {
   evaluateJobEligibility,
   fetchJobEligibility,
@@ -161,6 +178,9 @@ export function JobDetailPage() {
   const [evaluatingElig, setEvaluatingElig] = useState(false);
   const [fitBundle, setFitBundle] = useState<FitBundle | null>(null);
   const [evaluatingFit, setEvaluatingFit] = useState(false);
+  const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [initialAppState, setInitialAppState] = useState<ApplicationState>("shortlisted");
+  const [creatingApp, setCreatingApp] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -186,7 +206,7 @@ export function JobDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const [jobData, bundle, eligData, fitData] = await Promise.all([
+      const [jobData, bundle, eligData, fitData, appList] = await Promise.all([
         fetchJobDetail(numericJobId),
         fetchJobRequirements(numericJobId, {
           classification: classFilter,
@@ -194,11 +214,13 @@ export function JobDetailPage() {
         }),
         fetchJobEligibility(numericJobId).catch(() => null),
         fetchJobFit(numericJobId).catch(() => null),
+        fetchApplications({ job_id: numericJobId }).catch(() => []),
       ]);
       setJob(jobData);
       setReqBundle(bundle);
       setEligBundle(eligData);
       setFitBundle(fitData);
+      setApplications(appList);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load job workbench.");
     } finally {
@@ -267,6 +289,31 @@ export function JobDetailPage() {
       });
     } finally {
       setEvaluatingFit(false);
+    }
+  };
+
+  const handleCreateApplication = async (allowNewAttempt = false) => {
+    setCreatingApp(true);
+    setFeedback(null);
+    try {
+      const created = await createApplication({
+        job_id: numericJobId,
+        initial_status: initialAppState,
+        application_url: job?.canonical_url ?? null,
+        allow_new_attempt: allowNewAttempt,
+      });
+      setFeedback({
+        kind: "ok",
+        text: `Application #${created.attempt_number} created in ${created.status_label} state.`,
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to create application.",
+      });
+    } finally {
+      setCreatingApp(false);
     }
   };
 
@@ -695,6 +742,106 @@ export function JobDetailPage() {
             <p className="text-[11px] text-[var(--text-secondary)]">
               {fitBundle.latest.disclaimer_note}
             </p>
+          </div>
+        )}
+      </section>
+
+      {/* Application Lifecycle Panel */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif-heading text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <Briefcase className="h-4 w-4 text-[#354C3C]" />
+              Application Lifecycle
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Saved jobs remain independent until you explicitly start a tracked application.
+            </p>
+          </div>
+          <Link
+            to="/applications"
+            className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+          >
+            Open Application Tracker
+          </Link>
+        </div>
+
+        {applications.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
+            <span className="font-medium text-[var(--text-primary)]">
+              Saved Job — Not Yet Tracked as an Application
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Initial Application State"
+                value={initialAppState}
+                onChange={(e) => setInitialAppState(e.target.value as ApplicationState)}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+              >
+                <option value="discovered">Discovered</option>
+                <option value="shortlisted">Shortlisted</option>
+                <option value="preparing">Preparing</option>
+                <option value="ready_to_apply">Ready to Apply</option>
+                <option value="applied">Applied</option>
+              </select>
+              <button
+                type="button"
+                disabled={creatingApp}
+                onClick={() => void handleCreateApplication(false)}
+                className="inline-flex items-center gap-1 rounded bg-[#354C3C] px-3 py-1.5 text-xs font-medium text-[#E9E2D0] hover:opacity-95 disabled:opacity-60"
+              >
+                {creatingApp ? "Starting..." : "Start Application"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {applications.map((appItem) => (
+              <div
+                key={appItem.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      Attempt #{appItem.attempt_number}
+                    </span>
+                    <StatusBadge
+                      label={appItem.status_label}
+                      tone={appItem.is_terminal ? "earth" : "forest"}
+                    />
+                    {appItem.outcome_disposition !== "none" && (
+                      <StatusBadge
+                        label={appItem.outcome_disposition.replace("_", " ")}
+                        tone="sage"
+                      />
+                    )}
+                  </div>
+                  <p className="text-[var(--text-secondary)]">
+                    Last activity: {appItem.last_activity_at.slice(0, 10)}
+                    {appItem.next_action ? ` · Next: ${appItem.next_action}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {appItem.is_terminal && appItem.id === applications[0]?.id && (
+                    <button
+                      type="button"
+                      disabled={creatingApp}
+                      onClick={() => void handleCreateApplication(true)}
+                      className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                    >
+                      Start Re-application
+                    </button>
+                  )}
+                  <Link
+                    to="/applications"
+                    className="rounded bg-[#354C3C] px-2.5 py-1 text-[11px] font-medium text-[#E9E2D0]"
+                  >
+                    Manage in Tracker
+                  </Link>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>

@@ -105,7 +105,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Verified**
 - [x] `P2.06` — Deterministic eligibility checker — **Verified**
 - [x] `P2.07` — Explainable job-fit scoring engine (`+/-` factor breakdown) — **Verified**
-- [ ] `P2.08` — Application lifecycle tracker (16-state machine) & immutable `application_events` history — **Planned**
+- [x] `P2.08` — Application lifecycle tracker (16-state machine) & immutable `application_events` history — **Verified**
 - [ ] `P2.09` — Follow-up date management & due reminders — **Planned**
 
 ### Phase 3 — Master Dashboard & Daily Command Center

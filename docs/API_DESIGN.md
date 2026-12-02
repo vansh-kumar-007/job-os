@@ -48,10 +48,12 @@
 - `POST /companies/{id}/research` · `GET /companies/{id}/files` · `GET /companies/{id}/contacts` *(Planned Phase 6 / 10)*.
 
 ### Applications & Follow-Ups (Phase 2 & 10)
-- `GET /applications` · `POST /applications` — List & create applications bound to `job_id`.
-- `PATCH /applications/{id}/status` — Validate state transition across the 16-state lifecycle and atomically append `application_events`.
-- `GET /applications/{id}/events` — Immutable chronological event history.
-- `GET /follow-ups` · `POST /follow-ups` · `PATCH /follow-ups/{id}` — Manage due follow-ups and reminders.
+- `GET /applications/states` — Canonical 16 lifecycle state specifications and allowed transitions (`P2.08`).
+- `GET /applications` · `POST /applications` — List, search/filter, & create tracked applications bound to `job_id` (supports explicit re-application `attempt_number` only after terminal prior attempt).
+- `GET /applications/{id}` · `PATCH /applications/{id}` — Inspect application detail with chronological event history or edit mutable metadata fields (`next_action`, `notes`, contacts, dates, `attention_flag`).
+- `POST /applications/{id}/transition` — Validate state transition across the 16-state lifecycle and atomically append `application_events` (`P2.08`).
+- `POST /applications/{id}/events` — Append explicit note, correction, outreach, assessment, interview, or offer `outcome_disposition` decision event without overwriting history (`P2.08`).
+- `GET /follow-ups` · `POST /follow-ups` · `PATCH /follow-ups/{id}` — Manage due follow-ups and reminders (`P2.09`).
 
 ### GitHub Portfolio Intelligence (Phase 5)
 - `POST /github/scan` (SSE) — Sync repositories for `vansh-kumar-007`, perform shallow local clone + AST/dependency/test/commit inspection.

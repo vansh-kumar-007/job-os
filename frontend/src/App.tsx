@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { fetchHealth, type HealthResponse } from "./api/system";
 import { AppShell } from "./components/AppShell";
 import { NAV_ITEMS } from "./navigation";
+import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
@@ -67,6 +68,10 @@ export function AppContent() {
               onRefresh={() => void loadHealth()}
             />
           }
+        />
+        <Route
+          path="/applications"
+          element={<ApplicationsPage />}
         />
         <Route
           path="/companies"

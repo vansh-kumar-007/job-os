@@ -107,8 +107,8 @@ describe("JOB OS Frontend Foundation", () => {
     expect(screen.getByText("CONNECTED")).toBeInTheDocument();
     expect(screen.getByText("WRITABLE")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("link", { name: /My Applications/i }));
-    expect(screen.getByText(/Planned · Phase 2/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: /Analytics/i }));
+    expect(screen.getByText(/Planned · Phase 12/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: /Settings/i }));
     await waitFor(() => {

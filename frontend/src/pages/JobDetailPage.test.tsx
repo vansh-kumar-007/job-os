@@ -88,6 +88,7 @@ describe("JobDetailPage Requirements Workbench", () => {
         updated_at: "2026-12-02T00:00:00Z",
       },
     ];
+    let applicationsList: Array<Record<string, unknown>> = [];
 
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -189,6 +190,44 @@ describe("JobDetailPage Requirements Workbench", () => {
           { status: 200 },
         );
       }
+      if (url === "/api/v1/applications?job_id=1" && method === "GET") {
+        return new Response(JSON.stringify(applicationsList), { status: 200 });
+      }
+      if (url === "/api/v1/applications" && method === "POST") {
+        const created = {
+          id: 90,
+          job_id: 1,
+          company_id: 2,
+          attempt_number: 1,
+          job_title_snapshot: "Junior ML Engineer",
+          company_name_snapshot: "Aurora Neural Labs",
+          application_date: null,
+          applied_at: null,
+          application_url: null,
+          current_status: "shortlisted",
+          status_label: "Shortlisted",
+          is_terminal: false,
+          allowed_transitions: ["preparing", "ready_to_apply", "applied", "withdrawn", "on_hold"],
+          outcome_disposition: "none",
+          attention_flag: "none",
+          resume_version_ref: null,
+          cover_letter_ref: null,
+          application_source: "Manual",
+          referral_details: null,
+          recruiter_contact: null,
+          assessment_deadline_at: null,
+          interview_date_at: null,
+          last_activity_at: "2026-12-02T00:07:00Z",
+          next_action: null,
+          notes: null,
+          created_at: "2026-12-02T00:07:00Z",
+          updated_at: "2026-12-02T00:07:00Z",
+          events: [],
+          history_consistent: true,
+        };
+        applicationsList = [created];
+        return new Response(JSON.stringify(created), { status: 201 });
+      }
       return new Response("Not Found", { status: 404 });
     });
 
@@ -203,6 +242,7 @@ describe("JobDetailPage Requirements Workbench", () => {
     expect(await screen.findByText("Junior ML Engineer")).toBeInTheDocument();
     expect(screen.getAllByText("Python").length).toBeGreaterThan(0);
     expect(screen.getByText(/Original Job Description \(Verbatim\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Saved Job — Not Yet Tracked as an Application/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Confirm Docker/i }));
     await waitFor(() => {
@@ -217,6 +257,11 @@ describe("JobDetailPage Requirements Workbench", () => {
     fireEvent.click(screen.getByRole("button", { name: /Calculate Fit Score/i }));
     await waitFor(() => {
       expect(screen.getByText(/Job Fit Score calculated: 82.5\/100/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Start Application/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Application #1 created in Shortlisted state/i)).toBeInTheDocument();
     });
   });
 });

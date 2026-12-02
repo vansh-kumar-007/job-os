@@ -8,7 +8,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.08`–`P2.09`):** 16-State Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.09`):** Follow-up reminders, timezone boundary rules (`Asia/Kolkata`), and Overview action queue.
+
+---
+
+## [0.2.0-p2.08] — 2026-12-02 (Milestone P2.08 — Verified)
+
+### Added
+- Added sequential migration `0009_applications.sql` (`applications` and `application_events` tables, supporting attempt tracking `attempt_number`, separate `outcome_disposition`, `attention_flag`, partial unique index preventing duplicate active non-terminal applications per job, and SQLite triggers preventing `UPDATE`/`DELETE` on `application_events`).
+- Implemented strict 16-state lifecycle state machine (`backend/app/services/application_states.py`: `discovered`, `shortlisted`, `preparing`, `ready_to_apply`, `applied`, `assessment`, `recruiter_screening`, `technical_interview`, `hr_interview`, `final_round`, `offer`, `rejected`, `ghosted`, `withdrawn`, `job_closed`, `on_hold`), atomic service (`backend/app/services/applications_service.py`), Pydantic schemas (`backend/app/schemas/applications.py`), and REST routes (`GET /api/v1/applications/states`, `GET/POST /api/v1/applications`, `GET/PATCH /api/v1/applications/{id}`, `POST /api/v1/applications/{id}/transition`, `POST /api/v1/applications/{id}/events`).
+- Activated `/applications` frontend route (`frontend/src/pages/ApplicationsPage.tsx`, `frontend/src/api/applications.ts`, `frontend/src/navigation.ts`, `frontend/src/App.tsx`) with List, Kanban-by-stage, and Table views, strict state transition controls, offer disposition actions, and immutable event timeline, plus direct Application creation/status panel inside `JobDetailPage.tsx`.
+
+### Verified
+- Backend `pytest`: `52 passed` (including `test_p2_08_applications.py` verifying all 16 canonical states, saved-job vs application separation, active-application duplicate blocking, invalid/terminal transition rejection, offer disposition enforcement, SQLite immutability trigger aborts on `UPDATE`/`DELETE`, and atomic rollback when event persistence fails).
+- Frontend `tsc -b && vite build` (`1666` modules) + `vitest run`: `10 passed` across 7 test files (`ApplicationsPage.test.tsx`, `JobDetailPage.test.tsx`, `App.test.tsx`, etc.).
+- Verified `0009_applications` on disposable backup copy and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`, `18` tables).
 
 ---
 

@@ -54,8 +54,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "My Applications",
     path: "/applications",
     group: "CORE",
-    phaseLabel: "Phase 2",
-    status: "planned",
+    phaseLabel: "Phase 2 (Active)",
+    status: "active",
     summary:
       "16-state application lifecycle tracker with immutable application_events history and follow-up reminders.",
     plannedCapabilities: [
