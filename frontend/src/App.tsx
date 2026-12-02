@@ -16,6 +16,7 @@ import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { ResourcesPage } from "./pages/ResourcesPage";
 import { ResumeVaultPage } from "./pages/ResumeVaultPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SkillsPage } from "./pages/SkillsPage";
@@ -111,6 +112,10 @@ export function AppContent() {
         <Route
           path="/resumes"
           element={<ResumeVaultPage />}
+        />
+        <Route
+          path="/resources"
+          element={<ResourcesPage />}
         />
         <Route
           path="/certifications"

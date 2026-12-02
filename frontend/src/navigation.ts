@@ -195,6 +195,20 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
+    id: "resources",
+    label: "Resources",
+    path: "/resources",
+    group: "CAREER",
+    phaseLabel: "Phase 6 (Active · P6.04)",
+    status: "active",
+    summary:
+      "Deduplicated resource catalog and SHA-256 conflict-guarded 06_Resources workspace synchronization.",
+    plannedCapabilities: [
+      "Free / Freemium / Paid distinction & URL deduplication",
+      "Bidirectional company 06_Resources sync without overwriting local files",
+    ],
+  },
+  {
     id: "research",
     label: "Company Research",
     path: "/research",

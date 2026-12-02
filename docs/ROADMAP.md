@@ -69,7 +69,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 - **`P6.01` [Verified]** — Central Agent Orchestrator, immutable `agent_runs`/`agent_run_events` execution ledger (`0021`), Deterministic/Ollama/Gemini Free abstraction, AIProviderRouter (`DETERMINISTIC_ONLY`, `LOCAL_FIRST`, `CLOUD_WITH_EXPLICIT_APPROVAL`), 4-tier PII Privacy Gate with one-time `payload_sha256`-bound approvals, and AI Providers + Agent Activity UI (`/agents`, `/activity`).
 - **`P6.02` [Verified]** — Local Ollama hardware benchmark harness on RTX 3050 6 GB VRAM (`0022_ollama_benchmarks.sql`, synthetic-only non-sensitive prompts, real `nvidia-smi`/RAM/disk checks, `keep_alive: 0` model unload, zero auto-downloads, measured task-role recommendations, `OllamaBenchmarkPanel` UI; [docs/OLLAMA_HARDWARE_BENCHMARKS.md](OLLAMA_HARDWARE_BENCHMARKS.md)).
 - **`P6.03` [Verified]** — Prompt-injection quarantined public Company Research fetcher (`0023_company_research.sql`, SSRF/redirect/robots/content-type/rate-limit firewall, `<untrusted_data>` quarantine, `<= 25`-word excerpts, `Verified`/`Likely`/`Unverified` confidence, human-edit preservation, `company_research_fts`, `/research` UI; [docs/COMPANY_RESEARCH.md](COMPANY_RESEARCH.md)).
-- **`P6.04` [Planned]** — Company Resource Manager (`06_Resources/`) & workspace sync.
+- **`P6.04` [Verified]** — Company Resource Manager (`0024_resources_and_workspace_sync.sql`, global canonical URL dedup, `free`/`freemium`/`paid` tiers, safe SHA-256 file vault, suggestion review queue, bidirectional `06_Resources/` sync with manual-edit conflict preservation & local file import, `/resources` UI; [docs/RESOURCE_MANAGER.md](RESOURCE_MANAGER.md), [docs/WORKSPACE_SYNC.md](WORKSPACE_SYNC.md)).
 
 ---
 

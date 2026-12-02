@@ -42,7 +42,7 @@ Every orchestrated task follows this strict lifecycle:
 
 ### Tier 1 — Local Ollama (`http://127.0.0.1:11434`, `OLLAMA_MODELS=E:\JobOS_Models`)
 - **Default provider** for resume tailoring, private candidate profile tasks, project deep-dive prep, and private repository inspection.
-- **Hardware Reality Check:** Your system has **RTX 3050 6 GB VRAM** and **15.71 GB RAM**. Phase `P6.02` will benchmark candidate quantized models (e.g., `3B`–`4B` Q4 vs `7B` Q4_K_M) on your actual laptop for tokens/sec, VRAM fit, and structured JSON reliability before selecting a default.
+- **Hardware Reality Check:** Your system has **RTX 3050 6 GB VRAM** (`6144 MiB`, Driver `610.88`) and **15.71 GB RAM**. The `P6.02` benchmark harness (`docs/OLLAMA_HARDWARE_BENCHMARKS.md`) probes local hardware and benchmarks installed candidate models (`3B`–`4B` Q4 vs `7B` Q4_K_M) for tokens/sec, VRAM fit, and structured JSON reliability before selecting a default.
 - Individual downloaded weight licenses are tracked separately from Ollama's MIT runtime license in [docs/FREE_SERVICES_REGISTER.md](FREE_SERVICES_REGISTER.md).
 
 ### Tier 2 — Gemini API Free Tier (Optional, Strictly Guarded)

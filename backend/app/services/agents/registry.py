@@ -17,6 +17,7 @@ from app.services import (
     project_analysis_service,
     project_ranking_service,
     requirements_service,
+    resources_service,
     scoring_service,
     search_service,
 )
@@ -52,6 +53,12 @@ class CompanyResearchTaskInput(BaseModel):
 
 class CompanyIdTaskInput(BaseModel):
     company_id: int = Field(..., ge=1)
+
+
+class WorkspaceSyncTaskInput(BaseModel):
+    company_id: int = Field(..., ge=1)
+    mode: str = "apply"
+    conflict_policy: str = "preserve_local"
 
 
 class ExtractRequirementsTaskInput(BaseModel):
@@ -258,6 +265,36 @@ def _handle_refresh_company_sources(ctx: ExecutionContext, payload: dict[str, An
     )
     return {
         "summary": res.summary_text or f"Refreshed sources for company #{company_id} ({res.status}).",
+        "data": res.model_dump(),
+    }
+
+
+def _handle_suggest_resources(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    company_id = int(payload["company_id"])
+    items = resources_service.collect_resource_suggestions_from_research(ctx.db, company_id)
+    pending = sum(1 for item in items if item.status == "pending")
+    return {
+        "summary": f"Collected {len(items)} research resource suggestion(s) ({pending} pending review).",
+        "data": {"company_id": company_id, "suggestions": [i.model_dump() for i in items]},
+    }
+
+
+def _handle_sync_company_workspace(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    company_id = int(payload["company_id"])
+    res = resources_service.sync_company_workspace(
+        ctx.db,
+        ctx.vault,
+        company_id,
+        mode=str(payload.get("mode") or "apply"),  # type: ignore[arg-type]
+        conflict_policy=str(payload.get("conflict_policy") or "preserve_local"),  # type: ignore[arg-type]
+        agent_run_id=ctx.run_id,
+    )
+    return {
+        "summary": (
+            f"Workspace sync for {res.company_name} ({res.sync_mode}): {res.status} — "
+            f"{res.files_created} created, {res.files_updated} updated, "
+            f"{res.conflicts_detected} conflicts, {res.orphaned_files_detected} local untracked."
+        ),
         "data": res.model_dump(),
     }
 
@@ -553,6 +590,50 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_refresh_company_sources,
+            ),
+            TaskDefinition(
+                task_id="resource_manager.suggest_resources",
+                agent_name="ResourceManager",
+                display_name="Collect Resource Suggestions from Research",
+                description="Stages discovered public documentation, blog, and GitHub links into a review queue without auto-saving.",
+                category="resource_management",
+                input_schema=CompanyIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_suggest_resources,
+            ),
+            TaskDefinition(
+                task_id="resource_manager.sync_company_workspace",
+                agent_name="WorkspaceSyncer",
+                display_name="Synchronize Company 06_Resources Workspace",
+                description="Controlled bidirectional SHA-256 sync between SQLite resources and Companies/<Slug>/06_Resources/.",
+                category="resource_management",
+                input_schema=WorkspaceSyncTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_sync_company_workspace,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

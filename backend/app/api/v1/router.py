@@ -24,6 +24,7 @@ from app.api.v1.profile import router as profile_router
 from app.api.v1.project_analysis import router as project_analysis_router
 from app.api.v1.project_ranking import router as project_ranking_router
 from app.api.v1.requirements import router as requirements_router
+from app.api.v1.resources import router as resources_router
 from app.api.v1.resumes import router as resumes_router
 from app.api.v1.scoring import router as scoring_router
 from app.api.v1.search import router as search_router
@@ -44,6 +45,7 @@ api_v1_router.include_router(eligibility_router)
 api_v1_router.include_router(scoring_router)
 api_v1_router.include_router(applications_router)
 api_v1_router.include_router(followups_router)
+api_v1_router.include_router(resources_router)
 api_v1_router.include_router(companies_router)
 api_v1_router.include_router(company_research_router)
 api_v1_router.include_router(ats_router)

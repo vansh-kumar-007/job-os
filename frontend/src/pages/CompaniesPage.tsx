@@ -21,6 +21,7 @@ import { MetricCard } from "../components/MetricCard";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { AtsBoardPanel } from "../components/AtsBoardPanel";
 import { CompanyResearchPanel } from "../components/CompanyResearchPanel";
+import { CompanyResourcesSyncPanel } from "../components/CompanyResourcesSyncPanel";
 import { StatusBadge } from "../components/StatusBadge";
 
 function splitCsv(raw: string): string[] {
@@ -864,6 +865,15 @@ export function CompaniesPage() {
                     companyId={selectedDetail.id}
                     companyName={selectedDetail.name}
                     onResearched={() => void loadCompanies(selectedDetail.id)}
+                  />
+                </div>
+
+                <div className="border-t border-[var(--border-subtle)] pt-4">
+                  <CompanyResourcesSyncPanel
+                    key={`resources-${selectedDetail.id}`}
+                    companyId={selectedDetail.id}
+                    companyName={selectedDetail.name}
+                    onSynced={() => void loadCompanies(selectedDetail.id)}
                   />
                 </div>
 

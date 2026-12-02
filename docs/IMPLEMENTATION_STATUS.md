@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-03 (Milestone `P6.03` — Quarantined Public Company Research Intelligence)  
+> **Last Verified:** 2026-12-03 (Milestone `P6.04` — Phase 6 Complete: Resource Manager & Controlled Workspace Sync)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -52,7 +52,7 @@
 | `P6.01` | Phase 6 | Central Orchestrator, `agent_runs` Ledger & AI Router + PII Gate | **Verified** | `0021_agent_orchestrator_and_ledger.sql`, TaskRegistry, Bounded Queue + Crash Recovery, Deterministic/Ollama/Gemini Free (`gemini-3.5-flash-lite` free verified), Secret/PII Gate + one-time approval, `AiAgentsPage` & `AgentActivityPage`, `pytest` `93/93`, `vitest` `26/26` |
 | `P6.02` | Phase 6 | Ollama Hardware Benchmark Harness (RTX 3050 6 GB) | **Verified** | `0022_ollama_benchmarks.sql`, synthetic `bench_v1.0` trials, `nvidia-smi` VRAM + RAM/disk headroom checks, `keep_alive: 0` sequential unload, zero auto-install/pull, `/api/v1/agents/benchmarks/*`, `OllamaBenchmarkPanel`, `pytest` `100/100`, `vitest` `28/28` |
 | `P6.03` | Phase 6 | Prompt-Injection Quarantined Public Company Research | **Verified** | `0023_company_research.sql` (+ `company_research_fts`), SSRF/redirect/robots/content-type/rate-limit guard, `<untrusted_data>` quarantine, `<= 25`-word excerpts, `Verified`/`Likely`/`Unverified`, human-edit preservation, `/research` & `CompanyResearchPanel`, `pytest` `105/105`, `vitest` `29/29` |
-| `P6.04` | Phase 6 | Resource Manager & Company Workspace Sync | **Planned** | Final milestone in Phase 6 Batch 2 |
+| `P6.04` | Phase 6 | Resource Manager & Company Workspace Sync (`06_Resources/`) | **Verified** | `0024_resources_and_workspace_sync.sql`, global URL dedup, `free`/`freemium`/`paid` tiers, SHA-256 vault uploads, suggestion review queue, bidirectional `06_Resources/` sync protecting manual edits & importing untracked files, `/resources` & `CompanyResourcesSyncPanel`, `pytest` `108/108`, `vitest` `31/31` |
 | `P7.01`–`P7.05` | Phase 7 | Resume Intelligence (LaTeX Preservation & PDF QA) | **Planned** | Original `.tex` preservation, PDF QA, `job_id` traceability |
 | `P8.01`–`P8.03` | Phase 8 | Skills, Gap Analysis & Shared Learning Tracks | **Planned** | Shared cross-job skill tracks & assessments |
 | `P9.01`–`P9.03` | Phase 9 | Interview Preparation Center | **Planned** | Project deep dives & 1-question interactive mock interviews |

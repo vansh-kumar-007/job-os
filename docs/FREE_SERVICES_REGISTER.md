@@ -62,4 +62,4 @@
 | **Llama 3.2** (`1B` / `3B`) | ~1.3–2.0 GB | `3B`: Comfortable in 6GB VRAM | **Llama Community License** (Custom Conditional) | 700M MAU commercial cap; must display `"Built with Llama"` if redistributing/UI-publishing; cannot train competing LLMs |
 | **Gemma** (`Gemma 2/3` `2B`/`4B`) | ~1.6–3.0 GB | `4B`: Fits 6GB VRAM (benchmark in `P6.02`) | **Google Gemma Terms of Use** (newer Gemma 4 shifting to Apache 2.0; verify exact tag) | Custom acceptable-use policy & redistribution terms |
 
-*Before locking a default Ollama model in `P6.02`, we will verify the exact pulled model tag's license file on `ollama.com/library/<model>` and benchmark latency/VRAM/JSON adherence on this machine.*
+*Before locking a default Ollama model, the `P6.02` benchmark harness verifies the installed model tag's license and measures latency, VRAM peak, and structured JSON adherence on this machine.*

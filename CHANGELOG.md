@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 6 (`P6.04`):** Resource Manager (`free`/`freemium`/`paid` distinction) & Bidirectional Company `06_Resources/` Workspace Synchronization.
+- **Phase 7 (`P7.01`–`P7.05`):** Resume Intelligence (Portable LaTeX setup, JD evidence mapping, template-preserving `.tex` tailoring & PDF QA).
+
+---
+
+## [0.6.3-p6.04] — 2026-12-03 (Milestone P6.04 — Verified)
+
+### Added
+- Added forward-only migration `0024_resources_and_workspace_sync.sql` creating `resources`, `resource_company_links`, `resource_job_links`, `resource_skill_links`, `resource_certification_links`, `resource_suggestions`, `resource_file_records`, `workspace_sync_runs`, and `workspace_sync_items`.
+- Implemented `backend/app/services/resources_service.py` + `schemas/resources.py` + `api/v1/resources.py`:
+  - Global deduplicated resource catalog classifying `free`, `free_course_paid_certificate`, `freemium`, `paid`, and `unknown`; links cleanly across companies, jobs, skills, and certifications without URL duplication.
+  - Safe local file vault uploads (`ALLOWED_RESOURCE_EXTENSIONS`, empty/traversal/Windows-reserved validation, SHA-256 verification) and non-destructive DB deletion (`deleted_db_preserved_disk`).
+  - Staged company research suggestions queue (`collect-suggestions` + `approve`/`reject` review) integrated with `AgentOrchestrator` (`resource_manager.suggest_resources`).
+  - Controlled bidirectional `Companies/<Slug>/06_Resources/` synchronization (`resource_manager.sync_company_workspace`) supporting preview-before-apply, category subfolders, `Resources_Index.md`, `resource_manifest.json`, SHA-256 conflict detection preserving manual disk edits, broken tree repair, explicit import of discovered local files, and batch `POST /api/v1/companies/sync-all`.
+- Added `/resources` (`ResourcesPage.tsx`) and embedded `CompanyResourcesSyncPanel.tsx` inside `CompaniesPage.tsx`.
+
+### Verified
+- Backend `pytest`: **`108 passed`** (including full Phase 6 Batch 2 integrated E2E); `D:\JobOS_Data\System\job_os.db` cleanly migrated across all `24` migrations (`integrity: ok`, `fk: []`).
+- Frontend `vitest run`: **`31 passed` across 25 files** + `tsc -b && vite build` (`1704 modules`).
 
 ---
 
