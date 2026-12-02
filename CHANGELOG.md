@@ -8,7 +8,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 3 (`P3.02`–`P3.03`):** Daily Command Center Overview UI (funnel, weekly activity, eligible opportunities queue) and Global FTS5 Search / Reusable Filtering & Sorting.
+- **Phase 3 (`P3.03`):** Global cross-entity FTS5 search (`Ctrl+K`), reusable multi-page filtering, allowlisted sorting, and paginated lists.
+
+---
+
+## [0.3.0-p3.02] — 2026-12-02 (Milestone P3.02 — Verified)
+
+### Added
+- Added `GET /api/v1/analytics/recent-activity` in `backend/app/api/v1/analytics.py` to feed chronological immutable transition cards on the Overview Command Center.
+- Upgraded `frontend/src/components/StatePanels.tsx` with standardized `DashboardSkeleton`, `ChartLoadingState`, `TableSkeleton`, and categorized `ErrorState` labels (`backend_offline`, `database`, `timeout`, `validation`, `network`) plus reset/retry controls.
+- Created `frontend/src/api/analytics.ts` and shared Heritage & Forest visualization components `frontend/src/components/dashboard/FunnelChartPanel.tsx` (10-stage funnel, entity separation badges, hover tooltips, click-through filter routes, conversion cards) and `frontend/src/components/dashboard/WeeklyActivityChart.tsx` (weekly bar chart with selectable activity series, marker keys beyond color, and week-window selector).
+- Transformed `frontend/src/pages/OverviewPage.tsx` into the Daily Career Command Center with 6 top KPI cards (honest `"Baseline building"` fallback on insufficient baseline), Interactive Funnel & Weekly Chart, Daily Action Queue, Eligible & Needs-Review Opportunities Queue with priority sorting & closing-soon filters, Recent Application Activity, lightweight timeframe/density personalization, data-freshness timestamp, and independent per-section error isolation.
+
+### Verified
+- Backend `pytest` (`test_p3_01_analytics.py`): `3 passed` (full suite passes with added `/recent-activity` route).
+- Frontend `tsc -b && vite build` (`1671` modules) + `vitest run`: **`13 passed` across 9 test files** (`OverviewPage.test.tsx` verifying live SQL data, partial API error isolation & retry, eligible/needs-review filter switching, and empty-database positive states).
 
 ---
 

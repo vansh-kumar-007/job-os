@@ -39,7 +39,8 @@
 | `P2.08` | Phase 2 | 16-State Applications Tracker & Immutable Event History | **Verified** | `0009_applications.sql` (DB immutability triggers), `application_states.py` (16 states + `outcome_disposition`), `ApplicationsPage` (List/Kanban/Table), `JobDetailPage` start flow, `pytest` `52/52`, `vitest` `10/10` |
 | `P2.09` | Phase 2 | Follow-Up Date Rules, Timezone & Due Reminders | **Verified** | `0010_follow_ups.sql`, `Asia/Kolkata` timezone helper & Settings preference, `followups_service.py` (buckets/suggestions/stale flags/queue), `FollowUpsPage` & live `OverviewPage` action queue, `pytest` `54/54`, `vitest` `11/11` |
 | `P3.01` | Phase 3 | Database-Backed KPIs, Funnel & Analytics APIs | **Verified** | `0011_analytics_indexes.sql`, `analytics_service.py` (`/analytics/overview`, `/kpis`, `/funnel`, `/activity`, `/eligible-queue`, `/follow-ups`), `ANALYTICS_METRICS.md`, `pytest` `57/57` |
-| `P3.02`–`P3.03` | Phase 3 | Overview Dashboard UI & Global Search/Filtering | **Planned** | Active Phase 3 Batch |
+| `P3.02` | Phase 3 | Daily Command Center UI & Activity Charts | **Verified** | `OverviewPage.tsx` (6 KPIs, Daily Action Queue, Eligible Queue filters, Recent Activity), `FunnelChartPanel`, `WeeklyActivityChart`, `StatePanels` skeletons/errors, `vitest` `13/13` |
+| `P3.03` | Phase 3 | Global FTS5 Search, Reusable Filtering & Sorting | **Planned** | Final milestone in active Phase 3 Batch |
 | `P4.01`–`P4.04` | Phase 4 | Automated Job Discovery & Deduplication | **Planned** | Greenhouse/Lever/Ashby, Remotive/Himalayas/Jobicy/Muse, CSV, dedup |
 | `P5.01`–`P5.04` | Phase 5 | Career Vault Docs & GitHub Portfolio Intelligence | **Planned** | Master `.pdf`/`.tex` ingestion, `vansh-kumar-007` code/commit inspection |
 | `P6.01`–`P6.04` | Phase 6 | Company Intelligence & Central Orchestrator | **Planned** | `agent_runs`, RTX 3050 Ollama benchmark, Gemini Free PII gate, cited company research |

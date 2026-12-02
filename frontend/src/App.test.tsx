@@ -261,12 +261,15 @@ describe("JOB OS Frontend Foundation", () => {
             }),
           );
         }
-        return Promise.resolve(
-          new Response(JSON.stringify(MOCK_HEALTH), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
-        );
+        if (url.endsWith("/health")) {
+          return Promise.resolve(
+            new Response(JSON.stringify(MOCK_HEALTH), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+          );
+        }
+        return Promise.resolve(new Response("{}", { status: 404 }));
       }),
     );
 

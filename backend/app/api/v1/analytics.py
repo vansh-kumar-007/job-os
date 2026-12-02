@@ -10,6 +10,7 @@ from app.schemas.analytics import (
     AnalyticsOverviewResponse,
     ApplicationFunnelResponse,
     EligibleQueueResponse,
+    RecentApplicationActivityItem,
     WeeklyActivityResponse,
 )
 from app.schemas.followups import DashboardActionQueueResponse
@@ -18,6 +19,7 @@ from app.services.analytics_service import (
     get_eligible_job_queue,
     get_funnel,
     get_kpis,
+    get_recent_application_activity,
     get_weekly_activity,
 )
 from app.services.followups_service import get_dashboard_action_queue
@@ -105,3 +107,12 @@ def read_eligible_queue(
 def read_analytics_followups(request: Request) -> DashboardActionQueueResponse:
     db: DatabaseManager = request.app.state.db
     return get_dashboard_action_queue(db)
+
+
+@router.get("/recent-activity", response_model=list[RecentApplicationActivityItem])
+def read_recent_application_activity(
+    request: Request,
+    limit: int = Query(default=12, ge=1, le=50),
+) -> list[RecentApplicationActivityItem]:
+    db: DatabaseManager = request.app.state.db
+    return get_recent_application_activity(db, limit=limit)
