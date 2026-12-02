@@ -8,7 +8,25 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 3 (`P3.01`–`P3.03`):** Master Dashboard KPI/funnel analytics endpoints & global FTS5 search (ready for next authorization).
+- **Phase 3 (`P3.02`–`P3.03`):** Daily Command Center Overview UI (funnel, weekly activity, eligible opportunities queue) and Global FTS5 Search / Reusable Filtering & Sorting.
+
+---
+
+## [0.3.0-p3.01] — 2026-12-02 (Milestone P3.01 — Verified)
+
+### Added
+- Added forward-only migration `0011_analytics_indexes.sql` (`idx_jobs_active_created`, `idx_apps_status_activity`, `idx_app_events_app_state`, `idx_app_events_occurred`, `idx_follow_ups_completed_at`) for fast local KPI & funnel queries.
+- Added memoized timezone-aware UTC-to-local date helper `parse_utc_iso_to_local_date` and `@lru_cache` on `resolve_timezone` in `backend/app/core/helpers.py`.
+- Implemented deterministic SQL/Python analytics engine (`backend/app/services/analytics_service.py`, `backend/app/schemas/analytics.py`, `backend/app/api/v1/analytics.py`) providing `/api/v1/analytics/overview`, `/kpis`, `/funnel`, `/activity`, `/eligible-queue`, and `/follow-ups`:
+  - Separates distinct job counts from distinct application attempts and preserves cumulative stage reach across immutable `application_events`.
+  - Returns `null` with `status="zero_denominator"` on empty conversion denominators and `trend="insufficient_history"` when prior baselines do not exist.
+  - Groups weekly activity in configurable timezones (`Asia/Kolkata` default) across an 8-week default window.
+  - Excludes expired/closed/ineligible and actively applied jobs from the prioritized eligible queue while surfacing `needs_review` opportunities separately.
+- Documented exact metric names, numerators, denominators, timezone behavior, and priority formulas in `docs/ANALYTICS_METRICS.md`.
+
+### Verified
+- Backend `pytest`: `57 passed` (including `test_p3_01_analytics.py` validating empty-DB null conversion safety, cumulative `application_events` traversal, multi-attempt job/app separation, `Asia/Kolkata` Sunday-midnight rollover, `EXPLAIN QUERY PLAN` index usage, and `<500ms` runtime over 120 jobs).
+- Tested `0011_analytics_indexes` on disposable backup copy of `job_os_pre_p3.db` and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`total_applied = 11`, `integrity = ok`).
 
 ---
 

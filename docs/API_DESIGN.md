@@ -71,6 +71,7 @@
 - `GET /learning/tracks` · `POST /learning/tasks` · `PATCH /learning/tasks/{id}` — Shared skill tracks & daily/weekly plans.
 - `POST /interviews/start` · `POST /interviews/{id}/answer` · `GET /interviews/{id}` — Interactive 1-question-at-a-time mock interview session & project deep-dive prep.
 - `POST /automation/prepare` · `POST /automation/{run_id}/approve` — `approval_gated` Playwright autofill workflow & screenshot proof.
-- `GET /analytics/dashboard` · `GET /analytics/conversion` · `GET /analytics/readiness` — Real SQL-backed KPIs, funnel rates, and sample-size-labeled indicators.
+- `GET /analytics/overview` · `GET /analytics/kpis` · `GET /analytics/funnel` · `GET /analytics/activity` · `GET /analytics/eligible-queue` · `GET /analytics/follow-ups` — Real SQL-backed KPIs, historical `application_events` funnel, timezone-bucketed weekly trends, and prioritized eligible job queue (`P3.01`).
+- `GET /analytics/conversion` · `GET /analytics/readiness` *(Planned Phase 12)* — Extended conversion breakdowns and sample-size-labeled indicators.
 - `GET /agents/runs` — Orchestrator execution audit trail (`agent_runs`).
 - `POST /backups/create` · `GET /backups` · `POST /backups/restore` · `GET /export/{format}` — Hot SQLite + vault backup, restore drill, and CSV/JSON export.

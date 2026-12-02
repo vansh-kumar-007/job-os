@@ -109,7 +109,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P2.09` — Follow-up date management & due reminders — **Verified**
 
 ### Phase 3 — Master Dashboard & Daily Command Center
-- [ ] `P3.01` — Database-backed KPI and funnel aggregation endpoints — **Planned**
+- [x] `P3.01` — Database-backed KPI and funnel aggregation endpoints — **Verified**
 - [ ] `P3.02` — Overview dashboard UI (funnel, weekly activity, due follow-ups, eligible queue) — **Planned**
 - [ ] `P3.03` — Global search, filtering, sorting, and verified empty/error states — **Planned**
 

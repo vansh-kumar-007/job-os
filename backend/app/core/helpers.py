@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone, tzinfo
+from functools import lru_cache
 import json
 import re
 from urllib.parse import urlparse
@@ -30,6 +31,7 @@ _FALLBACK_TIMEZONES: dict[str, tzinfo] = {
 }
 
 
+@lru_cache(maxsize=64)
 def resolve_timezone(tz_name: str) -> tzinfo:
     """Resolve an IANA timezone name or fixed UTC offset cleanly without external network calls."""
     cleaned = (tz_name or "").strip()
@@ -67,6 +69,26 @@ def today_in_timezone(
     if base.tzinfo is None:
         base = base.replace(tzinfo=timezone.utc)
     return base.astimezone(tz).date()
+
+
+def parse_utc_iso_to_local_date(ts_iso: str | None, tz_name: str = "Asia/Kolkata") -> date | None:
+    """Convert an ISO-8601 UTC timestamp string (or calendar YYYY-MM-DD) into local date in tz_name."""
+    if not ts_iso or not ts_iso.strip():
+        return None
+    raw = ts_iso.strip()
+    if len(raw) == 10 and raw[4] == "-" and raw[7] == "-":
+        try:
+            return date.fromisoformat(raw)
+        except ValueError:
+            return None
+    try:
+        normalized = raw[:-1] + "+00:00" if raw.endswith("Z") else raw
+        dt = datetime.fromisoformat(normalized)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(resolve_timezone(tz_name)).date()
+    except ValueError:
+        return None
 
 
 def validate_hhmm_time(value: str | None, field_name: str = "due_time") -> str | None:
