@@ -8,7 +8,25 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 5 (`P5.01`):** Career Vault Master Resume (`.pdf` + `.tex`) Ingestion & Certifications Manager.
+- **Phase 5 (`P5.02`):** GitHub REST API Repository Discovery & Shallow Local Clone Manager (`vansh-kumar-007`).
+
+---
+
+## [0.5.0-p5.01] — 2026-12-02 (Milestone P5.01 — Verified)
+
+### Added
+- Added forward-only migration `0017_resume_vault_and_certifications.sql` (`resume_documents`, `resume_document_pairs`, `resume_extracted_facts`, `certifications`, `certification_skills`).
+- Implemented immutable Original Resume Vault (`backend/app/schemas/resumes.py`, `backend/app/services/resume_parser.py`, `backend/app/services/resume_vault_service.py`, `backend/app/api/v1/resumes.py`):
+  - Stores uploaded `.pdf` & `.tex` files immutably inside `D:\JobOS_Data\Career_Vault\Master_Resume\Original\vN\` with exact SHA-256 checksums, MIME/magic-header checks (`%PDF-`), and size limits.
+  - Extracts PDF metadata, page counts, hyperlinks (`/Annots` URIs), and readable text via lightweight pure-Python `pypdf==7.2.0`; flags blank/scanned PDFs (`scanned_manual_review`) without guessing OCR text; renders PNG visual preview pages via local Poppler `pdftoppm` (`E:\Win_Softwares\poppler-26.02.0`).
+  - Performs static, strictly non-executing LaTeX inspection (`\documentclass`, packages, layout macros, sections, hyperlinks, `\write18`/`\openout` security alerts) and PDF vs `.tex` token/section consistency comparison.
+  - Queues extracted candidate facts with source provenance for explicit user approval/editing before promoting `user_declared` skills or empty profile links.
+- Implemented Certifications & Credentials Manager (`backend/app/schemas/certifications.py`, `backend/app/services/certifications_service.py`, `backend/app/api/v1/certifications.py`) with free/paid cost tracking, certificate file upload into `Career_Vault/Certificates`, explicit verification proof gating, and `skill_evidence` linking without auto-inflating L4/L5 proficiency.
+- Built `ResumeVaultPage` (`/resumes`) and `CertificationsPage` (`/certifications`) frontend modules with API clients & Vitest coverage.
+
+### Verified
+- Backend `pytest`: **`77 passed`** (`test_p5_01_resume_certifications.py`).
+- Frontend `vitest run`: **`21 passed` across 16 test files** + `tsc -b && vite build` cleanly built.
 
 ---
 

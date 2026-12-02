@@ -170,8 +170,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Certifications",
     path: "/certifications",
     group: "CAREER",
-    phaseLabel: "Phase 5",
-    status: "planned",
+    phaseLabel: "Phase 5 (Active)",
+    status: "active",
     summary:
       "Credentials tracker distinguishing genuinely free courses/certificates from paid exams.",
     plannedCapabilities: [
@@ -184,10 +184,10 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Resume Vault",
     path: "/resumes",
     group: "CAREER",
-    phaseLabel: "Phase 5 (Ingestion) · Phase 7 (Tailoring)",
-    status: "planned",
+    phaseLabel: "Phase 5 (Ingestion Active) · Phase 7 (Tailoring)",
+    status: "active",
     summary:
-      "Original PDF/LaTeX master resume storage, job-traceable tailored .tex/.pdf generation, and PDF QA checks.",
+      "Original PDF/LaTeX master resume storage, static consistency checks, and fact review.",
     plannedCapabilities: [
       "Preserve original LaTeX layout and typography",
       "Evidence-traced bullet adjustments & keyword coverage report",

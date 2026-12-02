@@ -88,6 +88,13 @@
 - `GET /follow-ups` · `POST /follow-ups` · `GET /follow-ups/{id}` · `PATCH /follow-ups/{id}` · `DELETE /follow-ups/{id}` — Full follow-up CRUD with duplicate guards (`409`) and reschedule support (`P2.09`).
 - `POST /follow-ups/{id}/complete` · `POST /follow-ups/{id}/dismiss` · `POST /follow-ups/{id}/snooze` · `POST /follow-ups/{id}/reopen` — Reminder lifecycle transitions (`P2.09`).
 
+### Career Vault: Master Resume & Certifications (Phase 5 — `P5.01`)
+- `GET /resumes/pairs` · `POST /resumes/upload` · `POST /resumes/pairs/associate` · `GET /resumes/pairs/{pair_id}` — Immutable `.pdf`/`.tex` original uploads (`<=15 MiB`/`<=2 MiB`), static parsing, Poppler previews, and consistency diff reports.
+- `POST /resumes/facts/{fact_id}/review` — Explicit user approval/edit/rejection before promoting extracted resume facts to Career Vault.
+- `GET /resumes/documents/{doc_id}/download` · `GET /resumes/documents/{doc_id}/preview/{page_number}` — Download original resume files or view rendered PNG previews.
+- `GET /certifications` · `POST /certifications` · `GET /certifications/{id}` · `PATCH /certifications/{id}` · `DELETE /certifications/{id}` — Credential tracker with free/paid classification & explicit verification gating.
+- `POST /certifications/{id}/document` · `GET /certifications/{id}/document` · `POST /certifications/{id}/skills` · `DELETE /certifications/{id}/skills/{skill_id}` — Safe proof archival and `skill_evidence` linking.
+
 ### GitHub Portfolio Intelligence (Phase 5)
 - `POST /github/scan` (SSE) — Sync repositories for `vansh-kumar-007`, perform shallow local clone + AST/dependency/test/commit inspection.
 - `GET /projects` · `GET /projects/{id}` · `PATCH /projects/{id}` — Verified project catalog and job-relevance ranking.

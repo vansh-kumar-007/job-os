@@ -15,7 +15,7 @@
 | **React + Vite + TypeScript + Tailwind + Recharts** | MIT | ₹0, no card | `pnpm` store in `E:\JobOS_Cache\pnpm\` | Local frontend bundle |
 | **Playwright + Chromium** | Apache 2.0 | ₹0, no card | `PLAYWRIGHT_BROWSERS_PATH=E:\JobOS_Cache\playwright\` | `approval_gated` mode; respects site TOS/CAPTCHAs |
 | **MiKTeX Portable or Tectonic** | FOSS / MIT | ₹0, no card | Cache in `E:\JobOS_Cache\latex\` | ~50 MB (Tectonic) or ~140 MB (MiKTeX Portable); engine chosen after inspecting user `.tex` |
-| **`pdfplumber` / `pypdfium2` / `poppler`** | MIT / Apache-2.0 / GPL | ₹0, no card | `poppler-26.02.0` already in `E:\Win_Softwares` | PDF text, links & visual QA |
+| **`pypdf` / `poppler`** | BSD-3-Clause / GPL | ₹0, no card | Pure-Python `pypdf==7.2.0` in `D:\JobOS\.venv`; `poppler-26.02.0` in `E:\Win_Softwares\poppler-26.02.0` | PDF text, `/URI` links & PNG visual preview (`pdftoppm`) |
 | **Git + Git Credential Manager** | GPLv2 / MIT | ₹0, no card | Configured locally (`vansh-kumar-007`) | Private GitHub repo hosting is free for individuals |
 
 ---

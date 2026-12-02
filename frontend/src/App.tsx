@@ -4,6 +4,7 @@ import { fetchHealth, type HealthResponse } from "./api/system";
 import { AppShell } from "./components/AppShell";
 import { NAV_ITEMS } from "./navigation";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
+import { CertificationsPage } from "./pages/CertificationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
 import { FollowUpsPage } from "./pages/FollowUpsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
@@ -11,6 +12,7 @@ import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { ResumeVaultPage } from "./pages/ResumeVaultPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SkillsPage } from "./pages/SkillsPage";
 
@@ -97,6 +99,14 @@ export function AppContent() {
         <Route
           path="/skills"
           element={<SkillsPage />}
+        />
+        <Route
+          path="/resumes"
+          element={<ResumeVaultPage />}
+        />
+        <Route
+          path="/certifications"
+          element={<CertificationsPage />}
         />
         <Route
           path="/settings"

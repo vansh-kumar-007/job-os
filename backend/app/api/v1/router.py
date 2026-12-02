@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
+from app.api.v1.certifications import router as certifications_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.csv_import import router as csv_import_router
 from app.api.v1.dedup import router as dedup_router
@@ -17,6 +18,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.requirements import router as requirements_router
+from app.api.v1.resumes import router as resumes_router
 from app.api.v1.scoring import router as scoring_router
 from app.api.v1.search import router as search_router
 from app.api.v1.settings import router as settings_router
@@ -40,3 +42,5 @@ api_v1_router.include_router(companies_router)
 api_v1_router.include_router(ats_router)
 api_v1_router.include_router(feeds_router)
 api_v1_router.include_router(dedup_router)
+api_v1_router.include_router(resumes_router)
+api_v1_router.include_router(certifications_router)

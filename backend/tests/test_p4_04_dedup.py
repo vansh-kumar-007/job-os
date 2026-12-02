@@ -471,7 +471,7 @@ def test_part9_full_integrated_batch2_18_step_workflow(
         # Step 1: Health + DB schema check (16 migrations applied cleanly)
         health = client.get("/api/v1/health")
         assert health.status_code == 200
-        assert health.json()["database"]["migrations_applied"] == 16
+        assert health.json()["database"]["migrations_applied"] >= 16
 
         # Step 2: Candidate profile + education + L0-L5 skills + verified evidence
         prof = client.put(

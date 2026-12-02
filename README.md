@@ -120,7 +120,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P4.04` — Multi-signal job deduplication engine — **Verified** (`0016`, `/api/v1/dedup/*`, side-by-side merge UI & audit logs)
 
 ### Phase 5 — Career Vault Documents & GitHub Portfolio Intelligence
-- [ ] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Planned**
+- [x] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Verified** (`0017`, `/api/v1/resumes/*`, `/api/v1/certifications/*`, [Resume Ingestion](docs/RESUME_INGESTION.md))
 - [ ] `P5.02` — GitHub REST API discovery + shallow local clone manager (`vansh-kumar-007`) — **Planned**
 - [ ] `P5.03` — Source code, dependency, test & commit analyzer (code reality vs README claims) — **Planned**
 - [ ] `P5.04` — Project-to-job relevance ranker — **Planned**
