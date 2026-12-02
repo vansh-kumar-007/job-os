@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 1 In Progress (`P1.05` Verified — React + Vite + TypeScript frontend shell with Heritage & Forest design system).  
+> **Status:** Phase 1 Complete (`P1.01`–`P1.06` Verified — Full Foundation operational locally). Next: Phase 2 (`P2.01`–`P2.09` Early Usable Career & Application Core).  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -31,7 +31,7 @@ Status taxonomy used across all JOB OS trackers:
 | Area | Current State | Notes |
 | :--- | :--- | :--- |
 | **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
-| **Phase 1: Project Foundation** | **In progress** | `P1.01`–`P1.05` **Verified** (`.venv`, FastAPI, SQLite WAL, Vault manager, React/Tailwind Heritage & Forest UI). Next (`P1.06`): `/settings` & full E2E integration. |
+| **Phase 1: Project Foundation** | **Verified** | All milestones `P1.01`–`P1.06` verified: Python 3.13 `.venv`, FastAPI `/health` & `/settings`, SQLite WAL migrations, secure `D:\JobOS_Data` vault, Heritage & Forest React UI, and live E2E smoke test. |
 | **Phase 2–3: Early Usable Career Core & Dashboard** | **Planned** | Profile CRUD, URL/JD import, Company folder auto-gen, deterministic eligibility/fit score, app tracker, follow-ups, live overview. |
 | **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
 
@@ -95,7 +95,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P1.03` — Initialize SQLite (`WAL`, `foreign_keys=ON`) + versioned SQL migration runner — **Verified**
 - [x] `P1.04` — Implement `JOBOS_DATA_DIR` external filesystem workspace manager with path-traversal protection — **Verified**
 - [x] `P1.05` — Initialize React + Vite + TypeScript + Tailwind frontend with Heritage & Forest shell & routing — **Verified**
-- [ ] `P1.06` — Add `/health` and `/settings` API endpoints + foundation unit/API/UI tests — **Planned**
+- [x] `P1.06` — Add `/health` and `/settings` API endpoints + foundation unit/API/UI tests — **Verified**
 
 ### Phase 2 — Early Usable Career & Application Core
 - [ ] `P2.01` — Candidate profile & education CRUD (editable Career Vault baseline) — **Planned**
@@ -184,16 +184,22 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ## Installation & Running
 
-> **Runtime Status:** Isolated Python `3.13.13` virtual environment (`D:\JobOS\.venv`) and `E:\JobOS_Cache\*` / `E:\JobOS_Models` are configured (`P1.01`). Application backend/frontend code begins in **`P1.02`–`P1.06`**.
+> **Phase 1 Foundation Operational:** Both backend (`FastAPI`) and frontend (`React + Vite`) run locally using `D:\JobOS\.venv`, `D:\JobOS_Data\`, and `E:\JobOS_Cache\*`.
 
-Verified local environment setup (`P1.01`):
-1. Copy `.env.example` to `.env` (already configured locally in `D:\JobOS\.env` and User environment variables).
-2. Create isolated Python 3.13 environment via `uv venv --python 3.13 --no-python-downloads D:\JobOS\.venv` (leaves global Python `3.14.5` untouched).
-3. Activate in PowerShell via `D:\JobOS\.venv\Scripts\Activate.ps1` (verifies Python `3.13.13` with `SQLite 3.51.2`).
-4. Backend/frontend dependency installation and local server startup commands (`http://127.0.0.1:8000` and `http://127.0.0.1:5173`) will be added in `P1.02`–`P1.06`.
+1. **Environment:** Ensure `.env` exists (copied from `.env.example`) and User environment variables point `JOBOS_DATA_DIR=D:\JobOS_Data` and heavy caches to `E:\JobOS_Cache\*`.
+2. **Backend (Terminal 1):**
+   ```powershell
+   D:\JobOS\.venv\Scripts\Activate.ps1
+   uvicorn app.main:app --app-dir D:\JobOS\backend --host 127.0.0.1 --port 8000
+   ```
+3. **Frontend (Terminal 2):**
+   ```powershell
+   pnpm --dir D:\JobOS\frontend dev
+   ```
+4. Open **`http://127.0.0.1:5173`** in your browser (`Vite` proxies `/api` to `http://127.0.0.1:8000`).
 
-## Known Limitations (Current Phase 1.01 State)
+## Known Limitations (Post-Phase 1 State)
 
-- Application backend (`P1.02+`), database migrations (`P1.03`), and frontend UI (`P1.05`) do not exist yet.
-- Major Indian job portals (Naukri, LinkedIn, Indeed, Wellfound, Internshala, Unstop, Foundit, Cutshort) lack free open candidate APIs and forbid scraping; permanent manual URL/JD/CSV import handles these sources compliantly.
-- `C:` drive free space (~2.21 GB free during `P1.01`) requires strict adherence to the configured `E:` cache and `D:` data environment variables.
+- Career modules (Profile CRUD, Job Import, Eligibility/Fit Scoring, Company Intelligence, Resume Tailoring, Learning, Interviews, Automation, Analytics) are **Planned** for Phases 2–12; sidebar views show truthful `Planned` roadmap cards until built.
+- Major Indian job portals (Naukri, LinkedIn, Indeed, Wellfound, Internshala, Unstop, Foundit, Cutshort) lack free open candidate APIs and forbid scraping; permanent manual URL/JD/CSV import arrives in Phase 2 (`P2.03`).
+- `C:` drive free space (~`2.18`–`2.22 GB` free) requires keeping all caches (`UV_CACHE_DIR`, `pnpm_config_*`, `PLAYWRIGHT_BROWSERS_PATH`, `OLLAMA_MODELS`, `JOBOS_LATEX_CACHE_DIR`) on `E:`.

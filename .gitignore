@@ -32,6 +32,7 @@ dist-ssr/
 .vite/
 .pnpm-store/
 *.local
+*.tsbuildinfo
 
 # === Local Career Data & Backups (Primary storage is JOBOS_DATA_DIR=D:\JobOS_Data) ===
 data/

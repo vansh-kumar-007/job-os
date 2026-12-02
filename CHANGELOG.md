@@ -8,7 +8,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 1 (`P1.06`):** `/api/v1/settings` endpoints, full frontend-backend live integration, and end-to-end verification tests.
+- **Phase 2 (`P2.01`–`P2.09`):** Early Usable Career & Application Core (Profile CRUD, Skills matrix, Manual URL/JD import, Auto `Companies/` workspace creation, Requirements, Deterministic Eligibility, Explainable Fit Score, 16-state Application tracker & immutable `application_events`, Follow-up reminders).
+
+---
+
+## [0.1.0-p1.06] — 2026-12-02 (Milestone P1.06 — Phase 1 Foundation Complete & Verified)
+
+### Added / Fixed
+- Implemented SQLite-persisted preference service (`backend/app/services/settings_service.py`) and `GET`/`PATCH /api/v1/settings` endpoints (`backend/app/api/v1/settings.py`) with strict Pydantic validation and zero secret exposure.
+- Fixed Windows `os.access` false-positive writability check in `backend/app/api/v1/health.py` (`_probe_data_dir`) so unwritable directories accurately report `writable: false`.
+- Added `*.tsbuildinfo` to `.gitignore` and untracked `frontend/tsconfig.tsbuildinfo`.
+
+### Verified
+- Backend `pytest`: `20 passed` across `test_p1_02_foundation.py`, `test_p1_03_database.py`, `test_p1_04_vault.py`, and `test_p1_06_integration.py`.
+- Frontend `tsc -b && vite build` + `vitest run`: `4 passed` covering live health render, route navigation, offline fallback, Charcoal/Parchment theme switch, `Ctrl+K` quick jump, and `PATCH /api/v1/settings`.
+- Live Simultaneous Smoke Test (`uvicorn` on `127.0.0.1:8000` + `vite` on `127.0.0.1:5173`): verified `/api/v1/health` (`status=ok`, `D:\JobOS_Data\System\job_os.db`, WAL + FK ON), Vite `/api` proxy, live `PATCH /api/v1/settings` persistence, CORS allow/reject rules, and JSON startup logs in `D:\JobOS_Data\System\Agent_Logs\job_os.log`.
 
 ---
 

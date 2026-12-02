@@ -117,6 +117,57 @@ describe("JOB OS Frontend Foundation", () => {
     expect(screen.getByText(/vansh-kumar-007/)).toBeInTheDocument();
   });
 
+  it("persists Settings preferences via PATCH /api/v1/settings", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/health")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(MOCK_HEALTH), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      if (url.endsWith("/settings") && init?.method === "PATCH") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ...MOCK_SETTINGS,
+              preferences: { ...MOCK_SETTINGS.preferences, theme: "dark" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.endsWith("/settings")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(MOCK_SETTINGS), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText("API: Connected")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("link", { name: /Settings/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Secrets Masked")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^dark$/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText("Preferences saved to SQLite settings table."),
+      ).toBeInTheDocument();
+    });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+  });
+
   it("renders error state cleanly when backend is unreachable", async () => {
     vi.stubGlobal(
       "fetch",

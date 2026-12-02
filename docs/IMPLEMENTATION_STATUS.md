@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-02 (Milestone `P1.05`)  
+> **Last Verified:** 2026-12-02 (Milestone `P1.06` — Phase 1 Complete)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -28,8 +28,8 @@
 | `P1.03` | Phase 1 | SQLite WAL + versioned SQL migration runner | **Verified** | `test_p1_03_database.py` (`8/8` total passed); `D:\JobOS_Data\System\job_os.db` initialized & checked |
 | `P1.04` | Phase 1 | `JOBOS_DATA_DIR` file vault manager + `PathGuard` | **Verified** | `test_p1_04_vault.py` (`19/19` total passed); `D:\JobOS_Data\` initialized cleanly |
 | `P1.05` | Phase 1 | React + Vite + TS + Tailwind Heritage & Forest shell | **Verified** | `tsc -b && vite build` + `vitest run` (`3/3` passed); `E:\JobOS_Cache\pnpm\` used |
-| `P1.06` | Phase 1 | `/health`, `/settings` endpoints + foundation tests | **Planned** | Next milestone |
-| `P2.01`–`P2.09` | Phase 2 | Early Usable Career & Application Core | **Planned** | Profile, skills, manual URL/JD import, auto company folders, eligibility, explainable fit, 16-state app tracker, follow-ups |
+| `P1.06` | Phase 1 | `/health`, `/settings` endpoints + foundation tests | **Verified** | `pytest` `20/20`, `vitest` `4/4`, live `uvicorn`+`vite` E2E smoke test passed |
+| `P2.01`–`P2.09` | Phase 2 | Early Usable Career & Application Core | **Planned** | Next phase awaiting approval: profile, skills, manual URL/JD import, auto company folders, eligibility, explainable fit, 16-state app tracker, follow-ups |
 | `P3.01`–`P3.03` | Phase 3 | Master Dashboard & Command Center | **Planned** | SQL KPIs, funnel charts, FTS5 search |
 | `P4.01`–`P4.04` | Phase 4 | Automated Job Discovery & Deduplication | **Planned** | Greenhouse/Lever/Ashby, Remotive/Himalayas/Jobicy/Muse, CSV, dedup |
 | `P5.01`–`P5.04` | Phase 5 | Career Vault Docs & GitHub Portfolio Intelligence | **Planned** | Master `.pdf`/`.tex` ingestion, `vansh-kumar-007` code/commit inspection |

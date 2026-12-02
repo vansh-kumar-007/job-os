@@ -24,7 +24,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 - **`P1.03` [Verified]** — Initialize SQLite `3.50.4` (`WAL`, `foreign_keys=ON`) + forward SQL migration runner (`schema_migrations`).
 - **`P1.04` [Verified]** — Implement `JOBOS_DATA_DIR` (`D:\JobOS_Data\`) directory manager + strict `PathGuard` preventing traversal outside `JOBOS_DATA_DIR`.
 - **`P1.05` [Verified]** — Initialize React + Vite + TypeScript + Tailwind frontend (`frontend/`) with Heritage & Forest tokens and full sidebar shell (using `E:\JobOS_Cache\pnpm`).
-- **`P1.06` [Planned]** — Implement `/api/v1/health` and `/api/v1/settings` + unit, migration, path-jail, API, and frontend render tests.
+- **`P1.06` [Verified]** — Implement `/api/v1/health` and `/api/v1/settings` + unit, migration, path-jail, API, and frontend render tests.
 
 ---
 

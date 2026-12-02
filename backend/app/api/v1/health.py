@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import platform
 import shutil
 from datetime import datetime, timezone
@@ -34,7 +33,7 @@ def _probe_data_dir(path: Path) -> HealthDataDirStatus:
             probe_file.unlink(missing_ok=True)
             writable = True
         except OSError:
-            writable = os.access(path, os.W_OK)
+            writable = False
     return HealthDataDirStatus(path=str(path), exists=exists, writable=writable)
 
 

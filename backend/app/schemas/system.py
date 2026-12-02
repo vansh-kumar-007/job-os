@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ErrorDetail(BaseModel):
@@ -47,3 +47,20 @@ class HealthResponse(BaseModel):
     database: HealthDatabaseStatus
     disk_headroom: list[DiskDriveStatus]
     timestamp: str
+
+
+class UserPreferences(BaseModel):
+    theme: Literal["light", "dark"] = "light"
+    default_follow_up_days: int = Field(default=7, ge=1, le=90)
+    compact_tables: bool = False
+
+
+class SettingsUpdateRequest(BaseModel):
+    theme: Literal["light", "dark"] | None = None
+    default_follow_up_days: int | None = Field(default=None, ge=1, le=90)
+    compact_tables: bool | None = None
+
+
+class SettingsResponse(BaseModel):
+    runtime: dict[str, Any]
+    preferences: UserPreferences
