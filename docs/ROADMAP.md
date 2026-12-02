@@ -61,7 +61,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 - **`P5.01` [Verified]** — Original `.pdf` & `.tex` resume ingestion into `D:\JobOS_Data\Career_Vault\Master_Resume\` + Certifications manager (`0017_resume_vault_and_certifications.sql`, static LaTeX/PDF parser, Poppler PNG previews, fact review queue, skill evidence integration).
 - **`P5.02` [Verified]** — GitHub REST API repository discovery + shallow local clone manager (`vansh-kumar-007`, `0018_github_discovery_and_clones.sql`, rate-limit telemetry, depth=1 hooks/LFS-safe clones, dirty-tree protection).
 - **`P5.03` [Verified]** — Pure static code/dependency/test/commit analyzer (`0019_project_analysis.sql`, zero repo execution, versioned snapshots + diffs, 5-state README reality verification, user-confirmed `skill_evidence` linking, and personal contribution attribution; [docs/PROJECT_ANALYSIS.md](PROJECT_ANALYSIS.md)).
-- **`P5.04` [Planned]** — Role-specific project relevance ranker.
+- **`P5.04` [Verified]** — Deterministic project-to-job relevance ranker (`0020_project_relevance_ranking.sql`, `proj_rank_v1.0` 6-factor bounded `0`–`100` model, `ProjectRankingPanel` in `JobDetailPage`, Phase 7 tailoring brief & skill gaps; [docs/PROJECT_RELEVANCE_SCORING.md](PROJECT_RELEVANCE_SCORING.md)).
 
 ---
 

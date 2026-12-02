@@ -123,7 +123,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P5.01` — Original resume ingestion (`.pdf` visual reference + `.tex` source) & Certifications manager — **Verified** (`0017`, `/api/v1/resumes/*`, `/api/v1/certifications/*`, [Resume Ingestion](docs/RESUME_INGESTION.md))
 - [x] `P5.02` — GitHub REST API discovery + shallow local clone manager (`vansh-kumar-007`) — **Verified** (`0018`, `/api/v1/github/*`, [GitHub Integration](docs/GITHUB_INTEGRATION.md))
 - [x] `P5.03` — Source code, dependency, test & commit analyzer (code reality vs README claims) — **Verified** (`0019`, static AST/manifest/README verification, [Project Analysis](docs/PROJECT_ANALYSIS.md))
-- [ ] `P5.04` — Project-to-job relevance ranker — **Planned**
+- [x] `P5.04` — Project-to-job relevance ranker — **Verified** (`0020`, `/api/v1/jobs/{id}/projects/*`, [Project Relevance Scoring](docs/PROJECT_RELEVANCE_SCORING.md))
 
 ### Phase 6 — Company Intelligence & Research Engine
 - [ ] `P6.01` — Central orchestrator & `agent_runs` execution ledger + AI provider router (Deterministic / Ollama / Gemini Free + PII gate) — **Planned**
@@ -175,6 +175,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Resume Ingestion & Certifications (`P5.01`)](docs/RESUME_INGESTION.md)
 - [GitHub Integration (`P5.02`)](docs/GITHUB_INTEGRATION.md)
 - [Static Project Analysis (`P5.03`)](docs/PROJECT_ANALYSIS.md)
+- [Project Relevance Scoring (`P5.04`)](docs/PROJECT_RELEVANCE_SCORING.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

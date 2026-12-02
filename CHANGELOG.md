@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 5 (`P5.04`):** Project-to-Job Relevance Ranker.
+- **Phase 6 (`P6.01`):** Company Intelligence & Central Orchestrator Core (`agent_runs`, hardware-benchmarked local Ollama + opt-in Gemini Free router).
+
+---
+
+## [0.5.0-p5.04] — 2026-12-02 (Milestone P5.04 — Verified)
+
+### Added
+- Added forward-only migration `0020_project_relevance_ranking.sql` creating `job_project_ranking_runs`, `job_project_rankings`, and `job_project_ranking_factors`.
+- Implemented deterministic Project-to-Job Relevance Ranker (`proj_rank_v1.0` in `backend/app/schemas/project_ranking.py`, `backend/app/services/project_ranking_service.py`, `backend/app/api/v1/project_ranking.py`):
+  - Scores statically analyzed GitHub projects (`0`–`100` bounded) across 6 reproducible weighted factors without double counting, distinguishing verified code usage (`1.0x`) from manifest-only declarations (`0.45x`) and preventing false substring collisions via whole-token boundary matching.
+  - Produces explicit `unavailable_no_analyzed_projects` and `no_strong_match` states when prerequisites or alignment thresholds (`35.0+`) are not met.
+  - Generates resume-tailoring-ready `verified_talking_points`, `caution_notes`, `portfolio_skill_gaps`, and `tailoring_brief` grounded strictly in static code evidence while leaving original `.pdf`/`.tex` resume files untouched.
+- Integrated `ProjectRankingPanel` into `JobDetailPage` (`/jobs/:jobId`) and documented the formula in [docs/PROJECT_RELEVANCE_SCORING.md](docs/PROJECT_RELEVANCE_SCORING.md).
+
+### Verified
+- Backend `pytest`: **`83 passed`** (unit ranking precision + full Phase 5 `P5.01`–`P5.04` E2E pipeline).
+- Frontend `vitest run`: **`24 passed` across 19 test files** + `tsc -b && vite build` cleanly built.
 
 ---
 

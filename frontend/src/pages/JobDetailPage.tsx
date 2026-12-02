@@ -46,6 +46,7 @@ import {
 } from "../api/requirements";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MetricCard } from "../components/MetricCard";
+import { ProjectRankingPanel } from "../components/ProjectRankingPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -1173,6 +1174,8 @@ export function JobDetailPage() {
           </div>
         </section>
       </div>
+
+      <ProjectRankingPanel jobId={numericJobId} />
 
       <ConfirmDialog
         open={deleteTarget !== null}
