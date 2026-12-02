@@ -147,6 +147,48 @@ describe("JobDetailPage Requirements Workbench", () => {
           { status: 200 },
         );
       }
+      if (url === "/api/v1/jobs/1/fit" && method === "GET") {
+        return new Response(JSON.stringify({ job_id: 1, latest: null, history: [] }), {
+          status: 200,
+        });
+      }
+      if (url === "/api/v1/jobs/1/fit/evaluate" && method === "POST") {
+        return new Response(
+          JSON.stringify({
+            id: 60,
+            job_id: 1,
+            eligibility_assessment_id: 50,
+            formula_version: "fit_v1.0",
+            fit_score: 82.5,
+            raw_earned_points: 66.0,
+            evaluated_max_points: 80.0,
+            data_confidence_pct: 80.0,
+            eligibility_status_snapshot: "eligible",
+            priority_recommendation: "high_priority",
+            priority_reason: "Eligible candidate with high fit score (82.5/100, coverage 80.0%).",
+            disclaimer_note: "Does not guarantee an interview.",
+            evaluated_at: "2026-12-02T00:06:00Z",
+            factors: [
+              {
+                id: 1,
+                fit_assessment_id: 60,
+                factor_key: "mandatory_skills",
+                factor_label: "Mandatory Technical Skills",
+                max_weight: 35,
+                actual_match_ratio: 1,
+                earned_points: 35,
+                normalized_contribution: 43.75,
+                missed_points: 0,
+                polarity: "positive",
+                explanation: "Matched 1/1 mandatory technical skills.",
+                supporting_evidence: ["Python (L4, verified)"],
+                is_unknown: false,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
       return new Response("Not Found", { status: 404 });
     });
 
@@ -170,6 +212,11 @@ describe("JobDetailPage Requirements Workbench", () => {
     fireEvent.click(screen.getByRole("button", { name: /Run Eligibility Check/i }));
     await waitFor(() => {
       expect(screen.getByText(/Deterministic eligibility check completed: ELIGIBLE/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Calculate Fit Score/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Job Fit Score calculated: 82.5\/100/i)).toBeInTheDocument();
     });
   });
 });

@@ -1,6 +1,6 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 2 (`P2.01`–`P2.06` Verified, implementing `P2.07`–`P2.09`: Explainable Fit Scoring, 16-State Applications & Follow-ups).  
+> **Status:** Phase 2 (`P2.01`–`P2.07` Verified, implementing `P2.08`–`P2.09`: 16-State Applications & Follow-ups).  
 > **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
 
 ---
@@ -104,7 +104,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P2.04` — Company record creation + automatic `Companies/<Name>/` workspace folder generation — **Verified**
 - [x] `P2.05` — Job requirements storage (mandatory vs preferred skills, degree, batch, CGPA, YOE) — **Verified**
 - [x] `P2.06` — Deterministic eligibility checker — **Verified**
-- [ ] `P2.07` — Explainable job-fit scoring engine (`+/-` factor breakdown) — **Planned**
+- [x] `P2.07` — Explainable job-fit scoring engine (`+/-` factor breakdown) — **Verified**
 - [ ] `P2.08` — Application lifecycle tracker (16-state machine) & immutable `application_events` history — **Planned**
 - [ ] `P2.09` — Follow-up date management & due reminders — **Planned**
 

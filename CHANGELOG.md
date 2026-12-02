@@ -8,7 +8,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 2 (`P2.07`–`P2.09`):** Explainable Job-Fit Score (`+/-` factor ledger), 16-State Application tracker & immutable `application_events`, Follow-up reminders.
+- **Phase 2 (`P2.08`–`P2.09`):** 16-State Application tracker & immutable `application_events`, Follow-up reminders.
+
+---
+
+## [0.2.0-p2.07] — 2026-12-02 (Milestone P2.07 — Verified)
+
+### Added
+- Added sequential migration `0008_job_fit_assessments.sql` (`job_fit_assessments` & `job_fit_factors`).
+- Implemented deterministic explainable Job-Fit Scoring Engine (`fit_v1.0` in `backend/app/services/scoring_service.py`, `backend/app/schemas/scoring.py`, `backend/app/api/v1/scoring.py`) with 7 non-overlapping weighted factors totaling 100 nominal points (`mandatory_skills` 35, `preferred_skills` 15, `proficiency_alignment` 15, `evidence_strength` 15, `target_role_alignment` 10, `location_work_mode_alignment` 5, `experience_compatibility` 5), missing-data coverage normalization, strict Eligibility separation, and deadline-aware priority recommendations.
+- Added Explainable Job-Fit Score & Readiness panel inside `JobDetailPage.tsx` (`frontend/src/api/scoring.ts`, `frontend/src/pages/JobDetailPage.test.tsx`).
+
+### Verified
+- Backend `pytest`: `49 passed` (including `test_p2_07_scoring.py`: deterministic reproducibility, normalized mathematical sum check, evidence-strength delta, unknown-factor normalization, and high-fit-while-ineligible separation).
+- Frontend `tsc -b && vite build` (`1664` modules) + `vitest run`: `9 passed` across 6 test files.
+- Verified `0008_job_fit_assessments` on disposable backup copy and applied cleanly to live `D:\JobOS_Data\System\job_os.db` (`integrity = ok`).
 
 ---
 

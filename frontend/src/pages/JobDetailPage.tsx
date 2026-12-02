@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, ExternalLink, Pencil, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, Gauge, Pencil, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import {
   evaluateJobEligibility,
   fetchJobEligibility,
@@ -9,6 +9,12 @@ import {
   type EligibilityOverallStatus,
 } from "../api/eligibility";
 import { fetchJobDetail, type JobDetail } from "../api/jobs";
+import {
+  evaluateJobFit,
+  fetchJobFit,
+  type FitBundle,
+  type PriorityRecommendation,
+} from "../api/scoring";
 import {
   createRequirement,
   deleteRequirement,
@@ -92,6 +98,16 @@ function eligibilityItemBadge(status: EligibilityItemStatus): {
   };
 }
 
+function priorityBadgeProps(priority: PriorityRecommendation): {
+  label: string;
+  tone: "forest" | "sage" | "earth" | "charcoal";
+} {
+  if (priority === "high_priority") return { label: "High Priority", tone: "forest" };
+  if (priority === "medium_priority") return { label: "Medium Priority", tone: "sage" };
+  if (priority === "review_required") return { label: "Review Required", tone: "earth" };
+  return { label: "Low Priority", tone: "charcoal" };
+}
+
 interface ReqFormState {
   category_group: CategoryGroup;
   subcategory: string;
@@ -143,6 +159,8 @@ export function JobDetailPage() {
   const [reqBundle, setReqBundle] = useState<JobRequirementsBundle | null>(null);
   const [eligBundle, setEligBundle] = useState<EligibilityBundle | null>(null);
   const [evaluatingElig, setEvaluatingElig] = useState(false);
+  const [fitBundle, setFitBundle] = useState<FitBundle | null>(null);
+  const [evaluatingFit, setEvaluatingFit] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -168,17 +186,19 @@ export function JobDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const [jobData, bundle, eligData] = await Promise.all([
+      const [jobData, bundle, eligData, fitData] = await Promise.all([
         fetchJobDetail(numericJobId),
         fetchJobRequirements(numericJobId, {
           classification: classFilter,
           category_group: groupFilter,
         }),
         fetchJobEligibility(numericJobId).catch(() => null),
+        fetchJobFit(numericJobId).catch(() => null),
       ]);
       setJob(jobData);
       setReqBundle(bundle);
       setEligBundle(eligData);
+      setFitBundle(fitData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load job workbench.");
     } finally {
@@ -227,6 +247,26 @@ export function JobDetailPage() {
       });
     } finally {
       setEvaluatingElig(false);
+    }
+  };
+
+  const handleEvaluateFit = async () => {
+    setEvaluatingFit(true);
+    setFeedback(null);
+    try {
+      const report = await evaluateJobFit(numericJobId);
+      setFeedback({
+        kind: "ok",
+        text: `Job Fit Score calculated: ${report.fit_score}/100 (coverage ${report.data_confidence_pct}%, eligibility: ${report.eligibility_status_snapshot.toUpperCase()}).`,
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Job Fit scoring failed.",
+      });
+    } finally {
+      setEvaluatingFit(false);
     }
   };
 
@@ -550,6 +590,111 @@ export function JobDetailPage() {
                 {eligBundle.latest.rule_version}).
               </p>
             )}
+          </div>
+        )}
+      </section>
+
+      {/* Explainable Job-Fit Score Section (Kept Strictly Separate From Eligibility) */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif-heading text-lg font-semibold text-[var(--text-primary)]">
+              Explainable Job-Fit Score &amp; Readiness
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Deterministic weighted alignment across technical skills, verified evidence, and
+              preferences — kept separate from mandatory Eligibility.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {fitBundle?.latest && (
+              <StatusBadge
+                label={priorityBadgeProps(fitBundle.latest.priority_recommendation).label}
+                tone={priorityBadgeProps(fitBundle.latest.priority_recommendation).tone}
+              />
+            )}
+            <button
+              type="button"
+              disabled={evaluatingFit}
+              onClick={() => void handleEvaluateFit()}
+              className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-forest)] px-3.5 py-1.5 text-xs font-medium text-[#E9E2D0] hover:opacity-95 disabled:opacity-60"
+            >
+              <Gauge className="h-3.5 w-3.5" />
+              {evaluatingFit
+                ? "Scoring..."
+                : fitBundle?.latest
+                  ? "Recalculate Fit Score"
+                  : "Calculate Fit Score"}
+            </button>
+          </div>
+        </div>
+
+        {!fitBundle?.latest ? (
+          <p className="rounded border border-dashed border-[var(--border-subtle)] p-3 text-xs text-[var(--text-secondary)]">
+            No Job Fit Score calculated yet. Click <strong>Calculate Fit Score</strong> to inspect
+            traceable <code>+/-</code> factor contributions and data coverage.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <MetricCard
+                title="Eligibility Status"
+                value={eligibilityOverallClasses(fitBundle.latest.eligibility_status_snapshot).label}
+                subtitle="Independent mandatory gate"
+              />
+              <MetricCard
+                title="Job Fit Score"
+                value={`${fitBundle.latest.fit_score} / 100`}
+                subtitle={`${fitBundle.latest.raw_earned_points} / ${fitBundle.latest.evaluated_max_points} pts (${fitBundle.latest.formula_version})`}
+              />
+              <MetricCard
+                title="Data Confidence"
+                value={`${fitBundle.latest.data_confidence_pct}%`}
+                subtitle={fitBundle.latest.priority_reason}
+              />
+            </div>
+
+            <div className="space-y-2">
+              {fitBundle.latest.factors.map((factor) => {
+                const signColor = factor.is_unknown
+                  ? "text-zinc-600 dark:text-zinc-400"
+                  : factor.polarity === "positive"
+                    ? "text-emerald-800 dark:text-emerald-300"
+                    : "text-[#754B39]";
+                const prefix = factor.is_unknown
+                  ? "?"
+                  : factor.polarity === "positive"
+                    ? "+"
+                    : "-";
+                return (
+                  <div
+                    key={factor.id}
+                    className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className={`font-semibold ${signColor}`}>
+                        [{prefix}] {factor.factor_label}
+                      </span>
+                      <span className="font-mono-tabular text-[var(--text-primary)]">
+                        {factor.is_unknown
+                          ? `Unknown (0 / ${factor.max_weight} wt excluded)`
+                          : `+${factor.normalized_contribution}% norm (${factor.earned_points} / ${factor.max_weight} pts)`}
+                      </span>
+                    </div>
+                    <p className="text-[var(--text-secondary)]">{factor.explanation}</p>
+                    {factor.supporting_evidence.length > 0 && (
+                      <p className="text-[11px] text-[#354C3C]">
+                        Evidence: {factor.supporting_evidence.join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {fitBundle.latest.disclaimer_note}
+            </p>
           </div>
         )}
       </section>

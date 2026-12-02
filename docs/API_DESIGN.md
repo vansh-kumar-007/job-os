@@ -38,7 +38,8 @@
 - `POST /jobs` · `GET /jobs` · `GET /jobs/{id}` · `PATCH /jobs/{id}` · `DELETE /jobs/{id}` — Save reviewed jobs, auto-link company workspace & archive JD snapshot cleanly.
 - `GET /jobs/{id}/requirements` · `POST /jobs/{id}/requirements/extract` · `POST /jobs/{id}/requirements` · `PATCH /jobs/{id}/requirements/{req_id}` · `DELETE /jobs/{id}/requirements/{req_id}` — Structured requirements management & provenance (`P2.05`).
 - `GET /jobs/{id}/eligibility` · `POST /jobs/{id}/eligibility/evaluate` — Rule-based deterministic eligibility evaluation & snapshot history (`P2.06`).
-- `POST /jobs/import/csv` *(Planned Phase 4)* · `POST /jobs/discover/run` *(Planned Phase 4)* · `POST /jobs/{id}/recalculate-fit` *(Planned P2.07)*.
+- `GET /jobs/{id}/fit` · `POST /jobs/{id}/fit/evaluate` — Explainable `fit_v1.0` scoring breakdown, data coverage & priority (`P2.07`).
+- `POST /jobs/import/csv` *(Planned Phase 4)* · `POST /jobs/discover/run` *(Planned Phase 4)*.
 
 ### Companies & Workspaces (Phase 2 & 6)
 - `GET /companies/match` — Case-insensitive & punctuation-normalized duplicate lookup.
