@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useInRouterContext } from "react-router-dom";
 import { Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import {
   addSkillEvidence,
@@ -348,14 +349,31 @@ export function SkillsPage() {
             Career Vault file reference, or excerpt.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNewSkillForm}
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-forest)] px-3.5 py-2 text-xs font-medium text-[#E9E2D0] hover:opacity-95"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add Skill
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {useInRouterContext() ? (
+            <Link
+              to="/learning"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-forest)] px-3 py-2 text-xs font-medium text-[var(--accent-forest)] hover:bg-[#354C3C]/5"
+            >
+              View Cross-Job Skill Gaps
+            </Link>
+          ) : (
+            <a
+              href="/learning"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-forest)] px-3 py-2 text-xs font-medium text-[var(--accent-forest)] hover:bg-[#354C3C]/5"
+            >
+              View Cross-Job Skill Gaps
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={openNewSkillForm}
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-forest)] px-3.5 py-2 text-xs font-medium text-[#E9E2D0] hover:opacity-95"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Skill
+          </button>
+        </div>
       </div>
 
       {/* Summary metrics */}

@@ -140,8 +140,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P7.05B` — Evidence-backed job-specific Cover Letter generator — **Verified** (`0030`, `/api/v1/jobs/{job_id}/cover-letters*`, [Cover Letter Generator](docs/COVER_LETTER_GENERATOR.md))
 
 ### Phase 8 — Skills, Gap Analysis & Shared Learning Tracks
-- [ ] `P8.01` — Cross-job recurring skill gap aggregator — **Planned**
-- [ ] `P8.02` — Shared learning tracks engine (one skill track linked to all matching jobs) — **Planned**
+- [x] `P8.01` — Cross-job recurring skill gap aggregator — **Verified** (`0031`, `/api/v1/skills/gaps/*`, `/learning`, [Skill Gap Analysis](docs/SKILL_GAP_ANALYSIS.md))
+- [ ] `P8.02` — Shared learning tracks engine (one skill track linked to all matching jobs) — **Next**
 - [ ] `P8.03` — Skill assessments/quizzes & daily/weekly adaptive study planner — **Planned**
 
 ### Phase 9 — Interview Preparation Center
@@ -190,6 +190,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Resume PDF QA Suite (`P7.04`)](docs/RESUME_PDF_QA.md)
 - [Resume Version Approval (`P7.05A`)](docs/RESUME_VERSION_APPROVAL.md)
 - [Cover Letter Generator (`P7.05B`)](docs/COVER_LETTER_GENERATOR.md)
+- [Skill Gap Analysis (`P8.01`)](docs/SKILL_GAP_ANALYSIS.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

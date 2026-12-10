@@ -22,6 +22,7 @@ from app.api.v1.github import router as github_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.latex import router as latex_router
+from app.api.v1.learning import router as learning_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.project_analysis import router as project_analysis_router
 from app.api.v1.project_ranking import router as project_ranking_router
@@ -38,6 +39,7 @@ from app.api.v1.skills import router as skills_router
 api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(health_router)
 api_v1_router.include_router(settings_router)
+api_v1_router.include_router(learning_router)
 api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(search_router)
 api_v1_router.include_router(profile_router)

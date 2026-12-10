@@ -13,6 +13,7 @@ import { FollowUpsPage } from "./pages/FollowUpsPage";
 import { GitHubProjectsPage } from "./pages/GitHubProjectsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
+import { LearningPage } from "./pages/LearningPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -108,6 +109,10 @@ export function AppContent() {
         <Route
           path="/skills"
           element={<SkillsPage />}
+        />
+        <Route
+          path="/learning"
+          element={<LearningPage />}
         />
         <Route
           path="/resumes"

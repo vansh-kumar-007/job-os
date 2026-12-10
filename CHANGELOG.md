@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 8 (`P8.01`–`P8.03`):** Cross-Job Skill Gap Aggregator, Shared Learning Tracks & Study Planner (not started; awaiting authorization).
+- **Phase 8 (`P8.02`–`P8.03`):** Shared Skill Learning Tracks Engine & Skill Assessments / Adaptive Study Planner.
+
+---
+
+## [0.8.0-p8.01] — 2026-12-10 (Milestone P8.01 — Verified)
+
+### Added
+- Forward-only SQLite migration `0031_skill_gap_aggregator.sql` creating `skill_normalization_aliases`, `skill_gap_aggregation_runs`, and `skill_gap_items`.
+- Implemented [skill_gap_service.py](backend/app/services/skill_gap_service.py), [schemas/skill_gaps.py](backend/app/schemas/skill_gaps.py), and P8.01 routes in [api/v1/learning.py](backend/app/api/v1/learning.py) (`/api/v1/skills/gaps/*`), and registered `skills.aggregate_cross_job_gaps` in [registry.py](backend/app/services/agents/registry.py):
+  - Configurable job scopes (`active`, `all`, `shortlisted`, `applied`, `saved`, `custom`) excluding terminal `rejected`/`withdrawn`/`job_closed` roles by default and surfacing incomplete or stale-JD jobs explicitly without fabricating requirements.
+  - Controlled canonical synonym normalization (`Machine Learning`/`ML`, `NLP`, `LLMs`/`GenAI`, `RAG`, `PostgreSQL`/`Postgres`, `RESTful APIs`) strictly isolating distinct tech (`Java` vs `JavaScript`, `C` vs `C++` vs `C#`, `React` vs `React Native`, `SQL` vs `SQLite` vs `PostgreSQL`), with persistent manual review for slash/ambiguous phrases.
+  - Zero per-job double-counting, honest L0–L5 readiness & verified-evidence separation (`already_demonstrated` vs `insufficient_evidence` vs `insufficient_proficiency` vs `missing_skill`), explainable `gap_priority_v1.0` scoring (`NOT an ATS score`), and automatic `source_fingerprint` staleness alerts.
+- Activated `/learning` route ([LearningPage.tsx](frontend/src/pages/LearningPage.tsx), [SkillGapAnalysisSection.tsx](frontend/src/components/SkillGapAnalysisSection.tsx), [skillGaps.ts](frontend/src/api/skillGaps.ts)) with shortcuts from `SkillsPage` and `JobDetailPage`; documented in [docs/SKILL_GAP_ANALYSIS.md](docs/SKILL_GAP_ANALYSIS.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `127 passed` (`tests/test_p8_01_skill_gap_aggregator.py` + full Phase 1–8 suite); `D:\JobOS_Data\System\job_os.db` migrated cleanly across `31` migrations (`integrity_check: ok`, `foreign_key_check: []`).
+- Frontend `vitest`: `31` test files, `38 passed`; `tsc -b && vite build`: `1,717` modules cleanly built.
 
 ---
 

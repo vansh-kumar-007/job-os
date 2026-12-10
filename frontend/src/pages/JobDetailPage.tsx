@@ -518,6 +518,12 @@ export function JobDetailPage() {
             <Plus className="h-3.5 w-3.5" />
             Add Requirement
           </button>
+          <Link
+            to="/learning"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--accent-forest)] px-3 py-1.5 text-xs font-medium text-[var(--accent-forest)]"
+          >
+            Cross-Job Skill Gaps &amp; Tracks
+          </Link>
         </div>
       </div>
 

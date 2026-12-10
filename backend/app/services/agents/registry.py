@@ -25,6 +25,7 @@ from app.services import (
     resume_qa_service,
     resume_version_service,
     scoring_service,
+    skill_gap_service,
     search_service,
 )
 from app.services.agents import benchmark_service
@@ -127,6 +128,15 @@ class CoverLetterGenerateTaskInput(BaseModel):
     include_likely_company_claims: bool = True
     exclude_unverified_company_claims: bool = True
     use_local_ollama: bool = False
+
+
+class SkillGapAggregateTaskInput(BaseModel):
+    job_scope: str = "active"
+    selected_job_ids: list[int] = Field(default_factory=list)
+    exclude_statuses: list[str] = Field(
+        default_factory=lambda: ["rejected", "withdrawn", "job_closed"]
+    )
+    include_non_extracted_jobs: bool = True
 
 
 class DedupScanTaskInput(BaseModel):
@@ -379,6 +389,26 @@ def _handle_review_cover_letter_evidence(ctx: ExecutionContext, payload: dict[st
         ),
         "data": ws.model_dump(),
         "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_aggregate_skill_gaps(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    from app.schemas.skill_gaps import SkillGapAggregateRequest
+
+    req = SkillGapAggregateRequest(**payload)
+    res = skill_gap_service.aggregate_cross_job_skill_gaps(
+        ctx.db, req, agent_run_id=ctx.run_id
+    )
+    return {
+        "summary": (
+            f"Aggregated {res.summary.total_skills} normalized skill(s) across "
+            f"{res.eligible_jobs_count}/{res.total_jobs_considered} jobs "
+            f"({res.summary.critical_or_high} critical/high priority gaps)."
+        ),
+        "data": res.model_dump(),
+        "referenced_job_ids": [
+            j.job_id for it in res.items for j in it.contributing_jobs
+        ][:50],
     }
 
 
@@ -1018,6 +1048,28 @@ class TaskRegistry:
                 modifies_app_data=False,
                 implemented=True,
                 deterministic_handler=_handle_review_cover_letter_evidence,
+            ),
+            TaskDefinition(
+                task_id="skills.aggregate_cross_job_gaps",
+                agent_name="SkillGapAggregator",
+                display_name="Aggregate Cross-Job Recurring Skill Gaps",
+                description="Normalizes and aggregates recurring technical skill demands across selected jobs against L0-L5 Skills Matrix & verified evidence.",
+                category="learning_plan",
+                input_schema=SkillGapAggregateTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:jobs", "read:skills", "read:projects", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_aggregate_skill_gaps,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

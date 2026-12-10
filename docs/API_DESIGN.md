@@ -111,6 +111,7 @@
 - `GET /jobs/{job_id}/cover-letters` · `POST /jobs/{job_id}/cover-letters/generate` · `PATCH /jobs/{job_id}/cover-letters/{cover_letter_id}` · `POST /jobs/{job_id}/cover-letters/{cover_letter_id}/approve` · `GET /jobs/cover-letters/{cover_letter_id}/files/{fmt}` — Evidence-backed job-specific cover letters preserving original drafts, Verified/Likely/Unverified claim attribution, ungrounded-claim warnings & `.md`/`.txt`/manifest downloads (`P7.05B`).
 
 ### Learning, Interviews, Automation & Analytics (Phase 8–12)
+- `POST /skills/gaps/aggregate` · `GET /skills/gaps/latest` · `GET /skills/gaps/{gap_item_id}` · `GET /skills/gaps/aliases` · `POST /skills/gaps/aliases/review` — Cross-job recurring skill gap aggregator, priority factor breakdown, ambiguous alias resolution & live snapshot staleness check (`P8.01`).
 - `GET /learning/tracks` · `POST /learning/tasks` · `PATCH /learning/tasks/{id}` — Shared skill tracks & daily/weekly plans.
 - `POST /interviews/start` · `POST /interviews/{id}/answer` · `GET /interviews/{id}` — Interactive 1-question-at-a-time mock interview session & project deep-dive prep.
 - `POST /automation/prepare` · `POST /automation/{run_id}/approve` — `approval_gated` Playwright autofill workflow & screenshot proof.

@@ -142,10 +142,10 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Learning Plans",
     path: "/learning",
     group: "CAREER",
-    phaseLabel: "Phase 8",
-    status: "planned",
+    phaseLabel: "Phase 8 (Active · P8.01)",
+    status: "active",
     summary:
-      "Deduplicated shared learning tracks connecting recurring job skill gaps to free study resources.",
+      "Cross-job recurring skill gap analysis and deduplicated shared learning tracks connected to target roles.",
     plannedCapabilities: [
       "One shared track per skill across N target companies",
       "Daily and weekly adaptive preparation schedule",
