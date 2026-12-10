@@ -12,6 +12,7 @@ from app.api.v1.benchmarks import router as benchmarks_router
 from app.api.v1.certifications import router as certifications_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.company_research import router as company_research_router
+from app.api.v1.cover_letters import router as cover_letters_router
 from app.api.v1.csv_import import router as csv_import_router
 from app.api.v1.dedup import router as dedup_router
 from app.api.v1.eligibility import router as eligibility_router
@@ -58,6 +59,7 @@ api_v1_router.include_router(latex_router)
 api_v1_router.include_router(resume_qa_router)
 api_v1_router.include_router(resumes_router)
 api_v1_router.include_router(resume_intelligence_router)
+api_v1_router.include_router(cover_letters_router)
 api_v1_router.include_router(certifications_router)
 api_v1_router.include_router(github_router)
 api_v1_router.include_router(project_analysis_router)

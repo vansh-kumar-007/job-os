@@ -13,6 +13,7 @@ from app.schemas.project_ranking import ProjectRankingRequest
 from app.schemas.resume_qa import PdfQaRunRequest
 from app.services import (
     company_research_service,
+    cover_letter_service,
     dedup_service,
     eligibility_service,
     project_analysis_service,
@@ -116,6 +117,16 @@ class VersionTransitionTaskInput(BaseModel):
     application_id: int | None = None
     supersede_prior_approved: bool = True
     superseded_by_version_id: int | None = None
+
+
+class CoverLetterGenerateTaskInput(BaseModel):
+    job_id: int = Field(..., ge=1)
+    tailored_version_id: int | None = None
+    tone: str = "professional_direct"
+    user_motivation: str | None = None
+    include_likely_company_claims: bool = True
+    exclude_unverified_company_claims: bool = True
+    use_local_ollama: bool = False
 
 
 class DedupScanTaskInput(BaseModel):
@@ -323,6 +334,50 @@ def _handle_version_transition(ctx: ExecutionContext, payload: dict[str, Any]) -
     return {
         "summary": f"Transitioned tailored resume v{res.version.version_number} (job #{job_id}) to '{res.version.version_status}'.",
         "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_generate_cover_letter(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    from app.schemas.cover_letters import CoverLetterGenerateRequest
+
+    job_id = int(payload["job_id"])
+    req = CoverLetterGenerateRequest(
+        tailored_version_id=payload.get("tailored_version_id"),
+        tone=str(payload.get("tone") or "professional_direct"),
+        user_motivation=payload.get("user_motivation"),
+        include_likely_company_claims=bool(payload.get("include_likely_company_claims", True)),
+        exclude_unverified_company_claims=bool(payload.get("exclude_unverified_company_claims", True)),
+        use_local_ollama=bool(payload.get("use_local_ollama", False)),
+    )
+    res = cover_letter_service.generate_cover_letter(
+        ctx.db,
+        ctx.vault,
+        ctx.settings,
+        job_id,
+        req,
+        agent_run_id=ctx.run_id,
+        ollama_transport=ctx.ollama_transport,
+    )
+    return {
+        "summary": (
+            f"Generated cover letter v{res.version_number} for job #{job_id} "
+            f"({res.provider}, {len(res.evidence_manifest)} evidence item(s), {len(res.ungrounded_sentences)} flagged)."
+        ),
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_review_cover_letter_evidence(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    ws = cover_letter_service.get_cover_letter_workspace(ctx.db, job_id)
+    return {
+        "summary": (
+            f"Inspected cover letter grounding for job #{job_id}: {len(ws.cover_letters)} draft(s), "
+            f"{ws.verified_claims_available} Verified / {ws.likely_claims_available} Likely / {ws.unverified_claims_excluded} excluded Unverified claims."
+        ),
+        "data": ws.model_dump(),
         "referenced_job_ids": [job_id],
     }
 
@@ -919,6 +974,50 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_version_transition,
+            ),
+            TaskDefinition(
+                task_id="cover_letters.generate_draft",
+                agent_name="CoverLetterAuthor",
+                display_name="Generate Evidence-Backed Cover Letter",
+                description="Generates job-specific cover letter strictly from verified candidate evidence, approved tailored versions, and source-attributed company claims.",
+                category="resume_intelligence",
+                input_schema=CoverLetterGenerateTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:profile", "read:skills", "read:projects", "read:resumes", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=700,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_generate_cover_letter,
+            ),
+            TaskDefinition(
+                task_id="cover_letters.review_evidence",
+                agent_name="CoverLetterAuthor",
+                display_name="Review Cover Letter Evidence & Grounding",
+                description="Inspects available verified evidence, formally approved resume versions, and Verified/Likely/Unverified company claims.",
+                category="resume_intelligence",
+                input_schema=JobIdTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:jobs", "read:resumes"),
+                requires_approval=False,
+                max_execution_seconds=15,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=False,
+                implemented=True,
+                deterministic_handler=_handle_review_cover_letter_evidence,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 7 (`P7.05B`):** Evidence-Backed Job-Specific Cover Letter Generator.
+- **Phase 8 (`P8.01`–`P8.03`):** Cross-Job Skill Gap Aggregator, Shared Learning Tracks & Study Planner (not started; awaiting authorization).
+
+---
+
+## [0.7.0-p7.05b] — 2026-12-10 (Milestone P7.05B — Phase 7 Complete)
+
+### Added
+- Forward-only SQLite migration `0030_cover_letters.sql` creating `cover_letters` and **trigger-enforced append-only** `cover_letter_audit_logs` (`BEFORE UPDATE`/`DELETE` `ABORT` triggers).
+- Implemented [cover_letter_service.py](backend/app/services/cover_letter_service.py), [schemas/cover_letters.py](backend/app/schemas/cover_letters.py), and [api/v1/cover_letters.py](backend/app/api/v1/cover_letters.py) mounted on `/api/v1/jobs/{job_id}/cover-letters*`, and registered `cover_letters.generate_draft` & `cover_letters.review_evidence` in [registry.py](backend/app/services/agents/registry.py):
+  - Generates job-specific cover letters grounded strictly in verified Career Vault evidence, approved tailored resume versions, source-attributed P6.03 company claims (`Verified` included with URL, `Likely` explicitly hedged, `Unverified` automatically excluded from prose), and optional explicit `user_motivation` without inventing facts or auto-sending.
+  - Supports `professional_direct`, `confident_natural`, and `concise` tones offline (`deterministic`) plus optional privacy-gated local Ollama refinement wrapped in `<untrusted_data>` tags with clean deterministic fallback.
+  - Saves candidate manual edits in `user_edited_content_md` & active exports inside `Companies/<Slug>/03_Cover_Letter/v<N>_job_<job_id>/` while leaving `generated_content_md` and `generated_original.md` untouched byte-for-byte; runs `detect_ungrounded_sentences` cleanly and optionally binds `applications.cover_letter_ref`.
+- Built [coverLetters.ts](frontend/src/api/coverLetters.ts) and [CoverLetterPanel.tsx](frontend/src/components/CoverLetterPanel.tsx) (+ Vitest suite) integrated into [JobDetailPage.tsx](frontend/src/pages/JobDetailPage.tsx); documented in [docs/COVER_LETTER_GENERATOR.md](docs/COVER_LETTER_GENERATOR.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `126 passed` (`tests/test_p7_05_cover_letters_and_e2e.py` including Full Phase 7 Integrated E2E + full Phase 1–7 suite); `D:\JobOS_Data\System\job_os.db` migrated cleanly across `30` migrations (`integrity_check: ok`, `foreign_key_check: []`).
+- Frontend `vitest`: `30` test files, `37 passed`; `tsc -b && vite build`: `1,714` modules cleanly built.
 
 ---
 

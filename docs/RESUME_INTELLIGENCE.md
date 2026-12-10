@@ -1,6 +1,6 @@
-# Resume Intelligence & Evidence Mapping Architecture (`P7.02` + `P7.03` + `P7.05A`)
+# Resume Intelligence & Evidence Mapping Architecture (`P7.02` + `P7.03` + `P7.05`)
 
-**Status:** `P7.02` (`0026`), `P7.03` (`0027`), `P7.04` (`0028`), & `P7.05A` (`0029`) Verified · `P7.05B` Cover Letter Generator Next  
+**Status:** All Phase 7 milestones implemented & verified (`0025`–`0030`; `P7.01` Tectonic manual bundle warm-up & original `.tex` upload await user setup)  
 **Cost Guarantee:** ₹0 (`deterministic` offline baseline + explicit privacy-gated local Ollama option; never silently transmits resume data to cloud providers)
 
 ---

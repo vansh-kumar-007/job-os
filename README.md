@@ -137,7 +137,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Verified** (`0027`, `/api/v1/jobs/{job_id}/resume-tailoring*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
 - [x] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Verified** (`0028`, `/api/v1/resumes/qa/*`, [Resume PDF QA](docs/RESUME_PDF_QA.md))
 - [x] `P7.05A` — Resume version traceability (`parent_version_id`, readable diff summary, PDF hash + QA release gates, append-only approval ledger) — **Verified** (`0029`, `/api/v1/jobs/{job_id}/resume-tailoring/versions/*`, [Resume Version Approval](docs/RESUME_VERSION_APPROVAL.md))
-- [ ] `P7.05B` — Evidence-backed job-specific Cover Letter generator — **Next**
+- [x] `P7.05B` — Evidence-backed job-specific Cover Letter generator — **Verified** (`0030`, `/api/v1/jobs/{job_id}/cover-letters*`, [Cover Letter Generator](docs/COVER_LETTER_GENERATOR.md))
 
 ### Phase 8 — Skills, Gap Analysis & Shared Learning Tracks
 - [ ] `P8.01` — Cross-job recurring skill gap aggregator — **Planned**
@@ -189,6 +189,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Resume Intelligence Architecture (`P7.02`–`P7.03`)](docs/RESUME_INTELLIGENCE.md)
 - [Resume PDF QA Suite (`P7.04`)](docs/RESUME_PDF_QA.md)
 - [Resume Version Approval (`P7.05A`)](docs/RESUME_VERSION_APPROVAL.md)
+- [Cover Letter Generator (`P7.05B`)](docs/COVER_LETTER_GENERATOR.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

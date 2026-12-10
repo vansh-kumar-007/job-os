@@ -49,6 +49,7 @@ import { MetricCard } from "../components/MetricCard";
 import { ProjectRankingPanel } from "../components/ProjectRankingPanel";
 import { ResumeIntelligencePanel } from "../components/ResumeIntelligencePanel";
 import { ResumeTailoringPanel } from "../components/ResumeTailoringPanel";
+import { CoverLetterPanel } from "../components/CoverLetterPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -1180,6 +1181,8 @@ export function JobDetailPage() {
       <ResumeIntelligencePanel jobId={numericJobId} />
 
       <ResumeTailoringPanel jobId={numericJobId} />
+
+      <CoverLetterPanel jobId={numericJobId} />
 
       <ProjectRankingPanel jobId={numericJobId} />
 
