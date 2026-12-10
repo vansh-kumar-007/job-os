@@ -64,3 +64,10 @@
 | **Gemma** (`Gemma 2/3` `2B`/`4B`) | ~1.6–3.0 GB | `4B`: Fits 6GB VRAM (benchmark in `P6.02`) | **Google Gemma Terms of Use** (newer Gemma 4 shifting to Apache 2.0; verify exact tag) | Custom acceptable-use policy & redistribution terms |
 
 *Before locking a default Ollama model, the `P6.02` benchmark harness verifies the installed model tag's license and measures latency, VRAM peak, and structured JSON adherence on this machine.*
+
+---
+
+## 4. Shared Learning Tracks Zero-Cost Invariant (`P8.02`)
+
+- **Strict ₹0 Policy:** `learning_track_resources` rejects `paid`, `freemium`, and `unknown` resources at both API validation and SQLite `CHECK(access_verified_free = 1)` levels. Only user-submitted or locally reviewed resources marked `free` or `free_course_paid_certificate` (with free audit access) may be linked to a learning track or module.
+- **Zero Fabricated URLs:** Starter tracks generate authored structural study guidance (`is_starter_authored = true`) cleanly distinguished from attached external documentation/course URLs and never invent or scrape paid educational platforms.

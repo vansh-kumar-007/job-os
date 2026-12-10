@@ -45,6 +45,7 @@ import {
   type RequirementClassification,
 } from "../api/requirements";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { JobLearningTracksPanel } from "../components/JobLearningTracksPanel";
 import { MetricCard } from "../components/MetricCard";
 import { ProjectRankingPanel } from "../components/ProjectRankingPanel";
 import { ResumeIntelligencePanel } from "../components/ResumeIntelligencePanel";
@@ -1191,6 +1192,8 @@ export function JobDetailPage() {
       <CoverLetterPanel jobId={numericJobId} />
 
       <ProjectRankingPanel jobId={numericJobId} />
+
+      <JobLearningTracksPanel jobId={numericJobId} />
 
       <ConfirmDialog
         open={deleteTarget !== null}

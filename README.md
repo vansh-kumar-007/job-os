@@ -141,8 +141,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ### Phase 8 — Skills, Gap Analysis & Shared Learning Tracks
 - [x] `P8.01` — Cross-job recurring skill gap aggregator — **Verified** (`0031`, `/api/v1/skills/gaps/*`, `/learning`, [Skill Gap Analysis](docs/SKILL_GAP_ANALYSIS.md))
-- [ ] `P8.02` — Shared learning tracks engine (one skill track linked to all matching jobs) — **Next**
-- [ ] `P8.03` — Skill assessments/quizzes & daily/weekly adaptive study planner — **Planned**
+- [x] `P8.02` — Shared learning tracks engine (one skill track linked to all matching jobs) — **Verified** (`0032`, `/api/v1/learning/tracks*`, `/learning?tab=tracks`, [Learning Tracks](docs/LEARNING_TRACKS.md))
+- [ ] `P8.03` — Skill assessments/quizzes & daily/weekly adaptive study planner — **Next**
 
 ### Phase 9 — Interview Preparation Center
 - [ ] `P9.01` — Project deep-dive builder (30s / 2m / architecture / trade-off Q&As) — **Planned**
@@ -191,6 +191,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Resume Version Approval (`P7.05A`)](docs/RESUME_VERSION_APPROVAL.md)
 - [Cover Letter Generator (`P7.05B`)](docs/COVER_LETTER_GENERATOR.md)
 - [Skill Gap Analysis (`P8.01`)](docs/SKILL_GAP_ANALYSIS.md)
+- [Shared Learning Tracks (`P8.02`)](docs/LEARNING_TRACKS.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

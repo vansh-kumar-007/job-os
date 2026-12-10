@@ -112,7 +112,8 @@
 
 ### Learning, Interviews, Automation & Analytics (Phase 8–12)
 - `POST /skills/gaps/aggregate` · `GET /skills/gaps/latest` · `GET /skills/gaps/{gap_item_id}` · `GET /skills/gaps/aliases` · `POST /skills/gaps/aliases/review` — Cross-job recurring skill gap aggregator, priority factor breakdown, ambiguous alias resolution & live snapshot staleness check (`P8.01`).
-- `GET /learning/tracks` · `POST /learning/tasks` · `PATCH /learning/tasks/{id}` — Shared skill tracks & daily/weekly plans.
+- `POST /learning/tracks/starter` · `GET /learning/tracks` · `GET/PATCH /learning/tracks/{track_id}` · `POST/PATCH /learning/tracks/{track_id}/modules*` · `POST /learning/tracks/{track_id}/modules/reorder` · `POST/DELETE /learning/tracks/{track_id}/jobs*` · `POST /learning/tracks/{track_id}/resources` — Deduplicated shared skill learning tracks across jobs, cycle-guarded prerequisite modules, strictly `₹0` verified free resource attachment & append-only track audit logs (`P8.02`).
+- `POST /learning/assessments*` · `POST /learning/planner*` *(Planned `P8.03`)* — Skill assessments/quizzes & adaptive daily/weekly study planner.
 - `POST /interviews/start` · `POST /interviews/{id}/answer` · `GET /interviews/{id}` — Interactive 1-question-at-a-time mock interview session & project deep-dive prep.
 - `POST /automation/prepare` · `POST /automation/{run_id}/approve` — `approval_gated` Playwright autofill workflow & screenshot proof.
 - `GET /jobs/browse` · `GET /companies/browse` · `GET /applications/browse` · `GET /follow-ups/browse` — Paginated (`limit`/`offset`), multi-filtered, and allowlist-sorted domain listings (`P3.03`).

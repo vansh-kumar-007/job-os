@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 8 (`P8.02`–`P8.03`):** Shared Skill Learning Tracks Engine & Skill Assessments / Adaptive Study Planner.
+- **Phase 8 (`P8.03`):** Skill Assessments / Quizzes & Adaptive Daily/Weekly Study Planner.
+
+---
+
+## [0.8.0-p8.02] — 2026-12-10 (Milestone P8.02 — Verified)
+
+### Added
+- Forward-only SQLite migration `0032_shared_learning_tracks.sql` creating `learning_tracks` (`UNIQUE(canonical_key, track_scope)`), `learning_track_job_links`, `learning_track_modules`, `learning_track_resources` (`CHECK(access_verified_free = 1)`), and trigger-protected append-only `learning_track_audit_logs`.
+- Implemented [learning_tracks_service.py](backend/app/services/learning_tracks_service.py), [schemas/learning_tracks.py](backend/app/schemas/learning_tracks.py), `/api/v1/learning/tracks*` endpoints in [api/v1/learning.py](backend/app/api/v1/learning.py), and orchestrator task `learning_tracks.generate_starter_track` (+ implemented `learning_plan.generate_shared_track`) in [registry.py](backend/app/services/agents/registry.py):
+  - Guarantees **one canonical skill -> one active shared track -> many linked jobs** via alias normalization across `"Postgres"`, `"PostgreSQL"`, `"psql"`, etc., preserving all study progress if an individual job is unlinked and freezing `archived` track history cleanly.
+  - Generates 4 authored starter modules with cycle-checked prerequisite DAGs, strict completion ordering (overrideable explicitly only), strict `₹0` verified free resource attachment rejecting `paid`/`freemium`/`unknown` items, SSRF-checked URL validation, and zero auto-promotion of official `L0`–`L5` `skills.proficiency_level`.
+- Added [SharedTracksSection.tsx](frontend/src/components/SharedTracksSection.tsx), [learningTracks.ts](frontend/src/api/learningTracks.ts), [JobLearningTracksPanel.tsx](frontend/src/components/JobLearningTracksPanel.tsx), tabbed gap-to-track flow on [LearningPage.tsx](frontend/src/pages/LearningPage.tsx), and [SharedTracksSection.test.tsx](frontend/src/components/SharedTracksSection.test.tsx); documented in [docs/LEARNING_TRACKS.md](docs/LEARNING_TRACKS.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `128 passed` (`tests/test_p8_02_shared_learning_tracks.py` + full Phase 1–8 suite); live `D:\JobOS_Data\System\job_os.db` migrated cleanly across `32` migrations (`integrity_check: ok`, `foreign_key_check: []`).
+- Frontend `vitest`: `32` test files, `40 passed`; `tsc -b && vite build`: `1,720` modules cleanly built.
 
 ---
 

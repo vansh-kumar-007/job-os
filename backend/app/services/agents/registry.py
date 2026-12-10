@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from app.core.exceptions import NotFoundError
 from app.schemas.benchmarks import BenchmarkRunCreateRequest
 from app.schemas.company_research import CompanyResearchRunRequest
+from app.schemas.learning_tracks import GenerateStarterTrackRequest
 from app.schemas.project_ranking import ProjectRankingRequest
 from app.schemas.resume_qa import PdfQaRunRequest
 from app.services import (
@@ -16,6 +17,7 @@ from app.services import (
     cover_letter_service,
     dedup_service,
     eligibility_service,
+    learning_tracks_service,
     project_analysis_service,
     latex_tailoring_service,
     project_ranking_service,
@@ -137,6 +139,10 @@ class SkillGapAggregateTaskInput(BaseModel):
         default_factory=lambda: ["rejected", "withdrawn", "job_closed"]
     )
     include_non_extracted_jobs: bool = True
+
+
+class GenerateStarterTrackTaskInput(GenerateStarterTrackRequest):
+    pass
 
 
 class DedupScanTaskInput(BaseModel):
@@ -409,6 +415,23 @@ def _handle_aggregate_skill_gaps(ctx: ExecutionContext, payload: dict[str, Any])
         "referenced_job_ids": [
             j.job_id for it in res.items for j in it.contributing_jobs
         ][:50],
+    }
+
+
+def _handle_generate_starter_track(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    req = GenerateStarterTrackRequest(**payload)
+    res = learning_tracks_service.create_or_get_shared_track(ctx.db, req)
+    action = "Reused" if res.reused_existing_track else "Created"
+    return {
+        "summary": (
+            f"{action} shared track #{res.id} for {res.title} "
+            f"({len(res.linked_jobs)} linked job(s), target {res.target_level})."
+        ),
+        "data": res.model_dump(),
+        "referenced_job_ids": [jl.job_id for jl in res.linked_jobs[:50]],
+        "referenced_skill_ids": [res.skill_id] if res.skill_id is not None else [],
     }
 
 
@@ -1072,6 +1095,28 @@ class TaskRegistry:
                 deterministic_handler=_handle_aggregate_skill_gaps,
             ),
             TaskDefinition(
+                task_id="learning_tracks.generate_starter_track",
+                agent_name="LearningCoach",
+                display_name="Create or Reuse Shared Skill Learning Track",
+                description="Creates or reuses one deduplicated canonical skill learning track linked to all matching jobs.",
+                category="learning_plan",
+                input_schema=GenerateStarterTrackTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:skills", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_generate_starter_track,
+            ),
+            TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",
                 agent_name="ResumeIntelligence",
                 display_name="Tailor LaTeX Resume Copy (Planned Phase 7)",
@@ -1107,18 +1152,24 @@ class TaskRegistry:
             TaskDefinition(
                 task_id="learning_plan.generate_shared_track",
                 agent_name="LearningCoach",
-                display_name="Shared Learning Plan Generator (Planned Phase 8)",
-                description="Planned Phase 8 workflow: generates cross-job shared skill study plans.",
+                display_name="Shared Learning Plan Generator",
+                description="Generates or reuses deduplicated cross-job shared skill study plans.",
                 category="learning_plan",
-                input_schema=FuturePlaceholderInput,
+                input_schema=GenerateStarterTrackTaskInput,
                 output_schema=GenericStructuredResult,
-                allowed_providers=("deterministic", "ollama"),
-                preferred_provider="ollama",
-                default_policy=POLICY_LOCAL_FIRST,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
                 data_classification="PERSONAL",
-                required_permissions=("read:skills", "read:jobs", "llm:local_generate"),
+                required_permissions=("read:skills", "read:jobs", "write:agent_outputs"),
                 requires_approval=False,
-                implemented=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_generate_starter_track,
             ),
         ):
             self.register(task)

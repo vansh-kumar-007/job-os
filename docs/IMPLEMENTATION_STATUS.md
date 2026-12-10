@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-10 (Milestone `P8.01` — Cross-Job Recurring Skill Gap Aggregator Verified; `P8.02` Shared Learning Tracks Next)  
+> **Last Verified:** 2026-12-10 (Milestone `P8.02` — Shared Learning Tracks Engine Verified; `P8.03` Assessments & Adaptive Study Planner Next)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -60,7 +60,8 @@
 | `P7.05A` | Phase 7 | Resume Version Traceability, Readable Diff Summary & Formal Approval Workflow | **Verified** | `0029_resume_version_approval.sql`, `parent_version_id`/`jd_extraction_run_id` lineage, readable diff summaries, PDF SHA-256 + QA release gates, hash tamper auto-invalidation, append-only SQLite trigger ledger `resume_version_approval_events`, `Compare Versions` UI, `pytest` `124/124`, `vitest` `36/36` |
 | `P7.05B` | Phase 7 | Evidence-Backed Job-Specific Cover Letter Generator | **Verified** | `0030_cover_letters.sql`, `cover_letter_service.py` (offline deterministic + optional privacy-gated Ollama, Verified/Likely/Unverified claim exclusion, ungrounded-sentence blocker, separate manual edit buffer, `.md`/`.txt`/manifest downloads, append-only `cover_letter_audit_logs`), `CoverLetterPanel.tsx`, full Phase 7 E2E, `pytest` `126/126`, `vitest` `37/37` |
 | `P8.01` | Phase 8 | Cross-Job Recurring Skill Gap Aggregator | **Verified** | `0031_skill_gap_aggregator.sql`, `skill_gap_service.py` (alias normalization, ambiguity flagging, non-double-counting per job, truthful L0–L5 + verified evidence check, `gap_priority_v1.0`, live `source_fingerprint` staleness), `/skills/gaps/*`, `/learning` (`LearningPage` + `SkillGapAnalysisSection`), `pytest` `127/127`, `vitest` `38/38` |
-| `P8.02`–`P8.03` | Phase 8 | Shared Learning Tracks, Assessments & Adaptive Planner | **Planned** | Next sequential milestones in Phase 8 |
+| `P8.02` | Phase 8 | Shared Learning Tracks Engine | **Verified** | `0032_shared_learning_tracks.sql`, `learning_tracks_service.py` (canonical 1-track-per-skill reuse across N jobs, authored starter modules with cycle-guarded prerequisites, strict `₹0` verified free resource enforcement, zero auto-promotion of `L0`–`L5`, trigger-protected append-only `learning_track_audit_logs`), `SharedTracksSection` & `JobLearningTracksPanel`, `pytest` `128/128`, `vitest` `40/40` |
+| `P8.03` | Phase 8 | Skill Assessments & Adaptive Study Planner | **Planned** | Next sequential final milestone in Phase 8 |
 | `P9.01`–`P9.03` | Phase 9 | Interview Preparation Center | **Planned** | Project deep dives & 1-question interactive mock interviews |
 | `P10.01`–`P10.02` | Phase 10 | Networking & Recruiter Outreach | **Planned** | Contact timeline & truthful personalized drafts |
 | `P11.01`–`P11.03` | Phase 11 | Approval-Gated Application Automation | **Planned** | Playwright `approval_gated` autofill & proof capture |
