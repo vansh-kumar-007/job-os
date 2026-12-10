@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 7 (`P7.05`):** Resume Version Traceability & Approval State Machine + Evidence-Backed Cover Letter Generator.
+- **Phase 7 (`P7.05B`):** Evidence-Backed Job-Specific Cover Letter Generator.
+
+---
+
+## [0.7.0-p7.05a] — 2026-12-10 (Milestone P7.05A — Verified)
+
+### Added
+- Forward-only SQLite migration `0029_resume_version_approval.sql` extending `resume_tailored_versions` (`parent_version_id`, `jd_extraction_run_id`, `latest_qa_run_id`, `latest_qa_status`, `version_status` state machine, `approved_pdf_sha256`, `approved_by`, `approved_at`, `released_at`, `linked_application_id`, `acknowledged_warnings_json`, `diff_summary_json`, `decision_reason`, `superseded_by_version_id`) and creating **trigger-enforced append-only** `resume_version_approval_events` (`BEFORE UPDATE` / `BEFORE DELETE` SQLite `ABORT` triggers).
+- Implemented [resume_version_service.py](backend/app/services/resume_version_service.py), extended [latex_tailoring_service.py](backend/app/services/latex_tailoring_service.py), [resume_qa_service.py](backend/app/services/resume_qa_service.py), [schemas/resume_tailoring.py](backend/app/schemas/resume_tailoring.py), and [api/v1/resume_intelligence.py](backend/app/api/v1/resume_intelligence.py), and registered `resume_versions.generate_diff_summary` & `resume_versions.approve_version` in [registry.py](backend/app/services/agents/registry.py):
+  - Generates deterministic human-readable diff summaries (`sections_modified`, `bullets_changed`, `skills_added`/`skills_removed`, `proposed_vs_rejected`, `evidence_links`, `page_count_delta`) persisted to `diff_summary.json` & `diff_summary.md` inside `Companies/<Slug>/02_Resume/v<N>_job_<job_id>/`.
+  - Enforces strict release gates blocking approval if tailor changes are unreviewed, PDF QA is missing/stale/failed, or warnings lack explicit user acknowledgement; prevents `release` before formal `approved` state; writes `release_manifest.json` and optionally binds `applications.resume_version_ref`.
+  - Automatically invalidates `approved`/`released` status (`-> needs_revision` + `approval_invalidated_hash_mismatch` event) whenever compiled PDF or tailored `.tex` SHA-256 changes on disk; preserves prior versions on disk when newer versions supersede.
+  - Supports side-by-side two-version comparison (`GET /api/v1/jobs/{job_id}/resume-tailoring/compare`).
+- Extended [resumeTailoring.ts](frontend/src/api/resumeTailoring.ts) and [ResumeTailoringPanel.tsx](frontend/src/components/ResumeTailoringPanel.tsx) (+ Vitest tests) with distinct draft/approved/invalidated badges, diff summary inspector, warning acknowledgement checkbox, transition controls, append-only audit timeline, and 2-version diff viewer; documented in [docs/RESUME_VERSION_APPROVAL.md](docs/RESUME_VERSION_APPROVAL.md).
+
+### Verified
+- Backend `pytest`: `124 passed` (`tests/test_p7_05_versions_and_approval.py` + full Phase 1–7 suite); `D:\JobOS_Data\System\job_os.db` migrated cleanly across `29` migrations (`integrity_check: ok`, `foreign_key_check: []`).
+- Frontend `vitest`: `29` test files, `36 passed`; `tsc -b && vite build`: `1,712` modules cleanly built.
 
 ---
 

@@ -39,6 +39,87 @@ CompileVersionStatus = Literal[
     "security_blocked",
 ]
 
+ResumeVersionStatus = Literal[
+    "draft",
+    "changes_reviewed",
+    "ready_for_qa",
+    "qa_passed",
+    "qa_warning",
+    "approved",
+    "released",
+    "rejected",
+    "needs_revision",
+    "superseded",
+]
+
+VersionTransitionAction = Literal[
+    "mark_changes_reviewed",
+    "mark_ready_for_qa",
+    "approve",
+    "release",
+    "reject",
+    "request_revision",
+    "supersede",
+]
+
+
+class DiffSummaryChangeItem(BaseModel):
+    change_id: int
+    section_name: str
+    span_kind: SpanKind
+    change_status: ChangeReviewStatus
+    original_text: str
+    applied_text: str
+    jd_requirement_id: int | None = None
+    evidence_map_id: int | None = None
+    evidence_source_type: str
+    evidence_source_ref_id: int | None = None
+    evidence_summary: str
+    rationale: str
+
+
+class ResumeVersionDiffSummary(BaseModel):
+    version_id: int
+    version_number: int
+    job_id: int
+    tailor_run_id: int
+    baseline_tex_doc_id: int | None = None
+    baseline_pdf_doc_id: int | None = None
+    baseline_tex_sha256: str
+    parent_version_id: int | None = None
+    parent_version_number: int | None = None
+    jd_extraction_run_id: int | None = None
+    sections_modified: list[str] = Field(default_factory=list)
+    bullets_changed: list[DiffSummaryChangeItem] = Field(default_factory=list)
+    skills_added: list[str] = Field(default_factory=list)
+    skills_removed: list[str] = Field(default_factory=list)
+    proposed_vs_rejected: dict[str, int] = Field(default_factory=dict)
+    evidence_links: list[dict[str, Any]] = Field(default_factory=list)
+    baseline_page_count: int | None = None
+    tailored_page_count: int | None = None
+    page_count_delta: int | None = None
+    qa_status: str | None = None
+    qa_run_id: int | None = None
+    warnings: list[str] = Field(default_factory=list)
+    markdown_summary: str = ""
+    generated_at: str
+
+
+class ResumeVersionApprovalEventResponse(BaseModel):
+    id: int
+    version_id: int
+    job_id: int
+    event_type: str
+    from_status: str | None = None
+    to_status: str
+    actor: str
+    qa_run_id: int | None = None
+    pdf_sha256: str | None = None
+    acknowledged_warnings: list[str] = Field(default_factory=list)
+    reason: str | None = None
+    details: dict[str, Any] = Field(default_factory=dict)
+    created_at: str
+
 
 class ParsedLatexSpanResponse(BaseModel):
     span_id: str
@@ -103,6 +184,24 @@ class ResumeTailoredVersionResponse(BaseModel):
     build_metadata_rel_path: str
     qa_warnings: list[str] = Field(default_factory=list)
     approved_by_user: bool
+    parent_version_id: int | None = None
+    jd_extraction_run_id: int | None = None
+    latest_qa_run_id: int | None = None
+    latest_qa_status: str | None = None
+    version_status: ResumeVersionStatus = "draft"
+    approved_pdf_sha256: str | None = None
+    live_pdf_sha256: str | None = None
+    pdf_hash_matches_approval: bool = False
+    qa_stale_due_to_hash: bool = False
+    approved_by: str | None = None
+    approved_at: str | None = None
+    released_at: str | None = None
+    linked_application_id: int | None = None
+    acknowledged_warnings: list[str] = Field(default_factory=list)
+    decision_reason: str | None = None
+    superseded_by_version_id: int | None = None
+    diff_summary: ResumeVersionDiffSummary | None = None
+    updated_at: str | None = None
     created_at: str
 
 
@@ -158,3 +257,43 @@ class CompileTailoredVersionRequest(BaseModel):
     compile_even_with_zero_approved_changes: bool = False
     only_cached_latex: bool = False
     timeout_seconds: int = Field(default=90, ge=5, le=240)
+    parent_version_id: int | None = None
+
+
+class ResumeVersionTransitionRequest(BaseModel):
+    action: VersionTransitionAction
+    actor: str = Field(default="user", min_length=1, max_length=80)
+    reason: str | None = Field(default=None, max_length=1000)
+    acknowledge_warnings: bool = False
+    acknowledged_warnings: list[str] = Field(default_factory=list)
+    application_id: int | None = None
+    supersede_prior_approved: bool = True
+    superseded_by_version_id: int | None = None
+
+
+class ResumeVersionDetailResponse(BaseModel):
+    version: ResumeTailoredVersionResponse
+    diff_summary: ResumeVersionDiffSummary
+    events: list[ResumeVersionApprovalEventResponse] = Field(default_factory=list)
+
+
+class ResumeVersionComparisonResponse(BaseModel):
+    job_id: int
+    version_a_id: int
+    version_a_number: int
+    version_b_id: int
+    version_b_number: int
+    preamble_identical: bool
+    page_count_a: int | None = None
+    page_count_b: int | None = None
+    page_count_delta: int | None = None
+    qa_status_a: str | None = None
+    qa_status_b: str | None = None
+    version_status_a: ResumeVersionStatus
+    version_status_b: ResumeVersionStatus
+    skills_only_in_a: list[str] = Field(default_factory=list)
+    skills_only_in_b: list[str] = Field(default_factory=list)
+    unified_tex_diff: str
+    diff_summary_a: ResumeVersionDiffSummary
+    diff_summary_b: ResumeVersionDiffSummary
+    changes_summary: str

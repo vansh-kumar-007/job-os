@@ -32,7 +32,7 @@ from app.schemas.resume_tailoring import (
     ReviewTailorChangeRequest,
     SpanKind,
 )
-from app.services import latex_compiler_service, resume_intelligence_service
+from app.services import latex_compiler_service, resume_intelligence_service, resume_version_service
 from app.services.agents.execution_context import wrap_untrusted_content
 from app.services.agents.providers.base import AIGenerationRequest, ProviderExecutionError
 from app.services.agents.providers.ollama import OllamaProvider
@@ -810,7 +810,13 @@ def _row_to_change(row: sqlite3.Row) -> ResumeTailorChangeResponse:
     )
 
 
-def _row_to_version(row: sqlite3.Row) -> ResumeTailoredVersionResponse:
+def _row_to_version(
+    row: sqlite3.Row,
+    conn: sqlite3.Connection | None = None,
+    vault: WorkspaceVaultManager | None = None,
+) -> ResumeTailoredVersionResponse:
+    if conn is not None:
+        return resume_version_service.enrich_version_row(conn, row, vault=vault)
     return ResumeTailoredVersionResponse(
         id=int(row["id"]),
         job_id=int(row["job_id"]),
@@ -1230,6 +1236,28 @@ def compile_approved_tailored_version(
             (job_id,),
         ).fetchone()
         next_ver = int(max_ver_row[0]) + 1
+        prev_ver_row = conn.execute(
+            "SELECT id FROM resume_tailored_versions WHERE job_id = ? ORDER BY version_number DESC, id DESC LIMIT 1;",
+            (job_id,),
+        ).fetchone()
+        parent_version_id = req.parent_version_id
+        if parent_version_id is not None:
+            valid_parent = conn.execute(
+                "SELECT id FROM resume_tailored_versions WHERE id = ? AND job_id = ?;",
+                (parent_version_id, job_id),
+            ).fetchone()
+            if valid_parent is None:
+                raise BadRequestError(
+                    f"Parent version {parent_version_id} was not found for job {job_id}."
+                )
+        elif prev_ver_row is not None:
+            parent_version_id = int(prev_ver_row["id"])
+
+        jd_run_row = conn.execute(
+            "SELECT id FROM jd_extraction_runs WHERE job_id = ? ORDER BY id DESC LIMIT 1;",
+            (job_id,),
+        ).fetchone()
+        jd_extraction_run_id = int(jd_run_row["id"]) if jd_run_row is not None else None
 
     approved_changes = [
         c for c in change_rows if c["change_status"] in {"approved", "edited_approved"}
@@ -1423,6 +1451,16 @@ def compile_approved_tailored_version(
         allowed_extensions=frozenset({".json"}),
     )
 
+    unresolved_changes = [
+        c for c in change_rows if c["change_status"] in {"pending", "manual_review_required"}
+    ]
+    if not unresolved_changes and compile_status == "succeeded":
+        initial_version_status = "ready_for_qa"
+    elif not unresolved_changes:
+        initial_version_status = "changes_reviewed"
+    else:
+        initial_version_status = "draft"
+
     with db.transaction() as conn:
         cur = conn.execute(
             """
@@ -1434,8 +1472,9 @@ def compile_approved_tailored_version(
                 baseline_page_count, tailored_page_count, page_overflow_warning,
                 paper_size, page_dimensions, preview_rel_paths_json,
                 diff_patch_rel_path, change_plan_rel_path, evidence_manifest_rel_path,
-                build_metadata_rel_path, qa_warnings_json, approved_by_user, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?);
+                build_metadata_rel_path, qa_warnings_json, approved_by_user,
+                parent_version_id, jd_extraction_run_id, version_status, updated_at, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?);
             """,
             (
                 job_id,
@@ -1461,6 +1500,10 @@ def compile_approved_tailored_version(
                 f"{ver_folder_rel}/evidence_manifest.json",
                 f"{ver_folder_rel}/build_metadata.json",
                 json.dumps(qa_warnings),
+                parent_version_id,
+                jd_extraction_run_id,
+                initial_version_status,
+                now,
                 now,
             ),
         )
@@ -1469,6 +1512,47 @@ def compile_approved_tailored_version(
             "UPDATE resume_tailor_runs SET status = ?, updated_at = ? WHERE id = ?;",
             ("compiled" if compile_status == "succeeded" else "compile_failed", now, tailor_run_id),
         )
+        resume_version_service.append_approval_event_in_conn(
+            conn,
+            version_id=ver_id,
+            job_id=job_id,
+            event_type="version_created",
+            from_status=None,
+            to_status="draft",
+            actor="user",
+            pdf_sha256=comp_run.output_pdf_sha256,
+            details={
+                "version_number": next_ver,
+                "parent_version_id": parent_version_id,
+                "compile_status": compile_status,
+                "unresolved_changes": len(unresolved_changes),
+            },
+            created_at=now,
+        )
+        if initial_version_status == "changes_reviewed":
+            resume_version_service.append_approval_event_in_conn(
+                conn,
+                version_id=ver_id,
+                job_id=job_id,
+                event_type="changes_reviewed",
+                from_status="draft",
+                to_status="changes_reviewed",
+                actor="system",
+                pdf_sha256=comp_run.output_pdf_sha256,
+                created_at=now,
+            )
+        elif initial_version_status == "ready_for_qa":
+            resume_version_service.append_approval_event_in_conn(
+                conn,
+                version_id=ver_id,
+                job_id=job_id,
+                event_type="marked_ready_for_qa",
+                from_status="draft",
+                to_status="ready_for_qa",
+                actor="system",
+                pdf_sha256=comp_run.output_pdf_sha256,
+                created_at=now,
+            )
         conn.execute(
             """
             INSERT INTO resume_tailor_audit_logs (
@@ -1479,14 +1563,20 @@ def compile_approved_tailored_version(
                 job_id,
                 tailor_run_id,
                 ver_id,
-                json.dumps({"version_number": next_ver, "compile_status": compile_status, "approved_changes": len(approved_changes)}),
+                json.dumps({"version_number": next_ver, "compile_status": compile_status, "approved_changes": len(approved_changes), "version_status": initial_version_status}),
                 now,
             ),
         )
+        summary = resume_version_service.build_diff_summary_in_conn(conn, ver_id)
+        conn.execute(
+            "UPDATE resume_tailored_versions SET diff_summary_json = ? WHERE id = ?;",
+            (json.dumps(summary.model_dump()), ver_id),
+        )
+        resume_version_service.write_diff_summary_files(vault, ver_folder_rel, summary)
         row = conn.execute(
             "SELECT * FROM resume_tailored_versions WHERE id = ?;", (ver_id,)
         ).fetchone()
-        return _row_to_version(row)
+        return _row_to_version(row, conn=conn, vault=vault)
 
 
 def get_job_tailoring_workspace(
@@ -1495,6 +1585,7 @@ def get_job_tailoring_workspace(
     """Return baseline status, latest tailor run & change plan, and all historical tailored versions for a job."""
     if vault is None:
         raise BadRequestError("WorkspaceVaultManager is required.")
+    resume_version_service.enforce_hash_integrity_for_job(db, vault, job_id)
     with db.connection() as conn:
         job_row = conn.execute("SELECT * FROM jobs WHERE id = ?;", (job_id,)).fetchone()
         if job_row is None:
@@ -1529,7 +1620,7 @@ def get_job_tailoring_workspace(
             baseline_pdf_page_count=int(pdf_doc["page_count"]) if (pdf_doc is not None and pdf_doc["page_count"]) else None,
             baseline_preview_count=baseline_preview_count,
             latest_run=latest_run,
-            versions=[_row_to_version(r) for r in version_rows],
+            versions=[_row_to_version(r, conn=conn, vault=vault) for r in version_rows],
         )
 
 
@@ -1537,7 +1628,7 @@ def get_tailored_version_artifact(
     db: DatabaseManager,
     vault: WorkspaceVaultManager | None,
     version_id: int,
-    kind: Literal["tex", "pdf", "diff", "preview"],
+    kind: Literal["tex", "pdf", "diff", "preview", "summary"],
     *,
     page_number: int = 1,
 ) -> tuple[Path, str, str]:
@@ -1561,6 +1652,16 @@ def get_tailored_version_artifact(
         if not p.is_file():
             raise NotFoundError("Unified diff patch missing on disk.")
         return p, f"diff_v{row['version_number']}_job_{row['job_id']}.patch", "text/plain"
+    if kind == "summary":
+        summary_rel = f"{row['version_folder_rel_path']}/diff_summary.md"
+        p = vault.resolve_safe_path(summary_rel)
+        if not p.is_file():
+            resume_version_service.regenerate_version_diff_summary(
+                db, vault, int(row["job_id"]), version_id
+            )
+        if not p.is_file():
+            raise NotFoundError("Version diff_summary.md missing on disk.")
+        return p, f"diff_summary_v{row['version_number']}_job_{row['job_id']}.md", "text/markdown"
     if kind == "pdf":
         if not row["compiled_pdf_rel_path"]:
             raise NotFoundError("No compiled PDF exists for this version.")

@@ -22,6 +22,7 @@ from app.services import (
     resources_service,
     resume_intelligence_service,
     resume_qa_service,
+    resume_version_service,
     scoring_service,
     search_service,
 )
@@ -97,6 +98,24 @@ class TailorResumeTaskInput(BaseModel):
     job_id: int = Field(..., ge=1)
     use_local_ollama: bool = False
     max_changes: int = Field(default=6, ge=1, le=20)
+
+
+class VersionDiffSummaryTaskInput(BaseModel):
+    job_id: int = Field(..., ge=1)
+    version_id: int = Field(..., ge=1)
+
+
+class VersionTransitionTaskInput(BaseModel):
+    job_id: int = Field(..., ge=1)
+    version_id: int = Field(..., ge=1)
+    action: str
+    actor: str = "user"
+    reason: str | None = None
+    acknowledge_warnings: bool = False
+    acknowledged_warnings: list[str] = Field(default_factory=list)
+    application_id: int | None = None
+    supersede_prior_approved: bool = True
+    superseded_by_version_id: int | None = None
 
 
 class DedupScanTaskInput(BaseModel):
@@ -267,6 +286,44 @@ def _handle_pdf_qa(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, 
         "summary": res.summary_text,
         "data": res.model_dump(),
         "referenced_job_ids": ref_jobs,
+    }
+
+
+def _handle_version_diff_summary(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    job_id = int(payload["job_id"])
+    version_id = int(payload["version_id"])
+    summary = resume_version_service.regenerate_version_diff_summary(
+        ctx.db, ctx.vault, job_id, version_id
+    )
+    return {
+        "summary": f"Generated readable diff summary for tailored resume v{summary.version_number} (job #{job_id}).",
+        "data": summary.model_dump(),
+        "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_version_transition(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    from app.schemas.resume_tailoring import ResumeVersionTransitionRequest
+
+    job_id = int(payload["job_id"])
+    version_id = int(payload["version_id"])
+    req = ResumeVersionTransitionRequest(
+        action=payload["action"],
+        actor=str(payload.get("actor") or "user"),
+        reason=payload.get("reason"),
+        acknowledge_warnings=bool(payload.get("acknowledge_warnings", False)),
+        acknowledged_warnings=list(payload.get("acknowledged_warnings") or []),
+        application_id=payload.get("application_id"),
+        supersede_prior_approved=bool(payload.get("supersede_prior_approved", True)),
+        superseded_by_version_id=payload.get("superseded_by_version_id"),
+    )
+    res = resume_version_service.transition_version_status(
+        ctx.db, ctx.vault, job_id, version_id, req
+    )
+    return {
+        "summary": f"Transitioned tailored resume v{res.version.version_number} (job #{job_id}) to '{res.version.version_status}'.",
+        "data": res.model_dump(),
+        "referenced_job_ids": [job_id],
     }
 
 
@@ -818,6 +875,50 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_pdf_qa,
+            ),
+            TaskDefinition(
+                task_id="resume_versions.generate_diff_summary",
+                agent_name="ResumeVersionControl",
+                display_name="Generate Human-Readable Version Diff Summary",
+                description="Generates structured section/bullet/skill diff summaries and evidence traceability manifests for tailored versions.",
+                category="resume_intelligence",
+                input_schema=VersionDiffSummaryTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:resumes", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=True,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_version_diff_summary,
+            ),
+            TaskDefinition(
+                task_id="resume_versions.approve_version",
+                agent_name="ResumeVersionControl",
+                display_name="Approve or Release Tailored Resume Version",
+                description="Enforces change review, PDF SHA-256 integrity, and QA release gates before recording immutable approval transitions.",
+                category="resume_intelligence",
+                input_schema=VersionTransitionTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:resumes", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_version_transition,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

@@ -148,4 +148,144 @@ describe("ResumeTailoringPanel", () => {
       expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/compile"))).toBe(true);
     });
   });
+
+  it("inspects diff summary, append-only approval history, and approves version with warning ack", async () => {
+    const versionWithQa = {
+      ...mockWorkspace.versions[0],
+      version_status: "qa_warning" as const,
+      latest_qa_run_id: 12,
+      latest_qa_status: "passed_with_warnings",
+      approved_by_user: false,
+      pdf_hash_matches_approval: false,
+    };
+    const workspaceWithTwo = {
+      ...mockWorkspace,
+      versions: [
+        versionWithQa,
+        {
+          ...versionWithQa,
+          id: 8,
+          version_number: 0,
+          version_status: "superseded" as const,
+        },
+      ],
+    };
+    const detailPayload = {
+      version: versionWithQa,
+      diff_summary: {
+        version_id: 9,
+        version_number: 1,
+        job_id: 7,
+        tailor_run_id: 5,
+        baseline_tex_doc_id: 11,
+        baseline_pdf_doc_id: 10,
+        baseline_tex_sha256: "deadbeef1234567890",
+        parent_version_id: null,
+        parent_version_number: null,
+        jd_extraction_run_id: 3,
+        sections_modified: ["Technical Skills"],
+        bullets_changed: [
+          {
+            change_id: 41,
+            section_name: "Technical Skills",
+            span_kind: "skill_list",
+            change_status: "approved",
+            original_text: "Java, Python",
+            applied_text: "Python, Java",
+            jd_requirement_id: 101,
+            evidence_map_id: 201,
+            evidence_source_type: "skill",
+            evidence_source_ref_id: 1,
+            evidence_summary: "Skill: Python (L4)",
+            rationale: "Prioritized verified Python skill.",
+          },
+        ],
+        skills_added: ["FastAPI"],
+        skills_removed: [],
+        proposed_vs_rejected: { total: 1, approved: 1, edited_approved: 0, rejected: 0, pending: 0 },
+        evidence_links: [],
+        baseline_page_count: 1,
+        tailored_page_count: 2,
+        page_count_delta: 1,
+        qa_status: "passed_with_warnings",
+        qa_run_id: 12,
+        warnings: ["Page overflow warning"],
+        markdown_summary: "# Diff Summary",
+        generated_at: "2026-12-03T00:00:00Z",
+      },
+      events: [
+        {
+          id: 1,
+          version_id: 9,
+          job_id: 7,
+          event_type: "qa_recorded",
+          from_status: "ready_for_qa",
+          to_status: "qa_warning",
+          actor: "system",
+          qa_run_id: 12,
+          pdf_sha256: "pdfhash1",
+          acknowledged_warnings: [],
+          reason: null,
+          details: {},
+          created_at: "2026-12-03T00:00:00Z",
+        },
+      ],
+    };
+    const approvedDetail = {
+      ...detailPayload,
+      version: {
+        ...versionWithQa,
+        version_status: "approved" as const,
+        approved_by_user: true,
+        approved_pdf_sha256: "pdfhash1",
+        pdf_hash_matches_approval: true,
+      },
+      events: [
+        {
+          ...detailPayload.events[0],
+          id: 2,
+          event_type: "approved",
+          from_status: "qa_warning",
+          to_status: "approved",
+          actor: "user",
+        },
+        ...detailPayload.events,
+      ],
+    };
+
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith("/resume-tailoring")) {
+        return new Response(JSON.stringify(workspaceWithTwo), { status: 200 });
+      }
+      if (url.endsWith("/versions/9")) {
+        return new Response(JSON.stringify(detailPayload), { status: 200 });
+      }
+      if (url.endsWith("/versions/9/transition")) {
+        return new Response(JSON.stringify(approvedDetail), { status: 200 });
+      }
+      return new Response(JSON.stringify(mockRun), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <MemoryRouter>
+        <ResumeTailoringPanel jobId={7} />
+      </MemoryRouter>,
+    );
+
+    const inspectButtons = await screen.findAllByRole("button", { name: /Inspect Diff & Approval/i });
+    fireEvent.click(inspectButtons[0]);
+
+    expect(await screen.findByText(/Human-Readable Diff & Traceability Summary/i)).toBeInTheDocument();
+    expect(screen.getByText(/\+FastAPI \/ -0/i)).toBeInTheDocument();
+    expect(screen.getByText(/Append-Only Approval Event History/i)).toBeInTheDocument();
+
+    const ackBox = screen.getByRole("checkbox", { name: /acknowledge the QA \/ page-overflow warnings/i });
+    fireEvent.click(ackBox);
+    fireEvent.click(screen.getByRole("button", { name: /Approve Version \(Lock PDF SHA-256\)/i }));
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/versions/9/transition"))).toBe(true);
+    });
+  });
 });

@@ -40,6 +40,85 @@ export interface ResumeTailorChange {
   updated_at: string;
 }
 
+export type ResumeVersionStatus =
+  | "draft"
+  | "changes_reviewed"
+  | "ready_for_qa"
+  | "qa_passed"
+  | "qa_warning"
+  | "approved"
+  | "released"
+  | "rejected"
+  | "needs_revision"
+  | "superseded";
+
+export type VersionTransitionAction =
+  | "mark_changes_reviewed"
+  | "mark_ready_for_qa"
+  | "approve"
+  | "release"
+  | "reject"
+  | "request_revision"
+  | "supersede";
+
+export interface DiffSummaryChangeItem {
+  change_id: number;
+  section_name: string;
+  span_kind: string;
+  change_status: ChangeReviewStatus;
+  original_text: string;
+  applied_text: string;
+  jd_requirement_id: number | null;
+  evidence_map_id: number | null;
+  evidence_source_type: string;
+  evidence_source_ref_id: number | null;
+  evidence_summary: string;
+  rationale: string;
+}
+
+export interface ResumeVersionDiffSummary {
+  version_id: number;
+  version_number: number;
+  job_id: number;
+  tailor_run_id: number;
+  baseline_tex_doc_id: number | null;
+  baseline_pdf_doc_id: number | null;
+  baseline_tex_sha256: string;
+  parent_version_id: number | null;
+  parent_version_number: number | null;
+  jd_extraction_run_id: number | null;
+  sections_modified: string[];
+  bullets_changed: DiffSummaryChangeItem[];
+  skills_added: string[];
+  skills_removed: string[];
+  proposed_vs_rejected: Record<string, number>;
+  evidence_links: Array<Record<string, unknown>>;
+  baseline_page_count: number | null;
+  tailored_page_count: number | null;
+  page_count_delta: number | null;
+  qa_status: string | null;
+  qa_run_id: number | null;
+  warnings: string[];
+  markdown_summary: string;
+  generated_at: string;
+}
+
+export interface ResumeVersionApprovalEvent {
+  id: number;
+  version_id: number;
+  job_id: number;
+  event_type: string;
+  from_status: string | null;
+  to_status: string;
+  actor: string;
+  qa_run_id: number | null;
+  pdf_sha256: string | null;
+  acknowledged_warnings: string[];
+  reason: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface ResumeTailoredVersion {
   id: number;
   job_id: number;
@@ -73,7 +152,53 @@ export interface ResumeTailoredVersion {
   build_metadata_rel_path: string;
   qa_warnings: string[];
   approved_by_user: boolean;
+  parent_version_id?: number | null;
+  jd_extraction_run_id?: number | null;
+  latest_qa_run_id?: number | null;
+  latest_qa_status?: string | null;
+  version_status?: ResumeVersionStatus;
+  approved_pdf_sha256?: string | null;
+  live_pdf_sha256?: string | null;
+  pdf_hash_matches_approval?: boolean;
+  qa_stale_due_to_hash?: boolean;
+  approved_by?: string | null;
+  approved_at?: string | null;
+  released_at?: string | null;
+  linked_application_id?: number | null;
+  acknowledged_warnings?: string[];
+  decision_reason?: string | null;
+  superseded_by_version_id?: number | null;
+  diff_summary?: ResumeVersionDiffSummary | null;
+  updated_at?: string | null;
   created_at: string;
+}
+
+export interface ResumeVersionDetail {
+  version: ResumeTailoredVersion;
+  diff_summary: ResumeVersionDiffSummary;
+  events: ResumeVersionApprovalEvent[];
+}
+
+export interface ResumeVersionComparison {
+  job_id: number;
+  version_a_id: number;
+  version_a_number: number;
+  version_b_id: number;
+  version_b_number: number;
+  preamble_identical: boolean;
+  page_count_a: number | null;
+  page_count_b: number | null;
+  page_count_delta: number | null;
+  qa_status_a: string | null;
+  qa_status_b: string | null;
+  version_status_a: ResumeVersionStatus;
+  version_status_b: ResumeVersionStatus;
+  skills_only_in_a: string[];
+  skills_only_in_b: string[];
+  unified_tex_diff: string;
+  diff_summary_a: ResumeVersionDiffSummary;
+  diff_summary_b: ResumeVersionDiffSummary;
+  changes_summary: string;
 }
 
 export interface ResumeTailorRun {
@@ -166,12 +291,63 @@ export function compileApprovedVersion(
 
 export function tailoredVersionFileUrl(
   versionId: number,
-  kind: "tex" | "pdf" | "diff" | "preview",
+  kind: "tex" | "pdf" | "diff" | "preview" | "summary",
   page = 1,
 ): string {
   return `${API_BASE}/jobs/resume-tailoring/versions/${versionId}/files/${kind}${
     kind === "preview" ? `?page=${page}` : ""
   }`;
+}
+
+export function fetchResumeVersionDetail(
+  jobId: number,
+  versionId: number,
+): Promise<ResumeVersionDetail> {
+  return apiFetch<ResumeVersionDetail>(
+    `/jobs/${jobId}/resume-tailoring/versions/${versionId}`,
+  );
+}
+
+export function regenerateVersionDiffSummary(
+  jobId: number,
+  versionId: number,
+): Promise<ResumeVersionDiffSummary> {
+  return apiFetch<ResumeVersionDiffSummary>(
+    `/jobs/${jobId}/resume-tailoring/versions/${versionId}/diff-summary`,
+    { method: "POST" },
+  );
+}
+
+export function transitionResumeVersion(
+  jobId: number,
+  versionId: number,
+  payload: {
+    action: VersionTransitionAction;
+    actor?: string;
+    reason?: string;
+    acknowledge_warnings?: boolean;
+    acknowledged_warnings?: string[];
+    application_id?: number | null;
+    supersede_prior_approved?: boolean;
+  },
+): Promise<ResumeVersionDetail> {
+  return apiFetch<ResumeVersionDetail>(
+    `/jobs/${jobId}/resume-tailoring/versions/${versionId}/transition`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function compareResumeVersions(
+  jobId: number,
+  versionAId: number,
+  versionBId: number,
+): Promise<ResumeVersionComparison> {
+  return apiFetch<ResumeVersionComparison>(
+    `/jobs/${jobId}/resume-tailoring/compare?version_a_id=${versionAId}&version_b_id=${versionBId}`,
+  );
 }
 
 export function baselinePreviewUrl(pdfDocId: number, page = 1): string {

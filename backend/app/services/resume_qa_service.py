@@ -32,7 +32,7 @@ from app.schemas.resume_qa import (
     QACheckResult,
     SpellingFinding,
 )
-from app.services import job_parser, requirements_service, resume_intelligence_service, resume_parser
+from app.services import job_parser, requirements_service, resume_intelligence_service, resume_parser, resume_version_service
 from app.services.vault import WorkspaceVaultManager
 
 try:
@@ -1143,6 +1143,15 @@ def run_pdf_qa(
             """,
             (txt_rel, json_rel, md_rel, run_id),
         )
+        if tv_id is not None:
+            resume_version_service.record_qa_result_for_version_in_conn(
+                conn,
+                tv_id,
+                run_id,
+                overall_status,
+                pdf_sha,
+                now=now,
+            )
         updated = conn.execute("SELECT * FROM pdf_qa_runs WHERE id = ?;", (run_id,)).fetchone()
         return _row_to_qa_run(updated, vault=vault, current_pdf_sha256=pdf_sha)
 
