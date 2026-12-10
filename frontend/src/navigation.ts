@@ -109,6 +109,20 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
+    id: "networking",
+    label: "Networking",
+    path: "/networking",
+    group: "CORE",
+    phaseLabel: "Phase 10 (Active · P10.01 Contacts)",
+    status: "active",
+    summary:
+      "Recruiter, hiring manager, alumni, and referral contact directory with deduplication, chronological interactions, and follow-up scheduling.",
+    plannedCapabilities: [
+      "Contact lifecycle tracking, deduplication review & audit-logged interaction timeline",
+      "Integrated follow-up reminders without automated sending",
+    ],
+  },
+  {
     id: "profile",
     label: "My Profile",
     path: "/profile",

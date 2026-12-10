@@ -5,7 +5,8 @@ export type SearchEntityType =
   | "companies"
   | "applications"
   | "skills"
-  | "follow_ups";
+  | "follow_ups"
+  | "contacts";
 
 export interface GlobalSearchHit {
   entity_type: SearchEntityType;

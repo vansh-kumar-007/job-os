@@ -98,8 +98,8 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ---
 
 ## Phase 10 — Networking & Recruiter Outreach (Dependencies: Phase 2, 6) · *Complexity: Low–Medium*
-- **`P10.01` [Planned]** — Recruiter/referral/alumni contact manager & interaction timeline.
-- **`P10.02` [Planned]** — Truthful personalized outreach & follow-up message drafter.
+- **`P10.01` [Verified]** — Recruiter/hiring manager/alumni/referral contact manager, multi-job linking, deduplication review, audit-logged interaction timeline & P2.09 follow-up integration (`0037_contacts_and_interactions.sql`, `/api/v1/contacts*`, `/networking`, [docs/CONTACT_MANAGER.md](CONTACT_MANAGER.md)).
+- **`P10.02` [Next]** — Truthful personalized outreach & follow-up message drafter.
 
 ---
 

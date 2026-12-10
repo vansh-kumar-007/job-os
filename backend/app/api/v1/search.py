@@ -18,7 +18,7 @@ def run_global_search(
     q: str = Query(default=""),
     types: str | None = Query(
         default=None,
-        description="Optional comma-separated entity types: jobs,companies,applications,skills,follow_ups",
+        description="Optional comma-separated entity types: jobs,companies,applications,skills,follow_ups,contacts",
     ),
     limit_per_group: int = Query(default=6, ge=1, le=25),
 ) -> GlobalSearchResponse:
@@ -26,7 +26,7 @@ def run_global_search(
     parsed_types: list[SearchEntityType] | None = None
     if types and types.strip():
         raw = [part.strip() for part in types.split(",") if part.strip()]
-        valid = {"jobs", "companies", "applications", "skills", "follow_ups"}
+        valid = {"jobs", "companies", "applications", "skills", "follow_ups", "contacts"}
         for item in raw:
             if item not in valid:
                 raise BadRequestError(

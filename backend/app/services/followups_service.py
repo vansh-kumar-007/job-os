@@ -67,14 +67,16 @@ def _compute_bucket_and_delta(
 
 def _row_to_followup(row: sqlite3.Row, today_local: date) -> FollowUpResponse:
     bucket, effective_date, delta = _compute_bucket_and_delta(row, today_local)
+    keys = set(row.keys())
     return FollowUpResponse(
         id=int(row["id"]),
         application_id=int(row["application_id"]) if row["application_id"] is not None else None,
         company_id=int(row["company_id"]) if row["company_id"] is not None else None,
+        contact_id=int(row["contact_id"]) if ("contact_id" in keys and row["contact_id"] is not None) else None,
         job_title_snapshot=row["job_title_snapshot"],
         company_name_snapshot=row["resolved_company_name"],
         application_status=row["application_status"],
-        contact_name=row["contact_name"],
+        contact_name=row["resolved_contact_name"] if "resolved_contact_name" in keys else row["contact_name"],
         title=row["title"],
         description=row["description"],
         due_date=row["due_date"],
@@ -101,11 +103,37 @@ SELECT
     f.*,
     a.job_title_snapshot AS job_title_snapshot,
     a.current_status AS application_status,
-    COALESCE(c.name, a.company_name_snapshot) AS resolved_company_name
+    COALESCE(c.name, a.company_name_snapshot) AS resolved_company_name,
+    COALESCE(co.full_name, f.contact_name) AS resolved_contact_name
 FROM follow_ups f
 LEFT JOIN applications a ON a.id = f.application_id
 LEFT JOIN companies c ON c.id = f.company_id
+LEFT JOIN contacts co ON co.id = f.contact_id
 """
+
+
+def sync_contact_next_followup_in_conn(conn: sqlite3.Connection, contact_id: int | None) -> None:
+    """Keep contacts.next_follow_up_date aligned with nearest active reminder in follow_ups."""
+    if contact_id is None:
+        return
+    row = conn.execute(
+        """
+        SELECT MIN(
+            CASE
+                WHEN base_status = 'snoozed' AND snoozed_until IS NOT NULL THEN snoozed_until
+                ELSE due_date
+            END
+        ) AS next_due
+        FROM follow_ups
+        WHERE contact_id = ? AND base_status IN ('open', 'snoozed');
+        """,
+        (contact_id,),
+    ).fetchone()
+    next_due = row["next_due"] if row else None
+    conn.execute(
+        "UPDATE contacts SET next_follow_up_date = ?, updated_at = ? WHERE id = ?;",
+        (next_due, utc_now_iso(), contact_id),
+    )
 
 
 def _fetch_row_by_id(conn: sqlite3.Connection, follow_up_id: int) -> sqlite3.Row:
@@ -171,6 +199,23 @@ def create_follow_up(
 
     with db.transaction() as conn:
         resolved_company_id = payload.company_id
+        resolved_contact_name = payload.contact_name
+        if payload.contact_id is not None:
+            co_row = conn.execute(
+                "SELECT id, full_name, primary_company_id, do_not_contact, relationship_status FROM contacts WHERE id = ?;",
+                (payload.contact_id,),
+            ).fetchone()
+            if co_row is None:
+                raise NotFoundError(f"Contact {payload.contact_id} was not found.")
+            if co_row["do_not_contact"] or co_row["relationship_status"] == "do_not_contact":
+                raise ConflictError(
+                    f"Contact '{co_row['full_name']}' is marked Do Not Contact; remove DNC flag before scheduling follow-ups."
+                )
+            if resolved_contact_name is None:
+                resolved_contact_name = co_row["full_name"]
+            if resolved_company_id is None and co_row["primary_company_id"] is not None:
+                resolved_company_id = int(co_row["primary_company_id"])
+
         if payload.application_id is not None:
             app_row = conn.execute(
                 "SELECT id, company_id FROM applications WHERE id = ?;",
@@ -210,16 +255,17 @@ def create_follow_up(
         cursor = conn.execute(
             """
             INSERT INTO follow_ups (
-                application_id, company_id, contact_name, title, description,
+                application_id, company_id, contact_id, contact_name, title, description,
                 due_date, due_time, reminder_type, priority, base_status,
                 snoozed_until, source_event_id, dedup_key, stale_flag,
                 stale_reason, completed_at, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', NULL, ?, ?, 0, NULL, NULL, ?, ?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', NULL, ?, ?, 0, NULL, NULL, ?, ?);
             """,
             (
                 payload.application_id,
                 resolved_company_id,
-                payload.contact_name,
+                payload.contact_id,
+                resolved_contact_name,
                 payload.title,
                 payload.description,
                 payload.due_date,
@@ -233,6 +279,7 @@ def create_follow_up(
             ),
         )
         new_id = int(cursor.lastrowid)
+        sync_contact_next_followup_in_conn(conn, payload.contact_id)
         row = _fetch_row_by_id(conn, new_id)
         return _row_to_followup(row, today_local)
 
@@ -254,6 +301,7 @@ def browse_follow_ups(
     bucket: str | None = None,
     application_id: int | None = None,
     company_id: int | None = None,
+    contact_id: int | None = None,
     priority: str | None = None,
     stale_only: bool = False,
     q: str | None = None,
@@ -274,6 +322,9 @@ def browse_follow_ups(
     if company_id is not None:
         conditions.append("f.company_id = ?")
         params.append(company_id)
+    if contact_id is not None:
+        conditions.append("f.contact_id = ?")
+        params.append(contact_id)
     if priority:
         conditions.append("f.priority = ?")
         params.append(priority)
@@ -339,6 +390,7 @@ def list_follow_ups(
     bucket: str | None = None,
     application_id: int | None = None,
     company_id: int | None = None,
+    contact_id: int | None = None,
     priority: str | None = None,
     stale_only: bool = False,
     q: str | None = None,
@@ -352,6 +404,7 @@ def list_follow_ups(
         bucket=bucket,
         application_id=application_id,
         company_id=company_id,
+        contact_id=contact_id,
         priority=priority,
         stale_only=stale_only,
         q=q,
@@ -441,6 +494,7 @@ def update_follow_up(
             UPDATE follow_ups
             SET application_id = ?,
                 company_id = ?,
+                contact_id = ?,
                 contact_name = ?,
                 title = ?,
                 description = ?,
@@ -458,6 +512,7 @@ def update_follow_up(
             (
                 new_app_id,
                 new_company_id,
+                updates.get("contact_id", current["contact_id"]),
                 updates.get("contact_name", current["contact_name"]),
                 new_title,
                 updates.get("description", current["description"]),
@@ -473,6 +528,8 @@ def update_follow_up(
                 follow_up_id,
             ),
         )
+        sync_contact_next_followup_in_conn(conn, current["contact_id"])
+        sync_contact_next_followup_in_conn(conn, updates.get("contact_id", current["contact_id"]))
         return _row_to_followup(_fetch_row_by_id(conn, follow_up_id), today_local)
 
 
@@ -487,7 +544,7 @@ def complete_follow_up(
     today_local = today_in_timezone(prefs.timezone, now_utc)
     now = utc_now_iso()
     with db.transaction() as conn:
-        _fetch_row_by_id(conn, follow_up_id)
+        current = _fetch_row_by_id(conn, follow_up_id)
         conn.execute(
             """
             UPDATE follow_ups
@@ -499,6 +556,7 @@ def complete_follow_up(
             """,
             (now, now, follow_up_id),
         )
+        sync_contact_next_followup_in_conn(conn, current["contact_id"])
         return _row_to_followup(_fetch_row_by_id(conn, follow_up_id), today_local)
 
 
@@ -513,7 +571,7 @@ def dismiss_follow_up(
     today_local = today_in_timezone(prefs.timezone, now_utc)
     now = utc_now_iso()
     with db.transaction() as conn:
-        _fetch_row_by_id(conn, follow_up_id)
+        current = _fetch_row_by_id(conn, follow_up_id)
         conn.execute(
             """
             UPDATE follow_ups
@@ -525,6 +583,7 @@ def dismiss_follow_up(
             """,
             (now, now, follow_up_id),
         )
+        sync_contact_next_followup_in_conn(conn, current["contact_id"])
         return _row_to_followup(_fetch_row_by_id(conn, follow_up_id), today_local)
 
 
@@ -564,6 +623,7 @@ def snooze_follow_up(
             """,
             (payload.snoozed_until, now, follow_up_id),
         )
+        sync_contact_next_followup_in_conn(conn, current["contact_id"])
         return _row_to_followup(_fetch_row_by_id(conn, follow_up_id), today_local)
 
 
@@ -599,14 +659,16 @@ def reopen_follow_up(
             """,
             (now, follow_up_id),
         )
+        sync_contact_next_followup_in_conn(conn, current["contact_id"])
         return _row_to_followup(_fetch_row_by_id(conn, follow_up_id), today_local)
 
 
 def delete_follow_up(db: DatabaseManager, follow_up_id: int) -> dict[str, object]:
     """Permanently delete a reminder (only on explicit user action)."""
     with db.transaction() as conn:
-        _fetch_row_by_id(conn, follow_up_id)
+        current = _fetch_row_by_id(conn, follow_up_id)
         conn.execute("DELETE FROM follow_ups WHERE id = ?;", (follow_up_id,))
+        sync_contact_next_followup_in_conn(conn, current["contact_id"])
     return {"deleted": True, "id": follow_up_id}
 
 

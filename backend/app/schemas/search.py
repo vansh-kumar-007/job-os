@@ -6,7 +6,7 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
-SearchEntityType = Literal["jobs", "companies", "applications", "skills", "follow_ups"]
+SearchEntityType = Literal["jobs", "companies", "applications", "skills", "follow_ups", "contacts"]
 
 
 class GlobalSearchHit(BaseModel):

@@ -23,6 +23,7 @@ _ALL_ENTITIES: tuple[SearchEntityType, ...] = (
     "applications",
     "skills",
     "follow_ups",
+    "contacts",
 )
 _ALNUM_TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
 
@@ -333,6 +334,53 @@ def _search_follow_ups(
     return total, hits
 
 
+def _search_contacts(
+    conn: sqlite3.Connection, tokens: list[str], limit: int
+) -> tuple[int, list[GlobalSearchHit]]:
+    where_sql, params = _like_clauses(
+        [
+            "co.full_name",
+            "co.organization_name",
+            "co.current_title",
+            "co.email",
+            "co.private_notes",
+        ],
+        tokens,
+    )
+    total = int(
+        conn.execute(
+            f"SELECT COUNT(*) FROM contacts co WHERE co.merged_into_contact_id IS NULL AND {where_sql};",
+            params,
+        ).fetchone()[0]
+    )
+    rows = conn.execute(
+        f"""
+        SELECT co.id, co.full_name, co.current_title, co.organization_name, co.category,
+               co.relationship_status, co.private_notes
+        FROM contacts co
+        WHERE co.merged_into_contact_id IS NULL AND {where_sql}
+        ORDER BY co.updated_at DESC, co.id DESC
+        LIMIT ?;
+        """,
+        [*params, limit],
+    ).fetchall()
+    hits = [
+        GlobalSearchHit(
+            entity_type="contacts",
+            id=int(r["id"]),
+            title=r["full_name"],
+            subtitle=f"{r['current_title'] or r['category']}{f' · {r['organization_name']}' if r['organization_name'] else ''}",
+            snippet=_extract_snippet(r["private_notes"], tokens),
+            matched_field="contact",
+            badge_label=str(r["relationship_status"]).replace("_", " "),
+            route_path=f"/networking?contact={r['id']}",
+            metadata={"category": r["category"]},
+        )
+        for r in rows
+    ]
+    return total, hits
+
+
 def global_search(
     db: DatabaseManager,
     *,
@@ -377,6 +425,9 @@ def global_search(
             elif et == "skills":
                 cnt, hits = _search_skills(conn, tokens, limit_per_group)
                 label = "Skills"
+            elif et == "contacts":
+                cnt, hits = _search_contacts(conn, tokens, limit_per_group)
+                label = "Contacts"
             else:
                 cnt, hits = _search_follow_ups(conn, tokens, limit_per_group, today_iso)
                 label = "Follow-Ups"

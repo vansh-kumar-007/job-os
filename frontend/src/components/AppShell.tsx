@@ -24,6 +24,7 @@ import {
   Sparkles,
   Sun,
   UserCheck,
+  Users,
   Wrench,
   X,
 } from "lucide-react";
@@ -39,6 +40,7 @@ const ICON_MAP: Record<string, typeof LayoutDashboard> = {
   "follow-ups": BellRing,
   companies: Building2,
   interviews: MessageSquareCode,
+  networking: Users,
   profile: UserCheck,
   skills: Wrench,
   learning: GraduationCap,

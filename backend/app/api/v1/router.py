@@ -12,6 +12,7 @@ from app.api.v1.benchmarks import router as benchmarks_router
 from app.api.v1.certifications import router as certifications_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.company_research import router as company_research_router
+from app.api.v1.contacts import router as contacts_router
 from app.api.v1.cover_letters import router as cover_letters_router
 from app.api.v1.csv_import import router as csv_import_router
 from app.api.v1.dedup import router as dedup_router
@@ -68,5 +69,6 @@ api_v1_router.include_router(github_router)
 api_v1_router.include_router(project_analysis_router)
 api_v1_router.include_router(project_ranking_router)
 api_v1_router.include_router(interviews_router)
+api_v1_router.include_router(contacts_router)
 api_v1_router.include_router(agents_router)
 api_v1_router.include_router(benchmarks_router)

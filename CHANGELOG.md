@@ -8,7 +8,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 10 (`P10.01`–`P10.02`):** Networking & Recruiter Outreach (Contact Manager, Interaction Log & Truthful Personalized Drafts).
+- **Phase 10 (`P10.02`):** Truthful Personalized Outreach & Follow-Up Message Drafter.
+
+---
+
+## [0.10.0-p10.01] — 2026-12-10 (Milestone P10.01 — Verified)
+
+### Added
+- Forward-only SQLite migration `0037_contacts_and_interactions.sql` creating `contacts`, `contact_opportunity_links`, trigger-immutable `contact_status_history`, `contact_interactions`, trigger-immutable `contact_interaction_audit_logs`, `contact_dedup_decisions`, and extending `follow_ups.contact_id`.
+- Implemented [contacts_service.py](backend/app/services/contacts_service.py), [schemas/contacts.py](backend/app/schemas/contacts.py), `/api/v1/contacts*` endpoints in [api/v1/contacts.py](backend/app/api/v1/contacts.py), contact-linked follow-up support in [followups_service.py](backend/app/services/followups_service.py), and `"contacts"` Global Search indexing in [search_service.py](backend/app/services/search_service.py) & [api/v1/search.py](backend/app/api/v1/search.py):
+  - Full CRUD across 7 contact categories, optional contact metadata kept blank when unprovided, multi-opportunity linking across companies/jobs/applications without duplicating contacts, normalized email/LinkedIn deduplication with non-destructive merge/distinct decisions, DNC & recent-contact anti-spam warnings, and audit-logged confirmed interactions.
+- Built [NetworkingPage.tsx](frontend/src/pages/NetworkingPage.tsx), [contacts.ts](frontend/src/api/contacts.ts), mounted `/networking` in [App.tsx](frontend/src/App.tsx), [navigation.ts](frontend/src/navigation.ts), [AppShell.tsx](frontend/src/components/AppShell.tsx), updated [search.ts](frontend/src/api/search.ts), added [NetworkingPage.test.tsx](frontend/src/pages/NetworkingPage.test.tsx) and [docs/CONTACT_MANAGER.md](docs/CONTACT_MANAGER.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `140 passed` (`tests/test_p10_01_contacts.py`, `tests/test_p3_03_search.py` + complete Phase 1–9 suite); live `D:\JobOS_Data\System\job_os.db` migrated across `37` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` contacts/interactions).
+- Frontend `vitest`: `37` test files, `45 passed`; `tsc -b && vite build`: `1,732` modules cleanly built.
 
 ---
 

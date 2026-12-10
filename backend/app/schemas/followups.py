@@ -30,6 +30,7 @@ ReminderBucket = Literal[
 class FollowUpCreate(BaseModel):
     application_id: int | None = None
     company_id: int | None = None
+    contact_id: int | None = Field(default=None, ge=1)
     contact_name: str | None = Field(default=None, max_length=160)
     title: str = Field(..., min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
@@ -70,6 +71,7 @@ class FollowUpCreate(BaseModel):
 class FollowUpUpdate(BaseModel):
     application_id: int | None = None
     company_id: int | None = None
+    contact_id: int | None = Field(default=None, ge=1)
     contact_name: str | None = Field(default=None, max_length=160)
     title: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
@@ -121,6 +123,7 @@ class FollowUpResponse(BaseModel):
     id: int
     application_id: int | None
     company_id: int | None
+    contact_id: int | None = None
     job_title_snapshot: str | None = None
     company_name_snapshot: str | None = None
     application_status: str | None = None

@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-10 (Complete Phase 9 Verified: `P9.01` Deep-Dives, `P9.02` Mock Interviewer & `P9.03` Scoring Rubrics/Weak Topics; Phase 10 Next)  
+> **Last Verified:** 2026-12-10 (Milestone `P10.01` — Contact Manager & Interaction History Verified; `P10.02` Outreach Message Drafter Next)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -65,6 +65,7 @@
 | `P9.01` | Phase 9 | Evidence-Backed Project Deep-Dive Builder | **Verified** | `0034_project_deep_dives.sql`, `project_deep_dive_service.py` (30s/2m pitches, verified architecture + Mermaid, trade-offs, Q&As, 4-tier claim provenance, injection firewall, uncloned/incomplete guards, optional role emphasis & zero-new-number Ollama polish, staleness + preview regen, trigger-enforced append-only `project_deep_dive_audit_logs`, `.md`/`.txt` exports), `/interviews` (`InterviewsPage` + `ProjectDeepDiveEditor`), `pytest` `132/132`, `vitest` `42/42` |
 | `P9.02` | Phase 9 | Interactive 1-Question-at-a-Time Mock Interviewer | **Verified** | `0035_mock_interviews.sql`, `mock_interview_service.py`, `interview_question_bank.py` (~42 curated Qs), 8 modes (incl. P9.01 Project & balanced Mixed), strict single-active-question API enforcement & zero pre-submission leak, DB-trigger-immutable `original_answer_text` + revisions, `MockInterviewRunner.tsx`, `MOCK_INTERVIEWER.md`, `pytest` `135/135`, `vitest` `43/43` |
 | `P9.03` | Phase 9 | Category Scoring Rubrics, Post-Submit Reveal & Weak-Topic Tracking | **Verified** | `0036_interview_scoring_and_weak_topics.sql`, `interview_evaluation_service.py`, `rubric_v1.0` across all 7 categories (sum `1.00`), deterministic + P6.01-orchestrated Ollama / Privacy-Gated Gemini / `self_review` modes, post-submit `ideal-answer` gate + HR/Project truthfulness guard, `min_attempts >= 2` weak-topic classification, Phase 8 `learning_tracks` reuse without `L0`–`L5` auto-promotion, `WeakTopicsPanel.tsx`, `INTERVIEW_SCORING_AND_WEAK_TOPICS.md`, `pytest` `138/138`, `vitest` `44/44` |
-| `P10.01`–`P10.02` | Phase 10 | Networking & Recruiter Outreach | **Planned** | Contact timeline & truthful personalized drafts |
+| `P10.01` | Phase 10 | Contact Manager, Deduplication & Interaction Log | **Verified** | `0037_contacts_and_interactions.sql` (extends `follow_ups.contact_id`), `contacts_service.py`, 7 contact categories, multi-job/company linking, normalized email/LinkedIn dedup review & history-preserving merge, trigger-immutable `contact_status_history` & `contact_interaction_audit_logs`, DNC & recent-contact guards, `/networking` (`NetworkingPage.tsx`), Global Search (`contacts`), `CONTACT_MANAGER.md`, `pytest` `140/140`, `vitest` `45/45` |
+| `P10.02` | Phase 10 | Truthful Personalized Outreach & Follow-Up Drafter | **Next** | Grounded drafting reusing contacts, research & evidence without auto-sending |
 | `P11.01`–`P11.03` | Phase 11 | Approval-Gated Application Automation | **Planned** | Playwright `approval_gated` autofill & proof capture |
 | `P12.01`–`P12.03` | Phase 12 | Analytics, Backups & Final Hardening | **Planned** | Conversion analytics, readiness indicators, backup/restore drill, E2E |

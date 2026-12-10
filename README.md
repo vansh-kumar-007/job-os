@@ -150,8 +150,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P9.03` — Scoring rubric, ideal answer reveal & weak-topic tracking — **Verified** (`0036`, `/api/v1/interviews/{sessions/*/{evaluate,ideal-answer},weak-topics*}`, `/interviews?tab=weak_topics`, [Interview Scoring & Weak Topics](docs/INTERVIEW_SCORING_AND_WEAK_TOPICS.md))
 
 ### Phase 10 — Networking & Recruiter Outreach
-- [ ] `P10.01` — Contact manager (recruiters, hiring managers, alumni, referrals) & interaction log — **Planned**
-- [ ] `P10.02` — Truthful personalized outreach/follow-up message drafter — **Planned**
+- [x] `P10.01` — Contact manager (recruiters, hiring managers, alumni, referrals) & interaction log — **Verified** (`0037`, `/api/v1/contacts*`, `/networking`, [Contact Manager](docs/CONTACT_MANAGER.md))
+- [ ] `P10.02` — Truthful personalized outreach/follow-up message drafter — **Next**
 
 ### Phase 11 — Approval-Gated Application Automation
 - [ ] `P11.01` — Playwright form analyzer (Greenhouse/Lever/Ashby target forms) — **Planned**
@@ -196,6 +196,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Project Deep-Dive Builder (`P9.01`)](docs/PROJECT_DEEP_DIVE.md)
 - [Interactive Mock Interviewer (`P9.02`)](docs/MOCK_INTERVIEWER.md)
 - [Interview Scoring & Weak Topics (`P9.03`)](docs/INTERVIEW_SCORING_AND_WEAK_TOPICS.md)
+- [Contact Manager (`P10.01`)](docs/CONTACT_MANAGER.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)
