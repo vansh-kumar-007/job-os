@@ -113,13 +113,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Networking",
     path: "/networking",
     group: "CORE",
-    phaseLabel: "Phase 10 (Active · P10.01 Contacts)",
+    phaseLabel: "Phase 10 (Complete · P10.01–P10.02)",
     status: "active",
     summary:
-      "Recruiter, hiring manager, alumni, and referral contact directory with deduplication, chronological interactions, and follow-up scheduling.",
+      "Recruiter, hiring manager, alumni, and referral contact directory with deduplication, chronological interactions, follow-up scheduling, and truthful copy/export outreach drafting.",
     plannedCapabilities: [
       "Contact lifecycle tracking, deduplication review & audit-logged interaction timeline",
-      "Integrated follow-up reminders without automated sending",
+      "Evidence-grounded outreach & follow-up drafter (copy/export + explicit send confirmation only)",
     ],
   },
   {

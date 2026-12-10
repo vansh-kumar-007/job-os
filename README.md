@@ -151,7 +151,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ### Phase 10 — Networking & Recruiter Outreach
 - [x] `P10.01` — Contact manager (recruiters, hiring managers, alumni, referrals) & interaction log — **Verified** (`0037`, `/api/v1/contacts*`, `/networking`, [Contact Manager](docs/CONTACT_MANAGER.md))
-- [ ] `P10.02` — Truthful personalized outreach/follow-up message drafter — **Next**
+- [x] `P10.02` — Truthful personalized outreach/follow-up message drafter — **Verified** (`0038`, `/api/v1/outreach*`, `/networking`, [Outreach Message Drafter](docs/OUTREACH_MESSAGE_DRAFTER.md))
 
 ### Phase 11 — Approval-Gated Application Automation
 - [ ] `P11.01` — Playwright form analyzer (Greenhouse/Lever/Ashby target forms) — **Planned**
@@ -197,6 +197,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Interactive Mock Interviewer (`P9.02`)](docs/MOCK_INTERVIEWER.md)
 - [Interview Scoring & Weak Topics (`P9.03`)](docs/INTERVIEW_SCORING_AND_WEAK_TOPICS.md)
 - [Contact Manager (`P10.01`)](docs/CONTACT_MANAGER.md)
+- [Outreach Message Drafter (`P10.02`)](docs/OUTREACH_MESSAGE_DRAFTER.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

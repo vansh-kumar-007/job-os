@@ -230,6 +230,35 @@ class MockInterviewEvaluateOutput(BaseModel):
     follow_up_questions: list[str] = Field(default_factory=list)
 
 
+class OutreachDraftTaskInput(BaseModel):
+    purpose: str
+    channel: str
+    tone: str
+    length_preference: str
+    contact_name: str | None = None
+    contact_email: str | None = None
+    contact_role_summary: str = ""
+    company_name: str | None = None
+    job_title: str | None = None
+    candidate_name: str | None = None
+    email: str | None = None
+    university: str | None = None
+    has_confirmed_prior_interaction: bool = False
+    prior_interaction_summary: str | None = None
+    verified_facts: list[str] = Field(default_factory=list)
+    verified_company_claims: list[str] = Field(default_factory=list)
+    user_talking_points: str | None = None
+    drafting_rules: list[str] = Field(default_factory=list)
+
+
+class OutreachDraftLlmOutput(BaseModel):
+    summary: str = "Outreach draft generated."
+    subject: str | None = None
+    body: str = Field(..., min_length=5, max_length=12000)
+    used_fact_keys: list[str] = Field(default_factory=list)
+    placeholders_used: list[str] = Field(default_factory=list)
+
+
 class FuturePlaceholderInput(BaseModel):
     target_id: int | None = None
     notes: str | None = None
@@ -1498,6 +1527,27 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_generate_starter_track,
+            ),
+            TaskDefinition(
+                task_id="outreach.draft_message",
+                agent_name="OutreachDrafter",
+                display_name="Draft Truthful Personalized Outreach Message",
+                description="Generates evidence-grounded, honest outreach or follow-up drafts via local Ollama or user-consented Gemini without fabricating facts or relationships.",
+                category="outreach",
+                input_schema=OutreachDraftTaskInput,
+                output_schema=OutreachDraftLlmOutput,
+                allowed_providers=("ollama", "gemini_free"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="PERSONAL",
+                required_permissions=("read:profile", "read:skills", "read:projects", "read:jobs", "llm:local_generate"),
+                requires_approval=True,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=700,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
             ),
         ):
             self.register(task)

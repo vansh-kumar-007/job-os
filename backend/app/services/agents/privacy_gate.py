@@ -66,6 +66,8 @@ _CONFIDENTIAL_KEYS = frozenset(
         "recruiter_notes",
         "recruiter_messages",
         "interview_notes",
+        "contact_private_notes",
+        "outreach_private_notes",
         "application_history",
         "salary_expectation",
     }
@@ -74,6 +76,8 @@ _CONFIDENTIAL_KEYS = frozenset(
 _PERSONAL_REDACT_KEYS = frozenset(
     {
         "email",
+        "contact_email",
+        "recipient_email",
         "phone",
         "mobile",
         "contact_number",
@@ -93,6 +97,8 @@ _PERSONAL_GENERALIZE_KEYS: dict[str, str] = {
     "full_name": "Candidate A",
     "candidate_name": "Candidate A",
     "name": "Candidate A",
+    "contact_name": "Recipient A",
+    "recipient_name": "Recipient A",
     "university": "[GENERALIZED]",
     "college": "[GENERALIZED]",
     "institution": "[GENERALIZED]",

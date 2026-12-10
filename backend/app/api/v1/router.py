@@ -25,6 +25,7 @@ from app.api.v1.interviews import router as interviews_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.latex import router as latex_router
 from app.api.v1.learning import router as learning_router
+from app.api.v1.outreach import router as outreach_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.project_analysis import router as project_analysis_router
 from app.api.v1.project_ranking import router as project_ranking_router
@@ -70,5 +71,6 @@ api_v1_router.include_router(project_analysis_router)
 api_v1_router.include_router(project_ranking_router)
 api_v1_router.include_router(interviews_router)
 api_v1_router.include_router(contacts_router)
+api_v1_router.include_router(outreach_router)
 api_v1_router.include_router(agents_router)
 api_v1_router.include_router(benchmarks_router)

@@ -142,6 +142,41 @@ describe("NetworkingPage P10.01 Contact Manager", () => {
           sort_order: "desc",
         });
       }
+      if (url.includes("/api/v1/outreach/recommendations/")) {
+        return jsonResp({
+          contact_id: 1,
+          contact_name: "Priya Sharma",
+          contact_category: "recruiter",
+          relationship_status: "new",
+          do_not_contact: false,
+          recommended_purpose: "cold_recruiter_intro",
+          purpose_reason: "No prior interactions logged with this recruiter.",
+          recommended_channel: "email",
+          has_confirmed_interactions: false,
+          confirmed_interaction_count: 0,
+          last_interaction_at: null,
+          last_interaction_channel: null,
+          last_interaction_direction: null,
+          last_interaction_summary: null,
+          recent_contact_warning: null,
+          due_follow_up_warning: null,
+          available_purposes: [
+            { purpose: "cold_recruiter_intro", label: "Cold Recruiter Introduction", description: "" },
+          ],
+        });
+      }
+      if (url.includes("/api/v1/outreach/drafts")) {
+        return jsonResp({
+          items: [],
+          total: 0,
+          limit: 20,
+          offset: 0,
+          page: 1,
+          page_size: 20,
+          sort_by: "updated_at",
+          sort_order: "desc",
+        });
+      }
       if (url.includes("/api/v1/companies")) return jsonResp([]);
       if (url.includes("/api/v1/jobs")) return jsonResp([]);
       return jsonResp({}, 404);

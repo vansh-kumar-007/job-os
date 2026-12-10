@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 10 (`P10.02`):** Truthful Personalized Outreach & Follow-Up Message Drafter.
+- **Phase 11 (`P11.01`–`P11.03`):** Approval-Gated Application Automation (Playwright form analyzer, `approval_gated` autofill runner, screenshot proof capture).
+
+---
+
+## [0.10.1-p10.02] — 2026-12-10 (Milestone P10.02 — Complete Phase 10 Verified)
+
+### Added
+- Forward-only SQLite migration `0038_outreach_drafts.sql` creating `outreach_drafts`, `outreach_draft_versions`, and trigger-enforced append-only `outreach_draft_audit_logs`.
+- Implemented [outreach_service.py](backend/app/services/outreach_service.py), [schemas/outreach.py](backend/app/schemas/outreach.py), `/api/v1/outreach*` endpoints in [api/v1/outreach.py](backend/app/api/v1/outreach.py), mounted in [router.py](backend/app/api/v1/router.py), registered `outreach.draft_message` in [registry.py](backend/app/services/agents/registry.py) + `"outreach"` `TaskCategory` in [schemas/agents.py](backend/app/schemas/agents.py), and extended [privacy_gate.py](backend/app/services/agents/privacy_gate.py) to classify & redact contact PII (`contact_name`, `contact_email`, `recipient_name`, `recipient_email`, `contact_private_notes`):
+  - Supports 12 outreach/follow-up purposes, 4 formats (`email`, `linkedin_connection` <= 300 chars, `linkedin_message`, `follow_up`), 4 tones, and 3 lengths grounded strictly from verified profile/education, evidenced `L1`–`L5` skills, approved resumes, verified `project_deep_dives`, and P6.03 `Verified`/`Likely` claims (strictly excluding `L0`, `Unverified`, quarantined claims, and `private_notes`).
+  - Forbids fabricating prior conversations when `0` confirmed `contact_interactions` exist, enforces polite non-assumed referral/alumni wording, preserves `generated_*` baselines separately from `edited_*` revisions, exports clean `.txt`/`.md`, and creates an outgoing `contact_interactions` row **only** on explicit `confirm-sent` confirmation (blocks `do_not_contact` with `409 Conflict`).
+- Built [OutreachDrafterPanel.tsx](frontend/src/components/OutreachDrafterPanel.tsx), [outreach.ts](frontend/src/api/outreach.ts), integrated into [NetworkingPage.tsx](frontend/src/pages/NetworkingPage.tsx), updated [navigation.ts](frontend/src/navigation.ts), added [OutreachDrafterPanel.test.tsx](frontend/src/components/OutreachDrafterPanel.test.tsx), updated [NetworkingPage.test.tsx](frontend/src/pages/NetworkingPage.test.tsx), authored [docs/OUTREACH_MESSAGE_DRAFTER.md](docs/OUTREACH_MESSAGE_DRAFTER.md), and synchronized all project docs.
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `143 passed` (`tests/test_p10_02_outreach.py`, `tests/test_p10_01_contacts.py` + complete Phase 1–9 suite); live `D:\JobOS_Data\System\job_os.db` verified across `38` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` contacts/interactions/drafts).
+- Frontend `vitest`: `38` test files, `47 passed`; `tsc -b && vite build`: `1,734` modules cleanly built.
+- Live isolated `uvicorn` + `vite preview` smoke verification passed (`200 ok`, `['outreach.draft_message']`, `200`, HTML `JOB OS`).
 
 ---
 

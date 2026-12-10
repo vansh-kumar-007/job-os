@@ -36,6 +36,7 @@ import {
   type PreferredChannel,
   type RelationshipStatus,
 } from "../api/contacts";
+import { OutreachDrafterPanel } from "../components/OutreachDrafterPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -1199,6 +1200,16 @@ export function NetworkingPage() {
                     </div>
                   )}
                 </div>
+
+                {/* P10.02 Truthful Personalized Outreach & Follow-Up Drafter */}
+                <OutreachDrafterPanel
+                  contact={detail}
+                  jobs={jobs}
+                  onContactUpdated={(updated) => {
+                    setDetail(updated);
+                    void loadList();
+                  }}
+                />
               </div>
             )}
           </div>
