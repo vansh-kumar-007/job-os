@@ -8,7 +8,22 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 9 (`P9.02`–`P9.03`):** Interactive 1-Question Mock Interviewer & Scoring Rubric / Ideal Answer Reveal.
+- **Phase 9 (`P9.03`):** Scoring Rubrics, Post-Submission Ideal Answer Reveal & Multi-Sample Weak-Topic Tracking.
+
+---
+
+## [0.9.1-p9.02] — 2026-12-10 (Milestone P9.02 — Verified)
+
+### Added
+- Forward-only SQLite migration `0035_mock_interviews.sql` creating `interview_question_bank`, `mock_interview_sessions`, `mock_interview_session_questions`, `mock_interview_answers` (trigger-immutable `original_answer_text`), `mock_interview_answer_revisions`, and trigger-enforced append-only `mock_interview_audit_logs`.
+- Implemented [interview_question_bank.py](backend/app/services/interview_question_bank.py), [mock_interview_service.py](backend/app/services/mock_interview_service.py), [schemas/mock_interviews.py](backend/app/schemas/mock_interviews.py), and P9.02 endpoints in [api/v1/interviews.py](backend/app/api/v1/interviews.py):
+  - Curated offline bank across DSA, Python, SQL, ML, Technical Fundamentals, and HR/STAR (`beginner`/`intermediate`/`advanced`) plus dynamic reuse of P9.01 Project Deep-Dives and job/Phase 8 gap prioritization.
+  - Strict server-enforced 1-question-at-a-time state machine (never leaking pending questions or reference answers before due), pause/resume/skip/early-complete/abandon lifecycle controls, frozen question snapshots per session, and auditable answer revisions preserving `original_answer_text` immutably.
+- Built [MockInterviewRunner.tsx](frontend/src/components/MockInterviewRunner.tsx), [mockInterviews.ts](frontend/src/api/mockInterviews.ts), integrated tabs in [InterviewsPage.tsx](frontend/src/pages/InterviewsPage.tsx), updated [navigation.ts](frontend/src/navigation.ts), [MockInterviewRunner.test.tsx](frontend/src/components/MockInterviewRunner.test.tsx), and [docs/MOCK_INTERVIEWER.md](docs/MOCK_INTERVIEWER.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `135 passed` (`tests/test_p9_02_mock_interviews.py` + complete Phase 1–9 suite); live `D:\JobOS_Data\System\job_os.db` migrated cleanly across `35` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` sessions).
+- Frontend `vitest`: `35` test files, `43 passed`; `tsc -b && vite build`: `1,729` modules cleanly built.
 
 ---
 

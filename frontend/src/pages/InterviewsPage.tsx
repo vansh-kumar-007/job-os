@@ -9,14 +9,24 @@ import {
   type PortfolioProjectOverview,
   type ProjectDeepDiveDetail,
 } from "../api/projectDeepDives";
+import { MockInterviewRunner, type MockInterviewView } from "../components/MockInterviewRunner";
 import { ProjectDeepDiveEditor } from "../components/ProjectDeepDiveEditor";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
+
+type InterviewTab = "deep_dives" | MockInterviewView;
 
 export function InterviewsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRepoParam = searchParams.get("repo");
   const initialRepoId = initialRepoParam ? Number(initialRepoParam) || null : null;
+  const initialTabParam = searchParams.get("tab");
+  const initialTab: InterviewTab =
+    initialTabParam === "setup" || initialTabParam === "active" || initialTabParam === "history"
+      ? initialTabParam
+      : "deep_dives";
+
+  const [activeTab, setActiveTab] = useState<InterviewTab>(initialTab);
 
   const [projects, setProjects] = useState<PortfolioProjectOverview[]>([]);
   const [jobs, setJobs] = useState<JobItem[]>([]);
@@ -124,12 +134,12 @@ export function InterviewsPage() {
           <div className="flex items-center gap-2">
             <MessageSquareCode className="h-5 w-5 text-[var(--accent-forest)]" />
             <h1 className="font-serif-heading text-2xl font-semibold text-[var(--text-primary)]">
-              Interview Center — Project Deep-Dive Builder
+              Interview Center — Project Deep-Dive Builder &amp; Mock Interviewer
             </h1>
           </div>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Generate strictly evidence-backed 30s/2m explanations, verified architecture walkthroughs,
-            trade-off Q&amp;As, and claim provenance directly from your analyzed GitHub portfolio.
+            Generate evidence-backed 30s/2m project walkthroughs and practice strict
+            1-question-at-a-time mock interviews across DSA, Python, SQL, ML, Technical, HR, and Project modes.
           </p>
         </div>
 
@@ -143,9 +153,40 @@ export function InterviewsPage() {
         </button>
       </div>
 
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+        {(
+          [
+            { id: "deep_dives", label: "Project Deep-Dives" },
+            { id: "setup", label: "Start Mock Interview" },
+            { id: "active", label: "Active Interview" },
+            { id: "history", label: "Interview History" },
+          ] as { id: InterviewTab; label: string }[]
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              activeTab === tab.id
+                ? "bg-[var(--accent-forest)] text-white"
+                : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {error && <ErrorState message={error} />}
 
-      {projects.length === 0 ? (
+      {activeTab !== "deep_dives" ? (
+        <MockInterviewRunner
+          view={activeTab}
+          onChangeView={(next) => setActiveTab(next)}
+          jobs={jobs}
+          projects={projects}
+        />
+      ) : projects.length === 0 ? (
         <div className="space-y-3">
           <EmptyState
             title="No GitHub portfolio projects imported yet"

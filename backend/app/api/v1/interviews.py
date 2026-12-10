@@ -1,4 +1,4 @@
-"""API endpoints for Phase 9 P9.01 Evidence-Backed Project Deep-Dive Builder."""
+"""API endpoints for Phase 9 Interview Center (P9.01 Project Deep-Dives & P9.02 Mock Interviewer)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,18 @@ from fastapi import APIRouter, Query, Request, Response
 
 from app.core.exceptions import BadRequestError
 from app.schemas.agents import AgentRunCreateRequest
+from app.schemas.mock_interviews import (
+    DifficultyLevel,
+    MockInterviewReviseAnswerRequest,
+    MockInterviewSessionDetailResponse,
+    MockInterviewSessionSummaryResponse,
+    MockInterviewStartRequest,
+    MockInterviewSubmitAnswerRequest,
+    QuestionBankCreateRequest,
+    QuestionBankItemResponse,
+    QuestionBankUpdateRequest,
+    QuestionCategory,
+)
 from app.schemas.project_deep_dives import (
     DeepDiveClaimReviewRequest,
     DeepDiveQuestionUpdateRequest,
@@ -18,7 +30,7 @@ from app.schemas.project_deep_dives import (
     ProjectDeepDiveRegeneratePreviewResponse,
     ProjectDeepDiveSectionsUpdateRequest,
 )
-from app.services import project_deep_dive_service
+from app.services import mock_interview_service, project_deep_dive_service
 
 router = APIRouter(prefix="/interviews", tags=["interviews"])
 
@@ -157,3 +169,148 @@ def export_project_deep_dive_endpoint(
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ---------------- P9.02: Curated Question Bank & 1-Question-at-a-Time Mock Interviewer ----------------
+
+
+@router.get("/questions", response_model=list[QuestionBankItemResponse])
+def list_question_bank_endpoint(
+    request: Request,
+    category: QuestionCategory | None = Query(default=None),
+    difficulty: DifficultyLevel | None = Query(default=None),
+    active_only: bool = Query(default=True),
+    search: str | None = Query(default=None),
+) -> list[QuestionBankItemResponse]:
+    """List reusable interview questions (reference answers remain hidden before submission)."""
+    return mock_interview_service.list_question_bank(
+        request.app.state.db,
+        category=category,
+        difficulty=difficulty,
+        active_only=active_only,
+        search=search,
+    )
+
+
+@router.post("/questions", response_model=QuestionBankItemResponse, status_code=201)
+def create_bank_question_endpoint(
+    payload: QuestionBankCreateRequest,
+    request: Request,
+) -> QuestionBankItemResponse:
+    """Add a custom versioned interview question to the bank."""
+    return mock_interview_service.create_bank_question(request.app.state.db, payload)
+
+
+@router.patch("/questions/{question_id}", response_model=QuestionBankItemResponse)
+def update_bank_question_endpoint(
+    question_id: int,
+    payload: QuestionBankUpdateRequest,
+    request: Request,
+) -> QuestionBankItemResponse:
+    """Update or toggle active status of a bank question (existing session snapshots remain frozen)."""
+    return mock_interview_service.update_bank_question(
+        request.app.state.db, question_id, payload
+    )
+
+
+@router.get("/sessions", response_model=list[MockInterviewSessionSummaryResponse])
+def list_mock_interview_sessions_endpoint(
+    request: Request,
+    status: str | None = Query(default=None),
+) -> list[MockInterviewSessionSummaryResponse]:
+    """List interactive mock interview session history."""
+    return mock_interview_service.list_sessions(request.app.state.db, status=status)
+
+
+@router.post("/sessions/start", response_model=MockInterviewSessionDetailResponse, status_code=201)
+def start_mock_interview_session_endpoint(
+    payload: MockInterviewStartRequest,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    """Start a mock interview session returning strictly Question #1 only."""
+    return mock_interview_service.start_session(request.app.state.db, payload)
+
+
+@router.get("/sessions/{session_id}", response_model=MockInterviewSessionDetailResponse)
+def get_mock_interview_session_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    """Retrieve current session state (strictly current active + completed questions; NEVER future pending)."""
+    return mock_interview_service.get_session_detail(request.app.state.db, session_id)
+
+
+@router.post("/sessions/{session_id}/answer", response_model=MockInterviewSessionDetailResponse)
+def submit_mock_interview_answer_endpoint(
+    session_id: int,
+    payload: MockInterviewSubmitAnswerRequest,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    """Submit an answer strictly for the active question and optionally advance 1 step."""
+    return mock_interview_service.submit_answer(request.app.state.db, session_id, payload)
+
+
+@router.post("/sessions/{session_id}/next", response_model=MockInterviewSessionDetailResponse)
+def advance_mock_interview_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    """Advance strictly 1 step after an already-answered question."""
+    return mock_interview_service.advance_to_next_question(request.app.state.db, session_id)
+
+
+@router.post(
+    "/sessions/{session_id}/questions/{session_question_id}/revise",
+    response_model=MockInterviewSessionDetailResponse,
+)
+def revise_mock_interview_answer_endpoint(
+    session_id: int,
+    session_question_id: int,
+    payload: MockInterviewReviseAnswerRequest,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    """Record an auditable revision preserving original_answer_text immutably."""
+    return mock_interview_service.revise_answer(
+        request.app.state.db, session_id, session_question_id, payload
+    )
+
+
+@router.post("/sessions/{session_id}/skip", response_model=MockInterviewSessionDetailResponse)
+def skip_mock_interview_question_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    """Skip the current active question and advance strictly 1 step."""
+    return mock_interview_service.skip_current_question(request.app.state.db, session_id)
+
+
+@router.post("/sessions/{session_id}/pause", response_model=MockInterviewSessionDetailResponse)
+def pause_mock_interview_session_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    return mock_interview_service.pause_session(request.app.state.db, session_id)
+
+
+@router.post("/sessions/{session_id}/resume", response_model=MockInterviewSessionDetailResponse)
+def resume_mock_interview_session_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    return mock_interview_service.resume_session(request.app.state.db, session_id)
+
+
+@router.post("/sessions/{session_id}/complete", response_model=MockInterviewSessionDetailResponse)
+def complete_mock_interview_session_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    return mock_interview_service.complete_session(request.app.state.db, session_id)
+
+
+@router.post("/sessions/{session_id}/abandon", response_model=MockInterviewSessionDetailResponse)
+def abandon_mock_interview_session_endpoint(
+    session_id: int,
+    request: Request,
+) -> MockInterviewSessionDetailResponse:
+    return mock_interview_service.abandon_session(request.app.state.db, session_id)

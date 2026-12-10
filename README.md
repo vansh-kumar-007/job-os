@@ -146,8 +146,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ### Phase 9 — Interview Preparation Center
 - [x] `P9.01` — Project deep-dive builder (30s / 2m / architecture / trade-off Q&As) — **Verified** (`0034`, `/api/v1/interviews*`, `/interviews`, [Project Deep-Dive Builder](docs/PROJECT_DEEP_DIVE.md))
-- [ ] `P9.02` — Interactive 1-question-at-a-time mock interviewer (Technical, DSA/Python/SQL/ML, HR) — **Next**
-- [ ] `P9.03` — Scoring rubric, ideal answer reveal & weak-topic tracking — **Planned**
+- [x] `P9.02` — Interactive 1-question-at-a-time mock interviewer (Technical, DSA/Python/SQL/ML, HR, Mixed & Project) — **Verified** (`0035`, `/api/v1/interviews/{questions,sessions}*`, `/interviews`, [Mock Interviewer](docs/MOCK_INTERVIEWER.md))
+- [ ] `P9.03` — Scoring rubric, ideal answer reveal & weak-topic tracking — **Next**
 
 ### Phase 10 — Networking & Recruiter Outreach
 - [ ] `P10.01` — Contact manager (recruiters, hiring managers, alumni, referrals) & interaction log — **Planned**
@@ -194,6 +194,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Shared Learning Tracks (`P8.02`)](docs/LEARNING_TRACKS.md)
 - [Assessments & Study Planner (`P8.03`)](docs/ASSESSMENTS_AND_STUDY_PLANNER.md)
 - [Project Deep-Dive Builder (`P9.01`)](docs/PROJECT_DEEP_DIVE.md)
+- [Interactive Mock Interviewer (`P9.02`)](docs/MOCK_INTERVIEWER.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)
