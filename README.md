@@ -154,8 +154,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P10.02` — Truthful personalized outreach/follow-up message drafter — **Verified** (`0038`, `/api/v1/outreach*`, `/networking`, [Outreach Message Drafter](docs/OUTREACH_MESSAGE_DRAFTER.md))
 
 ### Phase 11 — Approval-Gated Application Automation
-- [ ] `P11.01` — Playwright form analyzer (Greenhouse/Lever/Ashby target forms) — **Planned**
-- [ ] `P11.02` — `approval_gated` autofill runner (auto-pause on OTP/CAPTCHA/legal declarations) — **Planned**
+- [x] `P11.01` — Strictly read-only Playwright ATS form analyzer (Greenhouse/Lever/Ashby schemas & Career Vault mappings) — **Verified** (`0039`, `/api/v1/automation/form-analyzer*`, `/jobs/:id` & `/applications`, [Playwright Form Analyzer](docs/PLAYWRIGHT_FORM_ANALYZER.md))
+- [ ] `P11.02` — `approval_gated` autofill runner (auto-pause on OTP/CAPTCHA/legal declarations) — **Next**
 - [ ] `P11.03` — Submission verification, screenshot proof & confirmation ID capture — **Planned**
 
 ### Phase 12 — Analytics, Backups & Hardening
@@ -198,6 +198,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Interview Scoring & Weak Topics (`P9.03`)](docs/INTERVIEW_SCORING_AND_WEAK_TOPICS.md)
 - [Contact Manager (`P10.01`)](docs/CONTACT_MANAGER.md)
 - [Outreach Message Drafter (`P10.02`)](docs/OUTREACH_MESSAGE_DRAFTER.md)
+- [Playwright Form Analyzer (`P11.01`)](docs/PLAYWRIGHT_FORM_ANALYZER.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

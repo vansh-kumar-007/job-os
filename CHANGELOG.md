@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 11 (`P11.01`–`P11.03`):** Approval-Gated Application Automation (Playwright form analyzer, `approval_gated` autofill runner, screenshot proof capture).
+- **Phase 11 (`P11.02`–`P11.03`):** `approval_gated` Playwright autofill runner (pausing cleanly on OTP/CAPTCHA/legal declarations) and submission proof capture.
+
+---
+
+## [0.11.0-p11.01] — 2026-12-10 (Milestone P11.01 — Verified)
+
+### Added
+- Added Apache-2.0 `playwright==1.65.3` + `greenlet==3.5.6` cleanly to [pyproject.toml](backend/pyproject.toml) / `uv.lock` (`D:\JobOS\.venv`), configured to reuse already-installed local Windows Chrome/Edge (`chrome.exe` / `msedge.exe`) or optional Chromium in `E:\JobOS_Cache\playwright` with zero automatic browser downloads.
+- Forward-only SQLite migration `0039_form_analyzer.sql` creating `form_analysis_runs`, `form_analysis_snapshots`, `form_detected_fields`, `form_field_mappings`, and trigger-enforced append-only `form_analysis_audit_logs`.
+- Implemented [form_dom_extractor.py](backend/app/services/form_dom_extractor.py), [form_analyzer_browser.py](backend/app/services/form_analyzer_browser.py), [form_analyzer_service.py](backend/app/services/form_analyzer_service.py), [schemas/form_analyzer.py](backend/app/schemas/form_analyzer.py), and `/api/v1/automation/form-analyzer*` endpoints in [api/v1/form_analyzer.py](backend/app/api/v1/form_analyzer.py) mounted in [router.py](backend/app/api/v1/router.py):
+  - Strictly read-only DOM/ARIA extraction across Greenhouse, Lever, Ashby, embedded ATS iframes, file upload rules, custom/unsupported controls, and single-step multi-step pauses without clicking, typing, uploading, or submitting.
+  - Enforces HTTPS + public DNS/IP SSRF blocking across targets, server redirects (`route.fetch(max_redirects=0)`), and subframes, redacts URL tokens, blocks non-GET mutations, uses ephemeral incognito contexts, and never stores raw HTML, cookies, hidden CSRF values, or existing field values.
+  - Produces non-authoritative Career Vault mapping suggestions (excluding `L0` skills and blocking auto-answers on sponsorship/EEOC/salary/work-auth), supports manual mapping confirmation/overrides, preserves reviewed parent snapshots, marks stale baselines cleanly, and computes granular field/label/required/option/validation diffs.
+- Built [FormAnalyzerPanel.tsx](frontend/src/components/FormAnalyzerPanel.tsx), [formAnalyzer.ts](frontend/src/api/formAnalyzer.ts), integrated into [JobDetailPage.tsx](frontend/src/pages/JobDetailPage.tsx) and [ApplicationsPage.tsx](frontend/src/pages/ApplicationsPage.tsx), updated [navigation.ts](frontend/src/navigation.ts), added [FormAnalyzerPanel.test.tsx](frontend/src/components/FormAnalyzerPanel.test.tsx), authored [docs/PLAYWRIGHT_FORM_ANALYZER.md](docs/PLAYWRIGHT_FORM_ANALYZER.md), and synchronized project documentation.
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `145 passed` (`tests/test_p11_01_form_analyzer.py` executing real headless Playwright HTML fixtures + Phase 1–10 suite); live `D:\JobOS_Data\System\job_os.db` verified across `39` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` runs/snapshots/applications).
+- Frontend `vitest`: `39` test files, `48 passed`; `tsc -b && vite build`: `1,736` modules cleanly built.
 
 ---
 

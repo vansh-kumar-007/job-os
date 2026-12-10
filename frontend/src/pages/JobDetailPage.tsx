@@ -51,6 +51,7 @@ import { ProjectRankingPanel } from "../components/ProjectRankingPanel";
 import { ResumeIntelligencePanel } from "../components/ResumeIntelligencePanel";
 import { ResumeTailoringPanel } from "../components/ResumeTailoringPanel";
 import { CoverLetterPanel } from "../components/CoverLetterPanel";
+import { FormAnalyzerPanel } from "../components/FormAnalyzerPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -1190,6 +1191,8 @@ export function JobDetailPage() {
       <ResumeTailoringPanel jobId={numericJobId} />
 
       <CoverLetterPanel jobId={numericJobId} />
+
+      <FormAnalyzerPanel jobId={numericJobId} />
 
       <ProjectRankingPanel jobId={numericJobId} />
 

@@ -19,6 +19,7 @@ from app.api.v1.dedup import router as dedup_router
 from app.api.v1.eligibility import router as eligibility_router
 from app.api.v1.feeds import router as feeds_router
 from app.api.v1.followups import router as followups_router
+from app.api.v1.form_analyzer import router as form_analyzer_router
 from app.api.v1.github import router as github_router
 from app.api.v1.health import router as health_router
 from app.api.v1.interviews import router as interviews_router
@@ -72,5 +73,6 @@ api_v1_router.include_router(project_ranking_router)
 api_v1_router.include_router(interviews_router)
 api_v1_router.include_router(contacts_router)
 api_v1_router.include_router(outreach_router)
+api_v1_router.include_router(form_analyzer_router)
 api_v1_router.include_router(agents_router)
 api_v1_router.include_router(benchmarks_router)
