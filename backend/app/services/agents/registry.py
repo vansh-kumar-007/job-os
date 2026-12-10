@@ -10,6 +10,7 @@ from app.core.exceptions import NotFoundError
 from app.schemas.benchmarks import BenchmarkRunCreateRequest
 from app.schemas.company_research import CompanyResearchRunRequest
 from app.schemas.project_ranking import ProjectRankingRequest
+from app.schemas.resume_qa import PdfQaRunRequest
 from app.services import (
     company_research_service,
     dedup_service,
@@ -20,6 +21,7 @@ from app.services import (
     requirements_service,
     resources_service,
     resume_intelligence_service,
+    resume_qa_service,
     scoring_service,
     search_service,
 )
@@ -247,6 +249,24 @@ def _handle_tailor_latex_resume(ctx: ExecutionContext, payload: dict[str, Any]) 
         ),
         "data": res.model_dump(),
         "referenced_job_ids": [job_id],
+    }
+
+
+def _handle_pdf_qa(ctx: ExecutionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    req = PdfQaRunRequest(**payload)
+    res = resume_qa_service.run_pdf_qa(
+        ctx.db,
+        ctx.vault,
+        ctx.settings,
+        req,
+        agent_run_id=ctx.run_id,
+        http_transport=ctx.web_transport,
+    )
+    ref_jobs = [res.job_id] if res.job_id is not None else []
+    return {
+        "summary": res.summary_text,
+        "data": res.model_dump(),
+        "referenced_job_ids": ref_jobs,
     }
 
 
@@ -754,6 +774,50 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_tailor_latex_resume,
+            ),
+            TaskDefinition(
+                task_id="resume_qa.run_pdf_quality_checks",
+                agent_name="ResumeQA",
+                display_name="Run Offline PDF Quality Assurance Suite",
+                description="Validates PDF integrity, readable text layer, hyperlinks, length policy & offline spelling cleanly without modifying source PDF.",
+                category="resume_intelligence",
+                input_schema=PdfQaRunRequest,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:resumes", "read:skills", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_pdf_qa,
+            ),
+            TaskDefinition(
+                task_id="resume_qa.generate_keyword_coverage_report",
+                agent_name="ResumeQA",
+                display_name="Run PDF QA & Non-ATS JD Keyword Coverage Report",
+                description="Measures literal/synonym requirement presence in extracted PDF text alongside P7.02 verified evidence gaps without emitting ATS scores.",
+                category="resume_intelligence",
+                input_schema=PdfQaRunRequest,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:resumes", "read:skills", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=30,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_pdf_qa,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

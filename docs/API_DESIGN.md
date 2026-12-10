@@ -106,8 +106,8 @@
 - `GET /resumes/compiler/status` · `POST /resumes/compiler/smoke-test` · `POST /resumes/compiler/baseline-original` · `GET /resumes/compiler/runs` — Portable E:-drive Tectonic/MiKTeX diagnostics, security-scanned isolated `.tex` compilation, and baseline template check (`P7.01`).
 - `GET /jobs/{job_id}/resume-intelligence` · `POST /jobs/{job_id}/resume-intelligence/analyze` · `PATCH /jobs/{job_id}/resume-intelligence/mappings/{mapping_id}` · `POST /jobs/{job_id}/resume-intelligence/mappings` — Sanitized JD extraction, candidate evidence mapping (`direct_evidence` / `partial_evidence` / `transferable_evidence` / `needs_review` / `unsupported`), explicit non-ATS coverage formula, and human review persistence (`P7.02`).
 - `GET /jobs/{job_id}/resume-tailoring` · `POST /jobs/{job_id}/resume-tailoring/draft` · `POST /jobs/{job_id}/resume-tailoring/runs/{run_id}/changes/{change_id}/review` · `POST /jobs/{job_id}/resume-tailoring/runs/{run_id}/compile` · `GET /jobs/resume-tailoring/versions/{version_id}/files/{kind}` — Format-preserving LaTeX Change Plan drafts, preamble SHA-256 lock, per-change Approve/Edit/Reject review, immutable `Companies/<Slug>/02_Resume/v<N>_job_<id>/` compilation & side-by-side PDF/diff preview serving (`P7.03`).
-- `GET /resumes/{id}` · `GET /resumes/{id}/diff` · `GET /resumes/{id}/qa` — Planned `P7.04`–`P7.05` comprehensive PDF QA & application version linking.
-- `POST /resumes/{id}/approve` — Explicitly mark resume approved before application attachment.
+- `POST /resumes/qa/run` · `GET /resumes/qa/history` · `GET /resumes/qa/runs/{qa_run_id}/report/{json,markdown}` · `GET/POST/DELETE /resumes/qa/dictionary` — Offline PDF integrity, hyperlink validation, configurable page limit, offline spelling + custom dictionary, hash invalidation, and non-ATS JD keyword coverage (`P7.04`).
+- `POST /resumes/{id}/approve` — Planned `P7.05` formal version approval state machine & evidence-backed cover letter generator.
 
 ### Learning, Interviews, Automation & Analytics (Phase 8–12)
 - `GET /learning/tracks` · `POST /learning/tasks` · `PATCH /learning/tasks/{id}` — Shared skill tracks & daily/weekly plans.

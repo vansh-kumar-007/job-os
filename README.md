@@ -135,7 +135,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [ ] `P7.01` — Portable LaTeX compiler setup (`Tectonic 0.17.0` on `E:`) — **Implemented · Awaiting Manual Bundle Warm-Up & Original `.tex` Upload** (`0025`, `/api/v1/resumes/compiler/*`, [LaTeX Compiler Setup](docs/LATEX_COMPILER_SETUP.md))
 - [x] `P7.02` — JD keyword/responsibility extraction & evidence mapping — **Verified** (`0026`, `/api/v1/jobs/{job_id}/resume-intelligence*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
 - [x] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Verified** (`0027`, `/api/v1/jobs/{job_id}/resume-tailoring*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
-- [ ] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Planned**
+- [x] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Verified** (`0028`, `/api/v1/resumes/qa/*`, [Resume PDF QA](docs/RESUME_PDF_QA.md))
 - [ ] `P7.05` — Resume version traceability (`job_id`, diff summary, approval workflow) & Cover Letter generator — **Planned**
 
 ### Phase 8 — Skills, Gap Analysis & Shared Learning Tracks
@@ -185,7 +185,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Resource Manager (`P6.04`)](docs/RESOURCE_MANAGER.md)
 - [Controlled Workspace Sync (`P6.04`)](docs/WORKSPACE_SYNC.md)
 - [Portable LaTeX Compiler Setup (`P7.01`)](docs/LATEX_COMPILER_SETUP.md)
-- [Resume Intelligence Architecture (`P7.02`)](docs/RESUME_INTELLIGENCE.md)
+- [Resume Intelligence Architecture (`P7.02`–`P7.03`)](docs/RESUME_INTELLIGENCE.md)
+- [Resume PDF QA Suite (`P7.04`)](docs/RESUME_PDF_QA.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-03 (Milestone `P7.03` — Format-Preserving LaTeX Tailoring Verified; Stopped Before `P7.04`–`P7.05` & Phase 8)  
+> **Last Verified:** 2026-12-10 (Milestone `P7.04` — PDF QA Suite & Non-ATS Keyword Coverage Verified)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -56,7 +56,8 @@
 | `P7.01` | Phase 7 | Portable E: LaTeX Compiler (`Tectonic 0.17.0`) | **Implemented (Awaiting Manual Bundle Warm-Up & `.tex`)** | `0025_latex_compiler.sql`, official `tectonic.exe` verified on `E:\JobOS_Tools\Tectonic`, `E:\JobOS_Cache\tectonic`, `E:\JobOS_Cache\latex_tmp`, `--untrusted` + `scan_tex_security`, C: clean, `pytest` `113/113`, `vitest` `32/32` |
 | `P7.02` | Phase 7 | JD Extraction & Candidate Evidence Mapping | **Verified** | `0026_resume_evidence_mapping.sql`, multi-word phrase/concept extraction & synonym dedup, prompt-injection JD sanitization, truthful direct/partial/transferable/needs_review/unsupported mapping, explicit non-ATS formula (`is_ats_score = false`), human-edit preservation & `AgentOrchestrator` integration, `ResumeIntelligencePanel`, `pytest` `116/116`, `vitest` `33/33` |
 | `P7.03` | Phase 7 | Format-Preserving Evidence-Backed LaTeX Tailoring | **Verified** | `0027_resume_tailoring.sql`, balanced-brace parser preserving preamble/macros/nested braces byte-for-byte, per-change Approve/Edit/Reject review, immutable `Companies/<Slug>/02_Resume/v<N>_job_<id>/` compilation + unified diff + side-by-side preview + page-overflow warning, `ResumeTailoringPanel`, `pytest` `119/119`, `vitest` `34/34` |
-| `P7.04`–`P7.05` | Phase 7 | Full PDF QA Suite & Application Version Linking | **Planned** | Next milestones in Phase 7 |
+| `P7.04` | Phase 7 | Offline PDF QA Suite & JD Keyword Coverage | **Verified** | `0028_resume_pdf_qa.sql`, `pypdf` integrity/scanned/encrypted detection + Poppler fallback, `/URI`/`/GoTo`/inline hyperlink & SSRF/robots checks, configurable page policy + sparse split warnings, MIT `pyspellchecker` + custom dict, non-ATS keyword coverage (`is_ats_score = false`), PDF hash invalidation, downloadable JSON/MD reports & `ResumePdfQaPanel`, `pytest` `122/122`, `vitest` `35/35` |
+| `P7.05` | Phase 7 | Resume Version Approval Workflow & Cover Letter Generator | **Planned** | Final milestone in Phase 7 |
 | `P8.01`–`P8.03` | Phase 8 | Skills, Gap Analysis & Shared Learning Tracks | **Planned** | Shared cross-job skill tracks & assessments |
 | `P9.01`–`P9.03` | Phase 9 | Interview Preparation Center | **Planned** | Project deep dives & 1-question interactive mock interviews |
 | `P10.01`–`P10.02` | Phase 10 | Networking & Recruiter Outreach | **Planned** | Contact timeline & truthful personalized drafts |

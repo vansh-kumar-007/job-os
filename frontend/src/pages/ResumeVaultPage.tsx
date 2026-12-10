@@ -22,6 +22,7 @@ import {
 } from "../api/resumes";
 import { StatusBadge } from "../components/StatusBadge";
 import { LatexCompilerStatusPanel } from "../components/LatexCompilerStatusPanel";
+import { ResumePdfQaPanel } from "../components/ResumePdfQaPanel";
 import { EmptyState, ErrorState } from "../components/StatePanels";
 
 function DocMetaCard({
@@ -446,6 +447,12 @@ export function ResumeVaultPage() {
           )}
         </>
       )}
+
+      <ResumePdfQaPanel
+        targetKind="resume_document"
+        targetId={selectedPair?.pdf_document?.id ?? null}
+        targetLabel={selectedPair?.pdf_document?.original_filename ?? "Original PDF"}
+      />
 
       <LatexCompilerStatusPanel />
     </div>

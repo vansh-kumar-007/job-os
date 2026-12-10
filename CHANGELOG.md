@@ -8,7 +8,26 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 7 (`P7.04`–`P7.05`):** Comprehensive PDF QA Suite (`pypdf` / hyperlink / spell check) & Final Resume Version Traceability + Cover Letters.
+- **Phase 7 (`P7.05`):** Resume Version Traceability & Approval State Machine + Evidence-Backed Cover Letter Generator.
+
+---
+
+## [0.7.0-p7.04] — 2026-12-10 (Milestone P7.04 — Verified)
+
+### Added
+- Installed MIT-licensed offline `pyspellchecker==0.9.1` (zero transitive dependencies) inside `backend/.venv`.
+- Forward-only SQLite migration `0028_resume_pdf_qa.sql` creating `pdf_qa_runs` and `pdf_qa_custom_dictionary`.
+- Implemented [resume_qa_service.py](backend/app/services/resume_qa_service.py), [schemas/resume_qa.py](backend/app/schemas/resume_qa.py), and [api/v1/resume_qa.py](backend/app/api/v1/resume_qa.py) (`/api/v1/resumes/qa/*`), registering `resume_qa.run_pdf_quality_checks` and `resume_qa.generate_keyword_coverage_report` in [registry.py](backend/app/services/agents/registry.py):
+  - Validates `%PDF-` signature, encryption/password locks, extractable text vs scanned/image-only PDFs (without fabricating OCR), and reading-order fragmentation.
+  - Audits `/URI`, internal `/GoTo`, and visible inline hyperlinks cleanly with optional SSRF/robots-guarded external HTTP checks.
+  - Supports configurable page limits (`exact_one_page`, `max_one_page`, `max_two_pages`, `no_strict_limit`) and sparse spillover page warnings without shrinking margins/fonts.
+  - Runs offline spelling checking preserving technical/candidate vocabulary plus user custom dictionary CRUD.
+  - Generates traceable Non-ATS JD keyword coverage (`evidenced_but_missing_from_pdf` vs `in_pdf_without_verified_evidence`), enforces PDF hash staleness invalidation without overwriting prior passing runs, and writes JSON/Markdown/text reports.
+- Built [resumeQa.ts](frontend/src/api/resumeQa.ts) and [ResumePdfQaPanel.tsx](frontend/src/components/ResumePdfQaPanel.tsx) (+ Vitest suite) integrated into `ResumeVaultPage` and `ResumeTailoringPanel`; documented in [docs/RESUME_PDF_QA.md](docs/RESUME_PDF_QA.md).
+
+### Verified
+- Backend `pytest`: `122 passed` (`tests/test_p7_04_pdf_qa.py` + full Phase 1–7 suite).
+- Frontend `vitest`: `29` test files, `35 passed`; `tsc -b && vite build`: `1,712` modules cleanly built.
 
 ---
 

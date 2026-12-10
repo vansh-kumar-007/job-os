@@ -23,6 +23,7 @@ import {
   type ResumeTailoringWorkspace,
 } from "../api/resumeTailoring";
 import { StatusBadge } from "./StatusBadge";
+import { ResumePdfQaPanel } from "./ResumePdfQaPanel";
 
 interface ResumeTailoringPanelProps {
   jobId: number;
@@ -462,6 +463,16 @@ export function ResumeTailoringPanel({ jobId }: ResumeTailoringPanelProps) {
                   </div>
                 )}
             </div>
+          )}
+
+          {latestVersion?.compiled_pdf_rel_path && (
+            <ResumePdfQaPanel
+              targetKind="tailored_version"
+              targetId={latestVersion.id}
+              jobId={jobId}
+              targetLabel={`Tailored Version v${latestVersion.version_number}`}
+              onQaCompleted={() => void loadWorkspace()}
+            />
           )}
         </div>
       ) : null}
