@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 8 (`P8.03`):** Skill Assessments / Quizzes & Adaptive Daily/Weekly Study Planner.
+- **Phase 9 (`P9.01`–`P9.03`):** Interview Preparation Center (Verified Project Deep-Dives, 1-Question Mock Interviewer & Rubric Review).
+
+---
+
+## [0.8.0-p8.03] — 2026-12-10 (Milestone P8.03 — Complete Phase 8 Verified)
+
+### Added
+- Forward-only SQLite migration `0033_assessments_and_study_planner.sql` creating `skill_assessments`, `skill_assessment_questions`, `skill_assessment_attempts` (`CHECK(skill_level_auto_promoted = 0)`), `study_planner_preferences`, `study_plan_sessions`, and trigger-enforced append-only `study_planner_audit_logs`.
+- Implemented [assessments_service.py](backend/app/services/assessments_service.py), [study_planner_service.py](backend/app/services/study_planner_service.py), [schemas/assessments_planner.py](backend/app/schemas/assessments_planner.py), P8.03 routes in [api/v1/learning.py](backend/app/api/v1/learning.py), and orchestrator tasks `assessments.evaluate_attempt`, `assessments.draft_questions_ollama`, `study_planner.generate_plan`, and `study_planner.rebalance_plan` in [registry.py](backend/app/services/agents/registry.py):
+  - Curated offline & custom objective question banks (`mcq`, `multi_select`, `true_false`) separated cleanly from rubric-guided `self_eval_short` checks, immutable frozen question snapshots (`version_tag`), weak-subtopic detection, optional zero-PII Ollama question drafting tagged `ai_draft` & `user_reviewed=false`, and explicit-only `L0`–`L5` Skills Matrix updates.
+  - Deterministic timezone-aware study scheduler (`Asia/Kolkata` default) honoring daily target/max caps, weekly caps, preferred days, unavailable dates, prerequisite order, explicit budget shortfall warnings, and preview-before-apply adaptive replanning that protects completed history and `is_manually_edited` slots.
+  - Honest 4-signal `GET /api/v1/learning/progress` distinguishing track module progress, study time, objective quiz scores, and verified `skills` proficiency.
+- Built [AssessmentsSection.tsx](frontend/src/components/AssessmentsSection.tsx), [StudyPlannerSection.tsx](frontend/src/components/StudyPlannerSection.tsx), [LearningProgressSection.tsx](frontend/src/components/LearningProgressSection.tsx), [assessmentsPlanner.ts](frontend/src/api/assessmentsPlanner.ts), full tabbed [LearningPage.tsx](frontend/src/pages/LearningPage.tsx), updated [SkillsPage.tsx](frontend/src/pages/SkillsPage.tsx) & [navigation.ts](frontend/src/navigation.ts), [AssessmentsAndPlanner.test.tsx](frontend/src/components/AssessmentsAndPlanner.test.tsx), and [docs/ASSESSMENTS_AND_STUDY_PLANNER.md](docs/ASSESSMENTS_AND_STUDY_PLANNER.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `130 passed` (`tests/test_p8_03_assessments_planner_e2e.py` + complete Phase 1–8 suite); live `D:\JobOS_Data\System\job_os.db` migrated cleanly across `33` migrations (`integrity_check: ok`, `foreign_key_check: []`, zero synthetic test rows).
+- Frontend `vitest`: `33` test files, `41 passed`; `tsc -b && vite build`: `1,724` modules cleanly built.
+- Live simultaneous `uvicorn` + `vite preview` HTTP smoke check passed cleanly (`Asia/Kolkata` timezone verified).
 
 ---
 

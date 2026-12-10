@@ -7,12 +7,18 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.core.exceptions import NotFoundError
+from app.schemas.assessments_planner import (
+    AssessmentAttemptSubmitRequest,
+    StudyPlanGenerateRequest,
+    StudyPlanReplanRequest,
+)
 from app.schemas.benchmarks import BenchmarkRunCreateRequest
 from app.schemas.company_research import CompanyResearchRunRequest
 from app.schemas.learning_tracks import GenerateStarterTrackRequest
 from app.schemas.project_ranking import ProjectRankingRequest
 from app.schemas.resume_qa import PdfQaRunRequest
 from app.services import (
+    assessments_service,
     company_research_service,
     cover_letter_service,
     dedup_service,
@@ -29,6 +35,7 @@ from app.services import (
     scoring_service,
     skill_gap_service,
     search_service,
+    study_planner_service,
 )
 from app.services.agents import benchmark_service
 from app.services.agents.execution_context import ExecutionContext
@@ -142,6 +149,25 @@ class SkillGapAggregateTaskInput(BaseModel):
 
 
 class GenerateStarterTrackTaskInput(GenerateStarterTrackRequest):
+    pass
+
+
+class AssessmentEvaluateTaskInput(BaseModel):
+    assessment_id: int = Field(..., ge=1)
+    answers: list[dict[str, Any]] = Field(..., min_length=1)
+
+
+class OllamaDraftQuestionsTaskInput(BaseModel):
+    assessment_id: int = Field(..., ge=1)
+    subtopic: str | None = Field(default=None, max_length=120)
+    count: int = Field(default=3, ge=1, le=5)
+
+
+class StudyPlanGenerateTaskInput(StudyPlanGenerateRequest):
+    pass
+
+
+class StudyPlanReplanTaskInput(StudyPlanReplanRequest):
     pass
 
 
@@ -432,6 +458,79 @@ def _handle_generate_starter_track(
         "data": res.model_dump(),
         "referenced_job_ids": [jl.job_id for jl in res.linked_jobs[:50]],
         "referenced_skill_ids": [res.skill_id] if res.skill_id is not None else [],
+    }
+
+
+def _handle_evaluate_assessment_attempt(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    assessment_id = int(payload["assessment_id"])
+    req = AssessmentAttemptSubmitRequest(answers=payload["answers"])
+    res = assessments_service.evaluate_assessment_attempt(
+        ctx.db, assessment_id, req, agent_run_id=ctx.run_id
+    )
+    return {
+        "summary": (
+            f"Graded assessment #{assessment_id} ({res.canonical_key}): "
+            f"{res.objective_score_pct if res.objective_score_pct is not None else 'N/A'}% "
+            f"({'PASS' if res.passed_threshold else 'REVIEW'}), zero auto-promotion."
+        ),
+        "data": res.model_dump(),
+        "referenced_skill_ids": [res.skill_id] if res.skill_id is not None else [],
+    }
+
+
+def _handle_draft_questions_ollama(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    from app.schemas.assessments_planner import OllamaDraftQuestionsRequest
+
+    assessment_id = int(payload["assessment_id"])
+    req = OllamaDraftQuestionsRequest(
+        subtopic=payload.get("subtopic"),
+        count=int(payload.get("count", 3)),
+    )
+    res = assessments_service.draft_questions_with_ollama(
+        ctx.db,
+        ctx.settings,
+        assessment_id,
+        req,
+        ollama_transport=ctx.ollama_transport,
+    )
+    return {
+        "summary": f"Saved unreviewed local Ollama draft questions on assessment #{assessment_id} ({res.unreviewed_ai_count} awaiting user review).",
+        "data": res.model_dump(),
+        "referenced_skill_ids": [res.skill_id] if res.skill_id is not None else [],
+    }
+
+
+def _handle_generate_study_plan(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    req = StudyPlanGenerateRequest(**payload)
+    res = study_planner_service.generate_study_plan(ctx.db, req)
+    return {
+        "summary": (
+            f"Generated {res.planned_sessions_created} study session(s) "
+            f"({res.total_scheduled_minutes} min across {res.start_date}..{res.end_date}, tz={res.timezone_name})."
+        ),
+        "data": res.model_dump(),
+    }
+
+
+def _handle_replan_study_schedule(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    req = StudyPlanReplanRequest(**payload)
+    res = study_planner_service.replan_study_schedule(ctx.db, req)
+    mode = "Previewed" if res.preview_only else "Applied"
+    return {
+        "summary": (
+            f"{mode} adaptive study replan: {res.planned_sessions_created} session(s), "
+            f"{res.missed_sessions_rescheduled} missed shifted, "
+            f"{res.preserved_completed_sessions} completed & {res.preserved_manual_sessions} manual preserved."
+        ),
+        "data": res.model_dump(),
     }
 
 
@@ -1115,6 +1214,94 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_generate_starter_track,
+            ),
+            TaskDefinition(
+                task_id="assessments.evaluate_attempt",
+                agent_name="AssessmentEvaluator",
+                display_name="Evaluate Deterministic Skill Assessment Attempt",
+                description="Grades objective assessment questions, isolates self-checks, freezes question snapshots, and flags weak subtopics without auto-promoting Skills Matrix levels.",
+                category="learning_plan",
+                input_schema=AssessmentEvaluateTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:skills", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_evaluate_assessment_attempt,
+            ),
+            TaskDefinition(
+                task_id="assessments.draft_questions_ollama",
+                agent_name="AssessmentAuthor",
+                display_name="Draft Practice Questions via Local Ollama (Optional)",
+                description="Optionally uses local Ollama ONLY on public technical topics (zero PII) and flags drafts as unreviewed.",
+                category="learning_plan",
+                input_schema=OllamaDraftQuestionsTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PUBLIC",
+                required_permissions=("read:skills", "llm:local_generate", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=60,
+                max_retries=0,
+                max_output_tokens=900,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_draft_questions_ollama,
+            ),
+            TaskDefinition(
+                task_id="study_planner.generate_plan",
+                agent_name="StudyPlanner",
+                display_name="Generate Time-Budgeted Daily/Weekly Study Plan",
+                description="Deterministically schedules track modules and weak-topic revisions inside daily/weekly caps and configured timezone.",
+                category="learning_plan",
+                input_schema=StudyPlanGenerateTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:skills", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_generate_study_plan,
+            ),
+            TaskDefinition(
+                task_id="study_planner.rebalance_plan",
+                agent_name="StudyPlanner",
+                display_name="Preview or Apply Adaptive Study Schedule Replan",
+                description="Adaptively shifts missed sessions and weak subtopics while preserving completed and manually edited sessions.",
+                category="learning_plan",
+                input_schema=StudyPlanReplanTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:skills", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=20,
+                max_retries=0,
+                max_output_tokens=512,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_replan_study_schedule,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

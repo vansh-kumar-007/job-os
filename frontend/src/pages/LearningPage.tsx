@@ -3,10 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
 import { createOrReuseSharedTrack, type TargetLevel } from "../api/learningTracks";
 import type { SkillGapItem } from "../api/skillGaps";
+import { AssessmentsSection } from "../components/AssessmentsSection";
+import { LearningProgressSection } from "../components/LearningProgressSection";
 import { SharedTracksSection } from "../components/SharedTracksSection";
 import { SkillGapAnalysisSection } from "../components/SkillGapAnalysisSection";
+import { StudyPlannerSection } from "../components/StudyPlannerSection";
 
-type LearningTab = "gaps" | "tracks";
+type LearningTab = "gaps" | "tracks" | "assessments" | "planner" | "progress";
 
 function resolveTargetLevel(expectedLevel: string | null): TargetLevel {
   if (
@@ -21,9 +24,21 @@ function resolveTargetLevel(expectedLevel: string | null): TargetLevel {
   return "L3";
 }
 
+function parseInitialTab(raw: string | null): LearningTab {
+  if (
+    raw === "tracks" ||
+    raw === "assessments" ||
+    raw === "planner" ||
+    raw === "progress"
+  ) {
+    return raw;
+  }
+  return "gaps";
+}
+
 export function LearningPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab") === "tracks" ? "tracks" : "gaps";
+  const initialTab = parseInitialTab(searchParams.get("tab"));
   const initialTrackParam = searchParams.get("track");
   const initialTrackId = initialTrackParam ? Number(initialTrackParam) || null : null;
 
@@ -83,42 +98,40 @@ export function LearningPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Aggregate recurring skill gaps across your target jobs and convert verified gaps into
-            reusable learning plans without duplicating study tracks.
+            Aggregate recurring skill gaps, share deduplicated learning tracks across jobs, run
+            offline assessments, and maintain an adaptive daily/weekly study plan.
           </p>
         </div>
 
         <div
           role="tablist"
           aria-label="Learning Hub Views"
-          className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+          className="inline-flex flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "gaps"}
-            onClick={() => selectTab("gaps")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              activeTab === "gaps"
-                ? "bg-[var(--accent-forest)] text-white"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Skill Gap Aggregator
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "tracks"}
-            onClick={() => selectTab("tracks")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              activeTab === "tracks"
-                ? "bg-[var(--accent-forest)] text-white"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Shared Learning Tracks
-          </button>
+          {(
+            [
+              ["gaps", "Skill Gap Aggregator"],
+              ["tracks", "Shared Learning Tracks"],
+              ["assessments", "Skill Assessments"],
+              ["planner", "Study Planner"],
+              ["progress", "Progress Summary"],
+            ] as const
+          ).map(([tabKey, tabLabel]) => (
+            <button
+              key={tabKey}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tabKey}
+              onClick={() => selectTab(tabKey)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeTab === tabKey
+                  ? "bg-[var(--accent-forest)] text-white"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {tabLabel}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -128,16 +141,26 @@ export function LearningPage() {
         </div>
       )}
 
-      {activeTab === "gaps" ? (
+      {activeTab === "gaps" && (
         <SkillGapAnalysisSection
           onSelectCreateTrack={(gap) => void handleCreateTrackFromGap(gap)}
         />
-      ) : (
+      )}
+      {activeTab === "tracks" && (
         <SharedTracksSection
           initialSelectedTrackId={selectedTrackId}
           externalTrackBanner={trackBanner}
           onDismissBanner={() => setTrackBanner(null)}
           refreshSignal={tracksRefreshSignal}
+        />
+      )}
+      {activeTab === "assessments" && (
+        <AssessmentsSection onScheduleWeakRevision={() => selectTab("planner")} />
+      )}
+      {activeTab === "planner" && <StudyPlannerSection />}
+      {activeTab === "progress" && (
+        <LearningProgressSection
+          onJumpToAssessments={() => selectTab("assessments")}
         />
       )}
     </div>

@@ -86,7 +86,7 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ## Phase 8 — Skills, Gap Analysis & Shared Learning Tracks (Dependencies: Phase 2, 5) · *Complexity: Medium*
 - **`P8.01` [Verified]** — Cross-job recurring skill gap aggregator (`0031_skill_gap_aggregator.sql`, `/api/v1/skills/gaps/*`, controlled synonym/ambiguity normalization, zero per-job double-counting, L0–L5 evidence truth checks, `gap_priority_v1.0` formula, staleness detection, [docs/SKILL_GAP_ANALYSIS.md](SKILL_GAP_ANALYSIS.md)).
 - **`P8.02` [Verified]** — Shared learning track engine (`0032_shared_learning_tracks.sql`, `/api/v1/learning/tracks*`, one deduplicated canonical skill track linked across matching jobs, authored starter modules + circular prerequisite check, strict zero-cost verified free resources, no `L0`–`L5` auto-promotion, [docs/LEARNING_TRACKS.md](LEARNING_TRACKS.md)).
-- **`P8.03` [Next]** — Skill quizzes/assessments & adaptive daily/weekly planner.
+- **`P8.03` [Verified]** — Skill quizzes/assessments & adaptive daily/weekly planner (`0033_assessments_and_study_planner.sql`, `/api/v1/learning/assessments*`, `/api/v1/learning/planner*`, `/api/v1/learning/progress`, offline deterministic grading + optional zero-PII Ollama drafts, frozen question snapshots, explicit-only `L0`–`L5` proficiency updates, timezone-aware time-capped planner, preview-before-apply adaptive replanning & multi-signal progress analytics, [docs/ASSESSMENTS_AND_STUDY_PLANNER.md](ASSESSMENTS_AND_STUDY_PLANNER.md)).
 
 ---
 

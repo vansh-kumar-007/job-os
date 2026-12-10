@@ -351,12 +351,20 @@ export function SkillsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {useInRouterContext() ? (
-            <Link
-              to="/learning"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-forest)] px-3 py-2 text-xs font-medium text-[var(--accent-forest)] hover:bg-[#354C3C]/5"
-            >
-              View Cross-Job Skill Gaps
-            </Link>
+            <>
+              <Link
+                to="/learning"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-forest)] px-3 py-2 text-xs font-medium text-[var(--accent-forest)] hover:bg-[#354C3C]/5"
+              >
+                View Cross-Job Skill Gaps
+              </Link>
+              <Link
+                to="/learning?tab=assessments"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+              >
+                Skill Quizzes &amp; Planner
+              </Link>
+            </>
           ) : (
             <a
               href="/learning"
