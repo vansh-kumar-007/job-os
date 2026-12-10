@@ -1,6 +1,6 @@
 # Implementation Status — JOB OS
 
-> **Last Verified:** 2026-12-10 (Phase 8 Complete · Milestone `P8.03` Assessments & Adaptive Study Planner Verified; Phase 9 Next)  
+> **Last Verified:** 2026-12-10 (Milestone `P9.01` — Evidence-Backed Project Deep-Dive Builder Verified; `P9.02` Mock Interviewer Next)  
 > **Status Taxonomy:** `Planned` · `In progress` · `Implemented` · `Tested` · `Verified` · `Blocked`  
 > Synchronized with [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), and [ROADMAP.md](ROADMAP.md).
 
@@ -62,7 +62,8 @@
 | `P8.01` | Phase 8 | Cross-Job Recurring Skill Gap Aggregator | **Verified** | `0031_skill_gap_aggregator.sql`, `skill_gap_service.py` (alias normalization, ambiguity flagging, non-double-counting per job, truthful L0–L5 + verified evidence check, `gap_priority_v1.0`, live `source_fingerprint` staleness), `/skills/gaps/*`, `/learning` (`LearningPage` + `SkillGapAnalysisSection`), `pytest` `127/127`, `vitest` `38/38` |
 | `P8.02` | Phase 8 | Shared Learning Tracks Engine | **Verified** | `0032_shared_learning_tracks.sql`, `learning_tracks_service.py` (canonical 1-track-per-skill reuse across N jobs, authored starter modules with cycle-guarded prerequisites, strict `₹0` verified free resource enforcement, zero auto-promotion of `L0`–`L5`, trigger-protected append-only `learning_track_audit_logs`), `SharedTracksSection` & `JobLearningTracksPanel`, `pytest` `128/128`, `vitest` `40/40` |
 | `P8.03` | Phase 8 | Skill Assessments & Adaptive Study Planner | **Verified** | `0033_assessments_and_study_planner.sql`, `assessments_service.py` (offline curated/custom MCQ, multi-select, true/false + rubric self-evals, optional zero-PII Ollama drafts marked `ai_draft` unreviewed, frozen versioned snapshots, zero auto-promotion of `L0`–`L5` until explicit confirm), `study_planner_service.py` (`Asia/Kolkata` caps, unavailable dates, shortfall notice, preview-before-apply adaptive replan preserving completed & manual overrides, trigger-enforced append-only `study_planner_audit_logs`), separated 4-signal `LearningProgressSection`, `pytest` `130/130`, `vitest` `41/41` |
-| `P9.01`–`P9.03` | Phase 9 | Interview Preparation Center | **Planned** | Project deep dives & 1-question interactive mock interviews |
+| `P9.01` | Phase 9 | Evidence-Backed Project Deep-Dive Builder | **Verified** | `0034_project_deep_dives.sql`, `project_deep_dive_service.py` (30s/2m pitches, verified architecture + Mermaid, trade-offs, Q&As, 4-tier claim provenance, injection firewall, uncloned/incomplete guards, optional role emphasis & zero-new-number Ollama polish, staleness + preview regen, trigger-enforced append-only `project_deep_dive_audit_logs`, `.md`/`.txt` exports), `/interviews` (`InterviewsPage` + `ProjectDeepDiveEditor`), `pytest` `132/132`, `vitest` `42/42` |
+| `P9.02`–`P9.03` | Phase 9 | Interactive Mock Interviewer & Scoring Rubric | **Planned** | Next sequential milestones in Phase 9 |
 | `P10.01`–`P10.02` | Phase 10 | Networking & Recruiter Outreach | **Planned** | Contact timeline & truthful personalized drafts |
 | `P11.01`–`P11.03` | Phase 11 | Approval-Gated Application Automation | **Planned** | Playwright `approval_gated` autofill & proof capture |
 | `P12.01`–`P12.03` | Phase 12 | Analytics, Backups & Final Hardening | **Planned** | Conversion analytics, readiness indicators, backup/restore drill, E2E |

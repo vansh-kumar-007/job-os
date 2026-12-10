@@ -91,8 +91,8 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ---
 
 ## Phase 9 — Interview Preparation Center (Dependencies: Phase 5, 6) · *Complexity: High*
-- **`P9.01` [Planned]** — Verified Project Deep-Dive generator (30s / 2m / architecture / trade-offs / Q&As).
-- **`P9.02` [Planned]** — Interactive 1-question-at-a-time mock interviewer (Python, SQL, ML, Backend, DSA, CS Fundamentals, HR).
+- **`P9.01` [Verified]** — Evidence-backed Project Deep-Dive builder (`0034_project_deep_dives.sql`, `/api/v1/interviews*`, `/interviews`, 30s/2m pitches, verified architecture walkthrough + Mermaid, technical trade-offs, claim provenance, injection firewall, optional role emphasis, staleness & preview-before-regenerate, `.md`/`.txt` exports, [docs/PROJECT_DEEP_DIVE.md](PROJECT_DEEP_DIVE.md)).
+- **`P9.02` [Next]** — Interactive 1-question-at-a-time mock interviewer (Python, SQL, ML, Backend, DSA, CS Fundamentals, HR).
 - **`P9.03` [Planned]** — Scoring rubric, ideal answer reveal & weak-topic history.
 
 ---

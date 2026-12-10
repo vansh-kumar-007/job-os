@@ -11,6 +11,7 @@ import { CompaniesPage } from "./pages/CompaniesPage";
 import { CompanyResearchPage } from "./pages/CompanyResearchPage";
 import { FollowUpsPage } from "./pages/FollowUpsPage";
 import { GitHubProjectsPage } from "./pages/GitHubProjectsPage";
+import { InterviewsPage } from "./pages/InterviewsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { LearningPage } from "./pages/LearningPage";
@@ -89,6 +90,10 @@ export function AppContent() {
         <Route
           path="/companies"
           element={<CompaniesPage />}
+        />
+        <Route
+          path="/interviews"
+          element={<InterviewsPage />}
         />
         <Route
           path="/research"

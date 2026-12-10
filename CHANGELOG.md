@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 9 (`P9.01`–`P9.03`):** Interview Preparation Center (Verified Project Deep-Dives, 1-Question Mock Interviewer & Rubric Review).
+- **Phase 9 (`P9.02`–`P9.03`):** Interactive 1-Question Mock Interviewer & Scoring Rubric / Ideal Answer Reveal.
+
+---
+
+## [0.9.0-p9.01] — 2026-12-10 (Milestone P9.01 — Verified)
+
+### Added
+- Forward-only SQLite migration `0034_project_deep_dives.sql` creating `project_deep_dives`, `project_deep_dive_claims`, `project_deep_dive_questions`, and trigger-enforced append-only `project_deep_dive_audit_logs`.
+- Implemented [project_deep_dive_service.py](backend/app/services/project_deep_dive_service.py), [schemas/project_deep_dives.py](backend/app/schemas/project_deep_dives.py), `/api/v1/interviews*` routes in [api/v1/interviews.py](backend/app/api/v1/interviews.py) mounted in [router.py](backend/app/api/v1/router.py), and orchestrator task `project_deep_dive.generate` in [registry.py](backend/app/services/agents/registry.py):
+  - Generates evidence-backed 30s pitches (~55–75w target), 2m explanations (~200–260w target), verified architecture walkthroughs + code-grounded Mermaid diagrams, tailored trade-off answers, and interview Q&As strictly from `github_repositories`, `project_analysis_snapshots`, `project_contributions`, `project_skill_links`, `skill_evidence`, and optional `job_id` requirements.
+  - Enforces prompt-injection sanitization on repository descriptions/READMEs/commits, excludes manifest-only dependencies (`used_in_code = 0`) and unverified metrics/README claims, protects ownership scope (`unconfirmed` / `team_project`), marks missing-evidence answers `needs_user_confirmation` without fabrication, tracks `source_fingerprint` staleness, previews regenerations safely before creating successor versions, supports optional zero-new-number Ollama polish, and exports `.md` / `.txt`.
+- Activated `/interviews` ([InterviewsPage.tsx](frontend/src/pages/InterviewsPage.tsx), [ProjectDeepDiveEditor.tsx](frontend/src/components/ProjectDeepDiveEditor.tsx), [projectDeepDives.ts](frontend/src/api/projectDeepDives.ts), [navigation.ts](frontend/src/navigation.ts), [App.tsx](frontend/src/App.tsx)) plus `"Prepare Deep-Dive"` shortcut on [GitHubProjectsPage.tsx](frontend/src/pages/GitHubProjectsPage.tsx), [InterviewsPage.test.tsx](frontend/src/pages/InterviewsPage.test.tsx), and [docs/PROJECT_DEEP_DIVE.md](docs/PROJECT_DEEP_DIVE.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `132 passed` (`tests/test_p9_01_project_deep_dive.py` + complete Phase 1–9 suite); live `D:\JobOS_Data\System\job_os.db` migrated cleanly across `34` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` synthetic rows).
+- Frontend `vitest`: `34` test files, `42 passed`; `tsc -b && vite build`: `1,727` modules cleanly built.
+- Live isolated `uvicorn` + `vite preview` smoke test passed (`/api/v1/health`, `/`, `/api/v1/interviews/projects`, `/api/v1/interviews/deep-dives`).
 
 ---
 

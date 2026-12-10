@@ -99,14 +99,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Interview Center",
     path: "/interviews",
     group: "CORE",
-    phaseLabel: "Phase 9",
-    status: "planned",
+    phaseLabel: "Phase 9 (Active · P9.01 Deep-Dives)",
+    status: "active",
     summary:
-      "Interactive 1-question-at-a-time mock interviews, project deep dives, rubric scoring, and weak-topic tracking.",
+      "Evidence-backed project deep-dive builder generating 30s/2m explanations, verified architecture walkthroughs, technical trade-offs, and provenance-checked Q&As.",
     plannedCapabilities: [
-      "Technical, Python, SQL, ML, Backend, and HR mock rounds",
-      "30s / 2m / architecture project walkthrough prep",
-      "Rubric scores & ideal answer comparison",
+      "30s / 2m spoken project walkthroughs grounded strictly in analyzed repo evidence",
+      "Technical decision trade-offs, claim confirmation, version diffs & .md/.txt export",
     ],
   },
   {

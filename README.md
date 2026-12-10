@@ -145,8 +145,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P8.03` — Skill assessments/quizzes & daily/weekly adaptive study planner — **Verified** (`0033`, `/api/v1/learning/{assessments,planner,progress}*`, `/learning?tab=assessments|planner|progress`, [Assessments & Study Planner](docs/ASSESSMENTS_AND_STUDY_PLANNER.md))
 
 ### Phase 9 — Interview Preparation Center
-- [ ] `P9.01` — Project deep-dive builder (30s / 2m / architecture / trade-off Q&As) — **Planned**
-- [ ] `P9.02` — Interactive 1-question-at-a-time mock interviewer (Technical, DSA/Python/SQL/ML, HR) — **Planned**
+- [x] `P9.01` — Project deep-dive builder (30s / 2m / architecture / trade-off Q&As) — **Verified** (`0034`, `/api/v1/interviews*`, `/interviews`, [Project Deep-Dive Builder](docs/PROJECT_DEEP_DIVE.md))
+- [ ] `P9.02` — Interactive 1-question-at-a-time mock interviewer (Technical, DSA/Python/SQL/ML, HR) — **Next**
 - [ ] `P9.03` — Scoring rubric, ideal answer reveal & weak-topic tracking — **Planned**
 
 ### Phase 10 — Networking & Recruiter Outreach
@@ -193,6 +193,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Skill Gap Analysis (`P8.01`)](docs/SKILL_GAP_ANALYSIS.md)
 - [Shared Learning Tracks (`P8.02`)](docs/LEARNING_TRACKS.md)
 - [Assessments & Study Planner (`P8.03`)](docs/ASSESSMENTS_AND_STUDY_PLANNER.md)
+- [Project Deep-Dive Builder (`P9.01`)](docs/PROJECT_DEEP_DIVE.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

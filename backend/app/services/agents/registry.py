@@ -15,6 +15,7 @@ from app.schemas.assessments_planner import (
 from app.schemas.benchmarks import BenchmarkRunCreateRequest
 from app.schemas.company_research import CompanyResearchRunRequest
 from app.schemas.learning_tracks import GenerateStarterTrackRequest
+from app.schemas.project_deep_dives import ProjectDeepDiveGenerateRequest
 from app.schemas.project_ranking import ProjectRankingRequest
 from app.schemas.resume_qa import PdfQaRunRequest
 from app.services import (
@@ -25,6 +26,7 @@ from app.services import (
     eligibility_service,
     learning_tracks_service,
     project_analysis_service,
+    project_deep_dive_service,
     latex_tailoring_service,
     project_ranking_service,
     requirements_service,
@@ -168,6 +170,10 @@ class StudyPlanGenerateTaskInput(StudyPlanGenerateRequest):
 
 
 class StudyPlanReplanTaskInput(StudyPlanReplanRequest):
+    pass
+
+
+class ProjectDeepDiveGenerateTaskInput(ProjectDeepDiveGenerateRequest):
     pass
 
 
@@ -531,6 +537,28 @@ def _handle_replan_study_schedule(
             f"{res.preserved_completed_sessions} completed & {res.preserved_manual_sessions} manual preserved."
         ),
         "data": res.model_dump(),
+    }
+
+
+def _handle_generate_project_deep_dive(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    req = ProjectDeepDiveGenerateRequest(**payload)
+    res = project_deep_dive_service.generate_project_deep_dive(
+        ctx.db,
+        ctx.settings,
+        req,
+        agent_run_id=ctx.run_id,
+        ollama_transport=ctx.ollama_transport,
+    )
+    return {
+        "summary": (
+            f"Generated evidence-backed project deep-dive v{res.version_number} for {res.repository_full_name} "
+            f"({res.generation_mode}, {len(res.claims)} traced claim(s), {len(res.warnings)} notice(s))."
+        ),
+        "data": res.model_dump(),
+        "referenced_repository_ids": [res.repository_id],
+        "referenced_job_ids": [res.job_id] if res.job_id is not None else [],
     }
 
 
@@ -1302,6 +1330,28 @@ class TaskRegistry:
                 modifies_app_data=True,
                 implemented=True,
                 deterministic_handler=_handle_replan_study_schedule,
+            ),
+            TaskDefinition(
+                task_id="project_deep_dive.generate",
+                agent_name="ProjectDeepDiveAuthor",
+                display_name="Generate Evidence-Backed Project Deep-Dive",
+                description="Builds 30s/2m spoken pitches, verified architecture walkthrough + Mermaid, technical trade-offs, and Q&As grounded strictly in repo snapshots & contributions.",
+                category="interview_prep",
+                input_schema=ProjectDeepDiveGenerateTaskInput,
+                output_schema=GenericStructuredResult,
+                allowed_providers=("deterministic",),
+                preferred_provider="deterministic",
+                default_policy=POLICY_DETERMINISTIC_ONLY,
+                data_classification="PERSONAL",
+                required_permissions=("read:projects", "read:skills", "read:jobs", "write:agent_outputs"),
+                requires_approval=False,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=900,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_generate_project_deep_dive,
             ),
             TaskDefinition(
                 task_id="resume_intelligence.tailor_tex",

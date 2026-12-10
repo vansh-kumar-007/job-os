@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link, useInRouterContext } from "react-router-dom";
 import {
   FolderGit2,
   RefreshCw,
@@ -43,6 +44,7 @@ const CATEGORY_OPTIONS: Array<{ value: RepoCategory; label: string }> = [
 ];
 
 export function GitHubProjectsPage() {
+  const inRouter = useInRouterContext();
   const [account, setAccount] = useState<GitHubAccount | null>(null);
   const [repos, setRepos] = useState<GitHubRepository[]>([]);
   const [runs, setRuns] = useState<GitHubScanRun[]>([]);
@@ -420,6 +422,21 @@ export function GitHubProjectsPage() {
                     <Code2 className="h-3.5 w-3.5" />
                     {expandedRepoId === repo.id ? "Hide Analysis" : "Inspect Analysis"}
                   </button>
+                  {inRouter ? (
+                    <Link
+                      to={`/interviews?repo=${repo.id}`}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--accent-forest)] px-2 py-1 font-medium text-[var(--accent-forest)] hover:bg-[#354C3C]/5"
+                    >
+                      Prepare Deep-Dive
+                    </Link>
+                  ) : (
+                    <a
+                      href={`/interviews?repo=${repo.id}`}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--accent-forest)] px-2 py-1 font-medium text-[var(--accent-forest)] hover:bg-[#354C3C]/5"
+                    >
+                      Prepare Deep-Dive
+                    </a>
+                  )}
                   <button
                     type="button"
                     disabled={cloningId === repo.id || repo.excluded}
