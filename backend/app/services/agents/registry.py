@@ -200,6 +200,36 @@ class GenericStructuredResult(BaseModel):
     referenced_skill_ids: list[int] = Field(default_factory=list)
 
 
+class MockInterviewEvaluateTaskInput(BaseModel):
+    session_id: int
+    session_question_id: int
+    category: str
+    topic: str
+    difficulty: str
+    question_text: str
+    expected_answer_format: str
+    key_concepts: list[str] = Field(default_factory=list)
+    rubric_dimensions: list[dict[str, Any]] = Field(default_factory=list)
+    submitted_answer: str = Field(..., min_length=1, max_length=20000)
+
+
+class MockEvalDimensionOutput(BaseModel):
+    dimension_key: str
+    score_0_to_5: float = Field(ge=0.0, le=5.0)
+    rationale: str = ""
+
+
+class MockInterviewEvaluateOutput(BaseModel):
+    summary: str = "Mock interview evaluation completed."
+    dimension_scores: list[MockEvalDimensionOutput] = Field(default_factory=list)
+    strengths: list[str] = Field(default_factory=list)
+    missing_concepts: list[str] = Field(default_factory=list)
+    misconceptions: list[str] = Field(default_factory=list)
+    improvements: list[str] = Field(default_factory=list)
+    better_structure_hint: str | None = None
+    follow_up_questions: list[str] = Field(default_factory=list)
+
+
 class FuturePlaceholderInput(BaseModel):
     target_id: int | None = None
     notes: str | None = None
@@ -559,6 +589,40 @@ def _handle_generate_project_deep_dive(
         "data": res.model_dump(),
         "referenced_repository_ids": [res.repository_id],
         "referenced_job_ids": [res.job_id] if res.job_id is not None else [],
+    }
+
+
+def _handle_evaluate_mock_interview(
+    ctx: ExecutionContext, payload: dict[str, Any]
+) -> dict[str, Any]:
+    from app.services import interview_evaluation_service
+
+    sq_id = int(payload["session_question_id"])
+    with ctx.db.connection() as conn:
+        sq_row = conn.execute(
+            "SELECT * FROM mock_interview_session_questions WHERE id = ?;", (sq_id,)
+        ).fetchone()
+        if sq_row is None:
+            raise ValueError(f"Session question {sq_id} not found.")
+        res = interview_evaluation_service.evaluate_answer_deterministic(
+            sq_row, str(payload["submitted_answer"])
+        )
+    return {
+        "summary": f"Deterministic rubric evaluation ({res['overall_score_pct']}%).",
+        "dimension_scores": [
+            {
+                "dimension_key": d.dimension_key,
+                "score_0_to_5": d.score_0_to_5,
+                "rationale": d.rationale,
+            }
+            for d in res["dimension_scores"]
+        ],
+        "strengths": res["strengths"],
+        "missing_concepts": res["missing_concepts"],
+        "misconceptions": res["misconceptions"],
+        "improvements": res["improvements"],
+        "better_structure_hint": res["better_structure_hint"],
+        "follow_up_questions": res["follow_up_questions"],
     }
 
 
@@ -1371,20 +1435,47 @@ class TaskRegistry:
                 implemented=False,
             ),
             TaskDefinition(
-                task_id="interview_prep.mock_session",
+                task_id="interview_prep.evaluate_answer",
                 agent_name="InterviewCoach",
-                display_name="Mock Interview Coaching Session (Planned Phase 9)",
-                description="Planned Phase 9 workflow: 1-question-at-a-time technical & project mock interview.",
+                display_name="Evaluate Mock Interview Answer via Category Rubric",
+                description="Scores a submitted interview answer via local Ollama or user-consented Gemini category rubrics.",
                 category="interview_prep",
-                input_schema=FuturePlaceholderInput,
-                output_schema=GenericStructuredResult,
+                input_schema=MockInterviewEvaluateTaskInput,
+                output_schema=MockInterviewEvaluateOutput,
                 allowed_providers=("ollama", "gemini_free"),
                 preferred_provider="ollama",
                 default_policy=POLICY_LOCAL_FIRST,
-                data_classification="CONFIDENTIAL",
+                data_classification="PERSONAL",
                 required_permissions=("read:profile", "read:projects", "llm:local_generate"),
                 requires_approval=True,
-                implemented=False,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=800,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+            ),
+            TaskDefinition(
+                task_id="interview_prep.mock_session",
+                agent_name="InterviewCoach",
+                display_name="Mock Interview Coaching Session",
+                description="Active Phase 9 workflow: 1-question-at-a-time technical, DSA/Python/SQL/ML, HR & project mock interview evaluation.",
+                category="interview_prep",
+                input_schema=MockInterviewEvaluateTaskInput,
+                output_schema=MockInterviewEvaluateOutput,
+                allowed_providers=("deterministic", "ollama", "gemini_free"),
+                preferred_provider="ollama",
+                default_policy=POLICY_LOCAL_FIRST,
+                data_classification="PERSONAL",
+                required_permissions=("read:profile", "read:projects", "llm:local_generate"),
+                requires_approval=True,
+                max_execution_seconds=45,
+                max_retries=0,
+                max_output_tokens=800,
+                idempotent_by_key=False,
+                modifies_app_data=True,
+                implemented=True,
+                deterministic_handler=_handle_evaluate_mock_interview,
             ),
             TaskDefinition(
                 task_id="learning_plan.generate_shared_track",

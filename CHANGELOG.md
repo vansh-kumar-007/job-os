@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 9 (`P9.03`):** Scoring Rubrics, Post-Submission Ideal Answer Reveal & Multi-Sample Weak-Topic Tracking.
+- **Phase 10 (`P10.01`–`P10.02`):** Networking & Recruiter Outreach (Contact Manager, Interaction Log & Truthful Personalized Drafts).
+
+---
+
+## [0.9.2-p9.03] — 2026-12-10 (Milestone P9.03 — Complete Phase 9 Verified)
+
+### Added
+- Forward-only SQLite migration `0036_interview_scoring_and_weak_topics.sql` creating `mock_interview_evaluations` and `interview_weak_topic_status`.
+- Implemented [interview_evaluation_service.py](backend/app/services/interview_evaluation_service.py), extended [schemas/mock_interviews.py](backend/app/schemas/mock_interviews.py), [mock_interview_service.py](backend/app/services/mock_interview_service.py), [api/v1/interviews.py](backend/app/api/v1/interviews.py), and activated orchestrator tasks `interview_prep.evaluate_answer` + `interview_prep.mock_session` in [registry.py](backend/app/services/agents/registry.py):
+  - Category-specific weighted rubrics (`rubric_v1.0`, exact weight sum `1.00`) across all 7 categories (`dsa`, `python`, `sql`, `ml`, `technical`, `hr`, `project_deep_dive`) supporting deterministic offline evaluation, P6.01-orchestrated local Ollama, privacy-gated consented Gemini cloud evaluation, and explicit `self_review` scores.
+  - Strict post-submission ideal reference answer unlock (`POST .../ideal-answer`, blocked `409 Conflict` before submission) with usefulness feedback (`PATCH .../ideal-answer/feedback`), HR non-fabrication placeholders, and P9.01 evidence links.
+  - Multi-sample weak-topic tracker (`GET /api/v1/interviews/weak-topics`) enforcing `min_attempts >= 2` (`insufficient_samples` below threshold), recency-weighted + unweighted averages, trend detection, source separation, priority/dismiss/resolve actions, and deduplicated Phase 8 Shared Learning Track sync without auto-promoting `L0`–`L5` skills.
+- Built [WeakTopicsPanel.tsx](frontend/src/components/WeakTopicsPanel.tsx), upgraded [MockInterviewRunner.tsx](frontend/src/components/MockInterviewRunner.tsx), [mockInterviews.ts](frontend/src/api/mockInterviews.ts), [InterviewsPage.tsx](frontend/src/pages/InterviewsPage.tsx), [navigation.ts](frontend/src/navigation.ts), [WeakTopicsPanel.test.tsx](frontend/src/components/WeakTopicsPanel.test.tsx), and [docs/INTERVIEW_SCORING_AND_WEAK_TOPICS.md](docs/INTERVIEW_SCORING_AND_WEAK_TOPICS.md).
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `138 passed` (`tests/test_p9_03_scoring_and_weak_topics.py`, `tests/test_p9_02_mock_interviews.py`, `tests/test_p9_01_project_deep_dive.py` + complete Phase 1–8 suite); live `D:\JobOS_Data\System\job_os.db` migrated across `36` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` sessions/evaluations).
+- Frontend `vitest`: `36` test files, `44 passed`; `tsc -b && vite build`: `1,730` modules cleanly built.
+- Live isolated `uvicorn` + `vite preview` smoke verification passed (`200`, `42` seeded questions, active `interview_prep` tasks, `201` session start).
 
 ---
 

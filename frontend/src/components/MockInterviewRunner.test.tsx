@@ -94,6 +94,75 @@ const q2Session = {
         submitted_at: "2026-12-10T10:02:00Z",
         updated_at: "2026-12-10T10:02:00Z",
       },
+      evaluation: {
+        id: 801,
+        session_id: 11,
+        session_question_id: 101,
+        answer_id: 501,
+        rubric_version: "rubric_v1.0",
+        category: "dsa",
+        evaluation_source: "deterministic",
+        is_estimate_disclaimer: "Rule-based deterministic rubric score.",
+        model_name: null,
+        agent_run_id: null,
+        overall_score_pct: 82.0,
+        weighted_score_0_to_5: 4.1,
+        dimension_scores: [
+          {
+            dimension_key: "complexity_analysis",
+            label: "Time & Space Complexity Analysis",
+            weight: 0.25,
+            score_0_to_5: 4.0,
+            weighted_points: 1.0,
+            rationale: "Explicit Big-O bounds detected.",
+          },
+        ],
+        strengths: ["Monotonic left pointer update covered."],
+        missing_concepts: [],
+        misconceptions: [],
+        improvements: ["Trace empty string case."],
+        better_structure_hint: "Intuition -> Code -> Complexity",
+        follow_up_questions: ["How about Unicode vs ASCII bounds?"],
+        reference_revealed: false,
+        reference_revealed_at: null,
+        reference_useful: null,
+        evaluator_confidence: "medium",
+        limitation_note: "Offline heuristic evaluation.",
+        evaluated_revision_number: 1,
+        revealed_reference: null,
+        created_at: "2026-12-10T10:02:00Z",
+        updated_at: "2026-12-10T10:02:00Z",
+      },
+    },
+  ],
+};
+
+const q2WithReveal = {
+  ...q2Session,
+  completed_questions: [
+    {
+      ...q2Session.completed_questions[0],
+      evaluation: {
+        ...q2Session.completed_questions[0].evaluation,
+        reference_revealed: true,
+        revealed_reference: {
+          session_id: 11,
+          session_question_id: 101,
+          question_order: 1,
+          category: "dsa",
+          topic: "Sliding Window & Strings",
+          summary: "Maintain unique window with `left = max(left, last_seen[ch] + 1)`.",
+          structure: ["1. Define invariant.", "2. Advance left monotonically."],
+          reference_code: "def longest_unique(s): ...",
+          edge_cases: ["'abba'"],
+          key_concepts: ["monotonic left pointer"],
+          common_mistakes: ["moving left backward"],
+          evidence_refs: [],
+          truthfulness_note: "Curated engineering reference guide.",
+          revealed_at: "2026-12-10T10:03:00Z",
+          reference_useful: null,
+        },
+      },
     },
   ],
 };
@@ -122,6 +191,12 @@ describe("MockInterviewRunner (P9.02 strict 1-question UI)", () => {
       }
       if (url.endsWith("/api/v1/interviews/sessions/11/answer")) {
         return jsonResp(q2Session);
+      }
+      if (url.endsWith("/api/v1/interviews/sessions/11/questions/101/ideal-answer")) {
+        return jsonResp(q2WithReveal.completed_questions[0].evaluation.revealed_reference);
+      }
+      if (url.endsWith("/api/v1/interviews/sessions/11") && (!init?.method || init.method === "GET")) {
+        return jsonResp(q2WithReveal);
       }
       if (url.endsWith("/api/v1/interviews/sessions/11/pause")) {
         return jsonResp({ ...q2Session, status: "paused" });
@@ -171,7 +246,15 @@ describe("MockInterviewRunner (P9.02 strict 1-question UI)", () => {
     await waitFor(() =>
       expect(screen.getByText(/Explain NOT IN trap when subquery contains NULL\./i)).toBeInTheDocument(),
     );
-    expect(screen.getByText(/Submitted Responses \(1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Submitted Responses, Rubrics & Ideal Answers \(1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Score: 82% \(4\.1\/5\)/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Revise Answer/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Reveal Ideal Answer & Breakdown/i }));
+    await waitFor(() =>
+      expect(
+        screen.getByText(/Ideal Reference Walkthrough \(Unlocked Post-Submission\)/i),
+      ).toBeInTheDocument(),
+    );
   });
 });

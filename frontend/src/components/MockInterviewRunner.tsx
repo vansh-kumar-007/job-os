@@ -2,35 +2,46 @@ import { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Edit3,
+  Eye,
   History,
   PauseCircle,
   Play,
   RotateCcw,
   Send,
+  ShieldAlert,
   SkipForward,
   Sparkles,
   StopCircle,
+  ThumbsDown,
+  ThumbsUp,
   XCircle,
 } from "lucide-react";
 import type { JobItem } from "../api/jobs";
 import {
   abandonMockInterviewSession,
+  approveCloudMockEvaluation,
   completeMockInterviewSession,
+  evaluateMockInterviewQuestion,
   fetchMockInterviewSession,
   listMockInterviewSessions,
+  markIdealAnswerFeedback,
   pauseMockInterviewSession,
   resumeMockInterviewSession,
+  revealIdealAnswer,
   reviseMockInterviewAnswer,
   skipMockInterviewQuestion,
   startMockInterviewSession,
   submitMockInterviewAnswer,
+  submitMockSelfReview,
   type DifficultyLevel,
+  type EvaluationSource,
   type ExpectedAnswerFormat,
   type InterviewMode,
   type InterviewStyle,
   type MockInterviewQuestionPublic,
   type MockInterviewSessionDetail,
   type MockInterviewSessionSummary,
+  type PendingCloudApprovalInfo,
   type QuestionCategory,
 } from "../api/mockInterviews";
 import type { PortfolioProjectOverview } from "../api/projectDeepDives";
@@ -172,6 +183,17 @@ export function MockInterviewRunner({ view, onChangeView, jobs, projects }: Prop
   const [revisingQuestionId, setRevisingQuestionId] = useState<number | null>(null);
   const [revisionText, setRevisionText] = useState<string>("");
   const [revisionReason, setRevisionReason] = useState<string>("");
+
+  // P9.03 Evaluation, cloud consent & self-review state
+  const [providerNotice, setProviderNotice] = useState<string | null>(null);
+  const [pendingCloud, setPendingCloud] = useState<{
+    sessionId: number;
+    sqId: number;
+    info: PendingCloudApprovalInfo;
+  } | null>(null);
+  const [selfReviewSqId, setSelfReviewSqId] = useState<number | null>(null);
+  const [selfReviewScores, setSelfReviewScores] = useState<Record<string, number>>({});
+  const [selfReviewNotes, setSelfReviewNotes] = useState<string>("");
 
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -319,6 +341,131 @@ export function MockInterviewRunner({ view, onChangeView, jobs, projects }: Prop
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleEvaluate = async (
+    sqId: number,
+    evalMode: "deterministic" | "ollama" | "gemini_free",
+  ) => {
+    if (!activeSession) return;
+    setSubmitting(true);
+    setError(null);
+    setProviderNotice(null);
+    setPendingCloud(null);
+    try {
+      const res = await evaluateMockInterviewQuestion(activeSession.id, sqId, {
+        mode: evalMode,
+      });
+      setActiveSession(res.session);
+      setProviderNotice(res.provider_notice);
+      if (res.status === "awaiting_approval" && res.pending_cloud_approval) {
+        setPendingCloud({
+          sessionId: activeSession.id,
+          sqId,
+          info: res.pending_cloud_approval,
+        });
+      }
+      void loadHistory();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Evaluation failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleApproveCloud = async () => {
+    if (!pendingCloud || !pendingCloud.info.approval_token) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await approveCloudMockEvaluation(
+        pendingCloud.sessionId,
+        pendingCloud.sqId,
+        pendingCloud.info.run_id,
+        {
+          approval_token: pendingCloud.info.approval_token,
+          confirm_external_data_warning: true,
+        },
+      );
+      setActiveSession(res.session);
+      setProviderNotice(res.provider_notice);
+      setPendingCloud(null);
+      void loadHistory();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cloud approval failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRevealIdeal = async (sqId: number) => {
+    if (!activeSession) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await revealIdealAnswer(activeSession.id, sqId);
+      const refreshed = await fetchMockInterviewSession(activeSession.id);
+      setActiveSession(refreshed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not unlock ideal answer.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleIdealUseful = async (sqId: number, useful: boolean) => {
+    if (!activeSession) return;
+    setSubmitting(true);
+    try {
+      await markIdealAnswerFeedback(activeSession.id, sqId, useful);
+      const refreshed = await fetchMockInterviewSession(activeSession.id);
+      setActiveSession(refreshed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not record feedback.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openSelfReview = (cq: MockInterviewQuestionPublic) => {
+    const dims = cq.evaluation?.dimension_scores ?? [];
+    const initScores: Record<string, number> = {};
+    for (const d of dims) {
+      initScores[d.dimension_key] = d.score_0_to_5;
+    }
+    setSelfReviewScores(initScores);
+    setSelfReviewNotes("");
+    setSelfReviewSqId(cq.id);
+  };
+
+  const saveSelfReview = async (sqId: number) => {
+    if (!activeSession) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await submitMockSelfReview(activeSession.id, sqId, {
+        dimension_scores: selfReviewScores,
+        strengths: [],
+        improvements: [],
+        notes: selfReviewNotes.trim() || null,
+      });
+      const refreshed = await fetchMockInterviewSession(activeSession.id);
+      setActiveSession(refreshed);
+      setSelfReviewSqId(null);
+      void loadHistory();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save self-review.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sourceLabel = (src: EvaluationSource): string => {
+    if (src === "deterministic") return "Deterministic Rubric";
+    if (src === "local_llm") return "Local Ollama Estimate";
+    if (src === "cloud_llm_with_consent") return "Cloud Gemini (Consented)";
+    if (src === "self_review") return "Self-Review";
+    return src;
   };
 
   return (
@@ -782,16 +929,56 @@ export function MockInterviewRunner({ view, onChangeView, jobs, projects }: Prop
                 </div>
               )}
 
+              {providerNotice && (
+                <div className="rounded border border-[var(--accent-forest)]/30 bg-[#354C3C]/10 px-3 py-2 text-xs text-[var(--text-primary)]">
+                  {providerNotice}
+                </div>
+              )}
+
+              {pendingCloud && (
+                <div className="rounded-lg border-2 border-amber-600/40 bg-amber-500/10 p-4 space-y-2 text-xs">
+                  <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+                    <ShieldAlert className="h-4 w-4 text-amber-700" />
+                    Explicit Cloud Privacy Approval Required (Gemini Free Tier)
+                  </div>
+                  <p className="text-[var(--text-secondary)]">
+                    {pendingCloud.info.provider_terms_notice ??
+                      "Review sanitized payload below before sending externally. Secrets and detected personal identifiers are redacted."}
+                  </p>
+                  <pre className="max-h-40 overflow-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[11px] font-mono">
+                    {JSON.stringify(pendingCloud.info.sanitized_payload, null, 2)}
+                  </pre>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleApproveCloud()}
+                      className="rounded bg-[var(--accent-forest)] px-3 py-1.5 text-xs font-medium text-white"
+                    >
+                      Approve &amp; Evaluate with Gemini Free
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingCloud(null)}
+                      className="rounded border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-secondary)]"
+                    >
+                      Cancel (Keep Local)
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Answered Questions Transcript (Never exposes pending upcoming questions) */}
               {activeSession.completed_questions.length > 0 && (
                 <div className="space-y-3">
                   <h3 className="font-serif-heading text-sm font-semibold text-[var(--text-primary)]">
-                    Submitted Responses ({activeSession.completed_questions.length})
+                    Submitted Responses, Rubrics &amp; Ideal Answers (
+                    {activeSession.completed_questions.length})
                   </h3>
                   {activeSession.completed_questions.map((cq) => (
                     <div
                       key={cq.id}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -803,6 +990,24 @@ export function MockInterviewRunner({ view, onChangeView, jobs, projects }: Prop
                             label={cq.state}
                             tone={cq.state === "answered" ? "forest" : "earth"}
                           />
+                          {cq.evaluation && cq.evaluation.overall_score_pct !== null && (
+                            <StatusBadge
+                              label={`Score: ${cq.evaluation.overall_score_pct}% (${cq.evaluation.weighted_score_0_to_5}/5)`}
+                              tone={
+                                cq.evaluation.overall_score_pct >= 75
+                                  ? "forest"
+                                  : cq.evaluation.overall_score_pct >= 55
+                                    ? "sage"
+                                    : "earth"
+                              }
+                            />
+                          )}
+                          {cq.evaluation && (
+                            <StatusBadge
+                              label={sourceLabel(cq.evaluation.evaluation_source)}
+                              tone="sage"
+                            />
+                          )}
                         </div>
                         {cq.state === "answered" &&
                           cq.answer &&
@@ -847,6 +1052,241 @@ export function MockInterviewRunner({ view, onChangeView, jobs, projects }: Prop
                       ) : (
                         <div className="text-xs italic text-[var(--text-secondary)]">
                           Question skipped without submitted answer.
+                        </div>
+                      )}
+
+                      {/* P9.03 Evaluation & Post-Submission Ideal Answer Controls */}
+                      {cq.state === "answered" && cq.evaluation && (
+                        <div className="space-y-3 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
+                          <div className="text-[11px] text-[var(--text-secondary)]">
+                            <strong>Disclosure:</strong> {cq.evaluation.is_estimate_disclaimer}
+                          </div>
+
+                          {/* Dimension Score Grid */}
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {cq.evaluation.dimension_scores.map((dim) => (
+                              <div
+                                key={dim.dimension_key}
+                                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 space-y-0.5"
+                              >
+                                <div className="flex items-center justify-between gap-2 font-medium text-[var(--text-primary)]">
+                                  <span>{dim.label}</span>
+                                  <span>
+                                    {dim.score_0_to_5}/5 (w={Math.round(dim.weight * 100)}%)
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-[var(--text-secondary)]">
+                                  {dim.rationale}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Strengths / Missing Concepts / Improvements */}
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {cq.evaluation.strengths.length > 0 && (
+                              <div className="space-y-1">
+                                <div className="font-semibold text-[var(--text-primary)]">
+                                  Strengths
+                                </div>
+                                <ul className="list-disc pl-4 text-[11px] text-[var(--text-secondary)]">
+                                  {cq.evaluation.strengths.map((s) => (
+                                    <li key={s}>{s}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            {cq.evaluation.missing_concepts.length > 0 && (
+                              <div className="space-y-1">
+                                <div className="font-semibold text-[#A25C43]">
+                                  Missing Key Concepts
+                                </div>
+                                <ul className="list-disc pl-4 text-[11px] text-[var(--text-secondary)]">
+                                  {cq.evaluation.missing_concepts.map((m) => (
+                                    <li key={m}>{m}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+
+                          {cq.evaluation.misconceptions.length > 0 && (
+                            <div className="rounded border border-[#A25C43]/30 bg-[#A25C43]/5 p-2 text-[11px] text-[#A25C43]">
+                              <strong>Detected Pitfalls / Misconceptions:</strong>{" "}
+                              {cq.evaluation.misconceptions.join(" · ")}
+                            </div>
+                          )}
+
+                          {cq.evaluation.improvements.length > 0 && (
+                            <div className="text-[11px] text-[var(--text-secondary)]">
+                              <strong>Actionable Improvements:</strong>{" "}
+                              {cq.evaluation.improvements.join(" | ")}
+                            </div>
+                          )}
+
+                          {cq.evaluation.better_structure_hint && (
+                            <div className="text-[11px] text-[var(--text-secondary)]">
+                              <strong>Recommended Answer Structure:</strong>{" "}
+                              {cq.evaluation.better_structure_hint}
+                            </div>
+                          )}
+
+                          {/* Multi-Provider & Ideal Reveal Toolbar */}
+                          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--border-subtle)]">
+                            {!cq.evaluation.reference_revealed && (
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => void handleRevealIdeal(cq.id)}
+                                className="inline-flex items-center gap-1 rounded bg-[var(--accent-forest)] px-3 py-1 text-[11px] font-medium text-white"
+                              >
+                                <Eye className="h-3 w-3" />
+                                Reveal Ideal Answer &amp; Breakdown
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => void handleEvaluate(cq.id, "ollama")}
+                              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]"
+                            >
+                              Analyze with Local Ollama
+                            </button>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => void handleEvaluate(cq.id, "gemini_free")}
+                              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]"
+                            >
+                              Request Cloud Gemini (Consent)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openSelfReview(cq)}
+                              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]"
+                            >
+                              Self-Review Score
+                            </button>
+                          </div>
+
+                          {/* Self-Review Inline Form */}
+                          {selfReviewSqId === cq.id && (
+                            <div className="rounded border border-[var(--accent-forest)]/40 bg-[var(--bg-surface)] p-3 space-y-2">
+                              <div className="font-medium text-[var(--text-primary)]">
+                                Record Candidate Self-Evaluation (Stored distinctly as self_review)
+                              </div>
+                              <div className="grid gap-2 sm:grid-cols-2">
+                                {cq.evaluation.dimension_scores.map((d) => (
+                                  <label
+                                    key={d.dimension_key}
+                                    className="flex items-center justify-between gap-2 text-[11px]"
+                                  >
+                                    <span>{d.label}</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={5}
+                                      step={0.5}
+                                      value={selfReviewScores[d.dimension_key] ?? d.score_0_to_5}
+                                      onChange={(e) =>
+                                        setSelfReviewScores((prev) => ({
+                                          ...prev,
+                                          [d.dimension_key]: Number(e.target.value),
+                                        }))
+                                      }
+                                      className="w-16 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-xs"
+                                    />
+                                  </label>
+                                ))}
+                              </div>
+                              <input
+                                type="text"
+                                value={selfReviewNotes}
+                                onChange={(e) => setSelfReviewNotes(e.target.value)}
+                                placeholder="Self-reflection note comparing your answer against key concepts..."
+                                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs"
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => void saveSelfReview(cq.id)}
+                                  className="rounded bg-[var(--accent-forest)] px-3 py-1 text-[11px] font-medium text-white"
+                                >
+                                  Save Self-Review
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelfReviewSqId(null)}
+                                  className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Post-Submission Ideal Answer Reveal Card */}
+                          {cq.evaluation.reference_revealed && cq.evaluation.revealed_reference && (
+                            <div className="rounded border border-[var(--accent-forest)]/40 bg-[var(--bg-surface)] p-3 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-semibold text-[var(--text-primary)]">
+                                  Ideal Reference Walkthrough (Unlocked Post-Submission)
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleIdealUseful(cq.id, true)}
+                                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                                      cq.evaluation.reference_useful === true
+                                        ? "border-[var(--accent-forest)] bg-[#354C3C]/10"
+                                        : "border-[var(--border-subtle)]"
+                                    }`}
+                                  >
+                                    <ThumbsUp className="h-3 w-3" />
+                                    Helpful
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleIdealUseful(cq.id, false)}
+                                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                                      cq.evaluation.reference_useful === false
+                                        ? "border-[#A25C43] bg-[#A25C43]/10"
+                                        : "border-[var(--border-subtle)]"
+                                    }`}
+                                  >
+                                    <ThumbsDown className="h-3 w-3" />
+                                    Unclear
+                                  </button>
+                                </div>
+                              </div>
+
+                              {cq.evaluation.revealed_reference.truthfulness_note && (
+                                <div className="rounded bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]">
+                                  {cq.evaluation.revealed_reference.truthfulness_note}
+                                </div>
+                              )}
+
+                              {cq.evaluation.revealed_reference.summary && (
+                                <div className="text-xs text-[var(--text-primary)] whitespace-pre-wrap">
+                                  {cq.evaluation.revealed_reference.summary}
+                                </div>
+                              )}
+
+                              {cq.evaluation.revealed_reference.structure.length > 0 && (
+                                <ul className="list-disc pl-4 text-[11px] text-[var(--text-secondary)]">
+                                  {cq.evaluation.revealed_reference.structure.map((st) => (
+                                    <li key={st}>{st}</li>
+                                  ))}
+                                </ul>
+                              )}
+
+                              {cq.evaluation.revealed_reference.reference_code && (
+                                <pre className="overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-[11px] font-mono text-[var(--text-primary)]">
+                                  {cq.evaluation.revealed_reference.reference_code}
+                                </pre>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -923,6 +1363,12 @@ export function MockInterviewRunner({ view, onChangeView, jobs, projects }: Prop
                       </span>
                       <StatusBadge label={s.status} tone={statusTone(s.status)} />
                       <StatusBadge label={s.difficulty} tone="charcoal" />
+                      {s.avg_score_pct !== undefined && s.avg_score_pct !== null && (
+                        <StatusBadge
+                          label={`Avg: ${s.avg_score_pct}%`}
+                          tone={s.avg_score_pct >= 75 ? "forest" : s.avg_score_pct >= 55 ? "sage" : "earth"}
+                        />
+                      )}
                     </div>
                     <div className="text-xs text-[var(--text-secondary)]">
                       {s.answered_count}/{s.actual_question_count} answered · {s.skipped_count} skipped ·

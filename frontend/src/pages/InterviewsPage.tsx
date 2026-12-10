@@ -11,10 +11,11 @@ import {
 } from "../api/projectDeepDives";
 import { MockInterviewRunner, type MockInterviewView } from "../components/MockInterviewRunner";
 import { ProjectDeepDiveEditor } from "../components/ProjectDeepDiveEditor";
+import { WeakTopicsPanel } from "../components/WeakTopicsPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
-type InterviewTab = "deep_dives" | MockInterviewView;
+type InterviewTab = "deep_dives" | MockInterviewView | "weak_topics";
 
 export function InterviewsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,7 +23,10 @@ export function InterviewsPage() {
   const initialRepoId = initialRepoParam ? Number(initialRepoParam) || null : null;
   const initialTabParam = searchParams.get("tab");
   const initialTab: InterviewTab =
-    initialTabParam === "setup" || initialTabParam === "active" || initialTabParam === "history"
+    initialTabParam === "setup" ||
+    initialTabParam === "active" ||
+    initialTabParam === "history" ||
+    initialTabParam === "weak_topics"
       ? initialTabParam
       : "deep_dives";
 
@@ -160,6 +164,7 @@ export function InterviewsPage() {
             { id: "setup", label: "Start Mock Interview" },
             { id: "active", label: "Active Interview" },
             { id: "history", label: "Interview History" },
+            { id: "weak_topics", label: "Performance & Weak Topics" },
           ] as { id: InterviewTab; label: string }[]
         ).map((tab) => (
           <button
@@ -179,7 +184,9 @@ export function InterviewsPage() {
 
       {error && <ErrorState message={error} />}
 
-      {activeTab !== "deep_dives" ? (
+      {activeTab === "weak_topics" ? (
+        <WeakTopicsPanel />
+      ) : activeTab !== "deep_dives" ? (
         <MockInterviewRunner
           view={activeTab}
           onChangeView={(next) => setActiveTab(next)}

@@ -1,4 +1,4 @@
-"""API endpoints for Phase 9 Interview Center (P9.01 Project Deep-Dives & P9.02 Mock Interviewer)."""
+"""API endpoints for Phase 9 Interview Center (P9.01 Deep-Dives, P9.02 Mock Interviewer & P9.03 Rubrics/Weak Topics)."""
 
 from __future__ import annotations
 
@@ -7,10 +7,16 @@ from typing import Literal
 from fastapi import APIRouter, Query, Request, Response
 
 from app.core.exceptions import BadRequestError
-from app.schemas.agents import AgentRunCreateRequest
+from app.schemas.agents import AgentRunApprovalRequest, AgentRunCreateRequest
 from app.schemas.mock_interviews import (
     DifficultyLevel,
+    IdealAnswerRevealResponse,
+    MockInterviewEvaluateActionResponse,
+    MockInterviewEvaluateRequest,
+    MockInterviewEvaluationResponse,
+    MockInterviewIdealFeedbackRequest,
     MockInterviewReviseAnswerRequest,
+    MockInterviewSelfReviewRequest,
     MockInterviewSessionDetailResponse,
     MockInterviewSessionSummaryResponse,
     MockInterviewStartRequest,
@@ -19,6 +25,11 @@ from app.schemas.mock_interviews import (
     QuestionBankItemResponse,
     QuestionBankUpdateRequest,
     QuestionCategory,
+    WeakTopicAddToLearningRequest,
+    WeakTopicClassification,
+    WeakTopicItemResponse,
+    WeakTopicLearningIntegrationResponse,
+    WeakTopicStatusUpdateRequest,
 )
 from app.schemas.project_deep_dives import (
     DeepDiveClaimReviewRequest,
@@ -30,7 +41,11 @@ from app.schemas.project_deep_dives import (
     ProjectDeepDiveRegeneratePreviewResponse,
     ProjectDeepDiveSectionsUpdateRequest,
 )
-from app.services import mock_interview_service, project_deep_dive_service
+from app.services import (
+    interview_evaluation_service,
+    mock_interview_service,
+    project_deep_dive_service,
+)
 
 router = APIRouter(prefix="/interviews", tags=["interviews"])
 
@@ -314,3 +329,155 @@ def abandon_mock_interview_session_endpoint(
     request: Request,
 ) -> MockInterviewSessionDetailResponse:
     return mock_interview_service.abandon_session(request.app.state.db, session_id)
+
+
+# ---------------- P9.03: Rubrics, Ideal Answer Reveal & Multi-Sample Weak-Topic Tracking ----------------
+
+
+@router.post(
+    "/sessions/{session_id}/questions/{session_question_id}/evaluate",
+    response_model=MockInterviewEvaluateActionResponse,
+)
+def evaluate_mock_interview_question_endpoint(
+    session_id: int,
+    session_question_id: int,
+    payload: MockInterviewEvaluateRequest,
+    request: Request,
+) -> MockInterviewEvaluateActionResponse:
+    """Evaluate an already-submitted interview answer via deterministic, local Ollama, or consented Gemini."""
+    return interview_evaluation_service.evaluate_session_question(
+        request.app.state.db,
+        session_id=session_id,
+        session_question_id=session_question_id,
+        payload=payload,
+        orchestrator=getattr(request.app.state, "orchestrator", None),
+        settings=request.app.state.settings,
+    )
+
+
+@router.post(
+    "/sessions/{session_id}/questions/{session_question_id}/evaluate/approve/{run_id}",
+    response_model=MockInterviewEvaluateActionResponse,
+)
+def approve_cloud_mock_evaluation_endpoint(
+    session_id: int,
+    session_question_id: int,
+    run_id: int,
+    payload: AgentRunApprovalRequest,
+    request: Request,
+) -> MockInterviewEvaluateActionResponse:
+    """Approve & run a privacy-gated Gemini evaluation using explicit one-time token."""
+    return interview_evaluation_service.approve_cloud_evaluation(
+        request.app.state.db,
+        session_id=session_id,
+        session_question_id=session_question_id,
+        run_id=run_id,
+        approval_req=payload,
+        orchestrator=getattr(request.app.state, "orchestrator", None),
+    )
+
+
+@router.post(
+    "/sessions/{session_id}/questions/{session_question_id}/self-review",
+    response_model=MockInterviewEvaluationResponse,
+)
+def submit_mock_interview_self_review_endpoint(
+    session_id: int,
+    session_question_id: int,
+    payload: MockInterviewSelfReviewRequest,
+    request: Request,
+) -> MockInterviewEvaluationResponse:
+    """Save candidate self-evaluation dimension scores & reflection notes explicitly labeled as self_review."""
+    return interview_evaluation_service.submit_self_review(
+        request.app.state.db,
+        session_id=session_id,
+        session_question_id=session_question_id,
+        payload=payload,
+    )
+
+
+@router.post(
+    "/sessions/{session_id}/questions/{session_question_id}/ideal-answer",
+    response_model=IdealAnswerRevealResponse,
+)
+def reveal_ideal_answer_endpoint(
+    session_id: int,
+    session_question_id: int,
+    request: Request,
+) -> IdealAnswerRevealResponse:
+    """Unlock structured ideal/reference walkthrough strictly AFTER answer submission."""
+    return interview_evaluation_service.reveal_ideal_answer(
+        request.app.state.db,
+        session_id=session_id,
+        session_question_id=session_question_id,
+    )
+
+
+@router.patch(
+    "/sessions/{session_id}/questions/{session_question_id}/ideal-answer/feedback",
+    response_model=MockInterviewEvaluationResponse,
+)
+def mark_ideal_answer_feedback_endpoint(
+    session_id: int,
+    session_question_id: int,
+    payload: MockInterviewIdealFeedbackRequest,
+    request: Request,
+) -> MockInterviewEvaluationResponse:
+    """Record whether the revealed reference walkthrough was useful."""
+    return interview_evaluation_service.mark_ideal_answer_feedback(
+        request.app.state.db,
+        session_id=session_id,
+        session_question_id=session_question_id,
+        payload=payload,
+    )
+
+
+@router.get("/weak-topics", response_model=list[WeakTopicItemResponse])
+def list_weak_topics_endpoint(
+    request: Request,
+    category: QuestionCategory | None = Query(default=None),
+    classification: WeakTopicClassification | None = Query(default=None),
+    source: Literal["all", "deterministic", "local_llm", "cloud_llm_with_consent", "self_review"] = Query(
+        default="all"
+    ),
+    job_id: int | None = Query(default=None, ge=1),
+    include_dismissed: bool = Query(default=False),
+    min_attempts: int = Query(default=2, ge=1, le=10),
+) -> list[WeakTopicItemResponse]:
+    """Aggregate repeated weak/developing interview topics enforcing multi-attempt thresholds."""
+    return interview_evaluation_service.list_weak_topics(
+        request.app.state.db,
+        category=category,
+        classification=classification,
+        source=source,
+        job_id=job_id,
+        include_dismissed=include_dismissed,
+        min_attempts=min_attempts,
+    )
+
+
+@router.patch("/weak-topics/{topic_key}/status", response_model=WeakTopicItemResponse)
+def update_weak_topic_status_endpoint(
+    topic_key: str,
+    payload: WeakTopicStatusUpdateRequest,
+    request: Request,
+) -> WeakTopicItemResponse:
+    """Flag, dismiss, or resolve an interview weak topic with user notes."""
+    return interview_evaluation_service.update_weak_topic_status(
+        request.app.state.db, topic_key, payload
+    )
+
+
+@router.post(
+    "/weak-topics/{topic_key}/add-to-learning-track",
+    response_model=WeakTopicLearningIntegrationResponse,
+)
+def add_weak_topic_to_learning_track_endpoint(
+    topic_key: str,
+    payload: WeakTopicAddToLearningRequest,
+    request: Request,
+) -> WeakTopicLearningIntegrationResponse:
+    """Link an interview weak topic to Phase 8 deduplicated Shared Learning Tracks without auto-promoting skills."""
+    return interview_evaluation_service.add_weak_topic_to_learning_track(
+        request.app.state.db, topic_key, payload
+    )

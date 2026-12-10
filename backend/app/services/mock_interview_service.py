@@ -736,8 +736,20 @@ def _hydrate_public_question(
     conn: sqlite3.Connection, row: sqlite3.Row, style: InterviewStyle
 ) -> MockInterviewQuestionPublicResponse:
     """Serialize question WITHOUT any reference answer, key concepts, or unpresented metadata."""
+    sq_id = int(row["id"])
+    ans = _hydrate_answer(conn, sq_id)
+    eval_resp = None
+    if row["state"] == "answered":
+        erow = conn.execute(
+            "SELECT * FROM mock_interview_evaluations WHERE session_question_id = ?;",
+            (sq_id,),
+        ).fetchone()
+        if erow is not None:
+            from app.services import interview_evaluation_service
+
+            eval_resp = interview_evaluation_service._row_to_evaluation_response(conn, erow, row)
     return MockInterviewQuestionPublicResponse(
-        id=int(row["id"]),
+        id=sq_id,
         session_id=int(row["session_id"]),
         question_order=int(row["question_order"]),
         category=row["category"],
@@ -754,7 +766,8 @@ def _hydrate_public_question(
         presented_at=row["presented_at"],
         answered_at=row["answered_at"],
         skipped_at=row["skipped_at"],
-        answer=_hydrate_answer(conn, int(row["id"])),
+        answer=ans,
+        evaluation=eval_resp,
     )
 
 
@@ -800,6 +813,30 @@ def _hydrate_session_summary(
         ).fetchone()
         if rrow:
             r_name = rrow["name"]
+    eval_stats = conn.execute(
+        """
+        SELECT COUNT(*) AS eval_cnt, AVG(overall_score_pct) AS avg_pct
+        FROM mock_interview_evaluations
+        WHERE session_id = ?
+          AND evaluation_source != 'not_evaluated'
+          AND overall_score_pct IS NOT NULL;
+        """,
+        (int(srow["id"]),),
+    ).fetchone()
+    src_rows = conn.execute(
+        """
+        SELECT DISTINCT evaluation_source
+        FROM mock_interview_evaluations
+        WHERE session_id = ? AND evaluation_source != 'not_evaluated';
+        """,
+        (int(srow["id"]),),
+    ).fetchall()
+    eval_cnt = int(eval_stats["eval_cnt"] or 0) if eval_stats else 0
+    avg_pct = (
+        round(float(eval_stats["avg_pct"]), 2)
+        if eval_stats and eval_stats["avg_pct"] is not None
+        else None
+    )
     return MockInterviewSessionSummaryResponse(
         id=int(srow["id"]),
         mode=srow["mode"],
@@ -824,6 +861,9 @@ def _hydrate_session_summary(
         completed_at=srow["completed_at"],
         abandoned_at=srow["abandoned_at"],
         updated_at=srow["updated_at"],
+        evaluated_count=eval_cnt,
+        avg_score_pct=avg_pct,
+        evaluation_sources_used=[r["evaluation_source"] for r in src_rows],
     )
 
 
@@ -1163,6 +1203,17 @@ def submit_answer(
             now=now,
         )
 
+        # Immediately record deterministic offline rubric evaluation on the submitted answer
+        ans_row_full = conn.execute(
+            "SELECT * FROM mock_interview_answers WHERE id = ?;", (ans_id,)
+        ).fetchone()
+        if ans_row_full is not None:
+            from app.services import interview_evaluation_service
+
+            interview_evaluation_service.run_deterministic_eval_in_conn(
+                conn, sq_row=active_row, ans_row=ans_row_full, now=now
+            )
+
         if payload.advance:
             _advance_or_complete_in_conn(
                 conn,
@@ -1270,6 +1321,24 @@ def revise_answer(
             "UPDATE mock_interview_sessions SET updated_at = ? WHERE id = ?;",
             (now, session_id),
         )
+        sq_row_full = conn.execute(
+            "SELECT * FROM mock_interview_session_questions WHERE id = ?;",
+            (session_question_id,),
+        ).fetchone()
+        ans_row_full = conn.execute(
+            "SELECT * FROM mock_interview_answers WHERE id = ?;", (int(arow["id"]),)
+        ).fetchone()
+        if sq_row_full is not None and ans_row_full is not None:
+            existing_eval = conn.execute(
+                "SELECT evaluation_source FROM mock_interview_evaluations WHERE session_question_id = ?;",
+                (session_question_id,),
+            ).fetchone()
+            if existing_eval is None or existing_eval["evaluation_source"] == "deterministic":
+                from app.services import interview_evaluation_service
+
+                interview_evaluation_service.run_deterministic_eval_in_conn(
+                    conn, sq_row=sq_row_full, ans_row=ans_row_full, now=now
+                )
         _append_audit(
             conn,
             session_id=session_id,
