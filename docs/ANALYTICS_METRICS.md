@@ -101,3 +101,9 @@ priority_rank_score =
 ```
 
 Allowed `sort_by` values: `priority` (default), `fit_score`, `deadline`, `imported_at`, `company` (with stable `job_id` secondary tie-breaker).
+
+---
+
+## 5. P12.01 Extended Conversion, Role, Source, Resume & Response-Time Analytics
+
+See [ANALYTICS_AND_READINESS.md](ANALYTICS_AND_READINESS.md) for the complete `P12.01` specification covering `/api/v1/analytics/career/{dashboard,conversion-funnel,role-categories,sources,resume-versions,response-times}` (`0042_career_analytics.sql`), `30d`/`90d`/`6m`/`12m`/`all`/`custom` presets, confirmed vs uncertain submission filtering, manual role classification overrides, feed source vs ATS platform attribution, observational resume-version associations, and genuine recorded response-time distributions.

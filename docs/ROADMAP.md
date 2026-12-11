@@ -111,6 +111,6 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 ---
 
 ## Phase 12 — Analytics, Backups & Final Hardening (Dependencies: Phase 3–11) · *Complexity: Medium*
-- **`P12.01` [Planned]** — Role, company, location, job-source, resume-version conversion & response-time analytics.
+- **`P12.01` [Verified]** — Role, company, location, job-source, resume-version conversion & response-time analytics (`0042_career_analytics.sql`, `career_analytics_service.py`, `/api/v1/analytics/career/*`, `/analytics`, manual role classification overrides without modifying job titles, confirmed vs uncertain submission filtering, observational resume associations & recorded response times keeping unanswered apps separate, [docs/ANALYTICS_AND_READINESS.md](ANALYTICS_AND_READINESS.md)).
 - **`P12.02` [Planned]** — Transparent Readiness, Competitiveness & Pipeline Health indicators (sample-size & uncertainty labeled).
 - **`P12.03` [Planned]** — Automated hot SQLite + vault backups, restore drill verification, full CSV/JSON export, security audit & release E2E tests.

@@ -165,6 +165,11 @@ describe("JOB OS Frontend Foundation", () => {
     expect(await screen.findByText("Follow up on ML Engineer submission")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: /Analytics/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Career & Pipeline Analytics/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("link", { name: /Backups/i }));
     expect(screen.getByText(/Planned · Phase 12/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: /Settings/i }));

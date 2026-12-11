@@ -159,7 +159,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P11.03` — Submission verification, screenshot proof & confirmation ID capture (pre-submit review, URL-only false-positive rejection, preview-before-save Vault archival & duplicate guard) — **Verified** (`0041`, `/api/v1/automation/submissions*`, `/jobs/:id` & `/applications`, [Submission Verification](docs/SUBMISSION_VERIFICATION.md))
 
 ### Phase 12 — Analytics, Backups & Hardening
-- [ ] `P12.01` — Conversion, role/source/resume-version & response-time analytics — **Planned**
+- [x] `P12.01` — Conversion, role/source/resume-version & response-time analytics — **Verified** (`0042`, `/api/v1/analytics/career/*`, `/analytics`, [Analytics & Readiness](docs/ANALYTICS_AND_READINESS.md))
 - [ ] `P12.02` — Transparent readiness indicators (Readiness, Competitiveness, Pipeline Health) — **Planned**
 - [ ] `P12.03` — Automated backup/restore drill, CSV/JSON export, security audit & full E2E release verification — **Planned**
 
@@ -201,6 +201,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Playwright Form Analyzer (`P11.01`)](docs/PLAYWRIGHT_FORM_ANALYZER.md)
 - [Application Autofill Runner (`P11.02`)](docs/APPLICATION_AUTOFILL.md)
 - [Submission Verification & Proof (`P11.03`)](docs/SUBMISSION_VERIFICATION.md)
+- [Analytics & Readiness Indicators (`P12.01`–`P12.02`)](docs/ANALYTICS_AND_READINESS.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

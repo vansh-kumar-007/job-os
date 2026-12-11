@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 12 (`P12.01`–`P12.03`):** Analytics, backup/restore drills, and final hardening.
+- **Phase 12 (`P12.02`–`P12.03`):** Transparent Readiness, Competitiveness & Pipeline Health indicators (`P12.02`); automated hot SQLite/vault backups, restore drill, CSV/JSON export, security audit & full release E2E (`P12.03`).
+
+---
+
+## [0.12.0-p12.01] — 2026-12-11 (Milestone P12.01 — Verified)
+
+### Added
+- **Migration `0042_career_analytics.sql`:** Forward-only schema adding `job_role_classifications` (user category overrides preserving original `jobs.title` intact) plus composite indexes for event, contact-interaction, and verification-state analytics.
+- **Career & Pipeline Analytics (`P12.01`):**
+  - `backend/app/schemas/career_analytics.py`, `backend/app/services/career_analytics_service.py`, `backend/app/api/v1/career_analytics.py` (`/api/v1/analytics/career/{dashboard,conversion-funnel,role-categories,sources,resume-versions,response-times}` and `PUT /role-categories/{job_id}`).
+  - Timezone-aware presets (`30d`, `90d`, `6m`, `12m`, `all`, `custom`) and multi-filters (`company_id`, `role_category`, `source`, `application_status`, `resume_version_id`) preserving P3.01 `/analytics/*` compatibility.
+  - Explicit separation of started vs submitted vs confirmed submitted vs uncertain (`submission_status_unknown`) submissions, exact funnel transition numerators/denominators, non-double-counted events, `Unknown/Unclassified` role and `Unknown/Unrecorded` source buckets (feed origin vs hosted ATS), observational resume-version associations (`Unknown/Unlinked` for unassociated apps), and recorded response-time statistics keeping unanswered applications separate.
+  - Frontend `frontend/src/api/careerAnalytics.ts`, `AnalyticsPage.tsx`, and activated `/analytics` route/nav item (`docs/ANALYTICS_AND_READINESS.md`, `ANALYTICS_METRICS.md`).
+
+### Verified
+- `uv lock --check --offline`: resolved 30 packages cleanly.
+- Backend `pytest`: **151/151 passed**; Frontend `vitest`: **42/42 test files (51/51 tests) passed**; `tsc -b && vite build` clean (`1742` modules built).
+- Live SQLite (`D:\JobOS_Data\System\job_os.db`): 42 migrations applied cleanly, `PRAGMA integrity_check = ok`, zero foreign-key violations, zero synthetic rows.
 
 ---
 
