@@ -44,6 +44,76 @@ _PLATFORM_REJECTION_HINTS = (
     "rate limit exceeded",
 )
 
+CONFIRMATION_INSPECT_JS = r"""
+() => {
+  const cleanText = (v) => (v || '').replace(/\s+/g, ' ').trim();
+  const redactLine = (txt) =>
+    cleanText(txt)
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL]')
+      .replace(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}|\+\d{1,3}[\s.-]?\d{3,4}[\s.-]?\d{4,8}/g, '[PHONE]')
+      .slice(0, 1000);
+
+  const confSelectors = [
+    '#application_confirmation',
+    '[data-qa="confirmation"]',
+    '.application-confirmation',
+    '.confirmation-message',
+    '[data-testid*="confirmation"]',
+    '#ashby-app [class*="confirmation"]',
+    '[role="status"].confirmation',
+    '#confirmation',
+  ];
+
+  let confSelector = null;
+  let confText = '';
+  for (const sel of confSelectors) {
+    const el = document.querySelector(sel);
+    if (el && cleanText(el.textContent)) {
+      confSelector = sel;
+      confText = redactLine(el.innerText || el.textContent);
+      break;
+    }
+  }
+
+  const errSelectors = [
+    '[role="alert"]',
+    '.form-errors',
+    '.error-message',
+    '.validation-errors',
+    '.application-error',
+  ];
+  let hasError = false;
+  let errorText = '';
+  for (const esel of errSelectors) {
+    const el = document.querySelector(esel);
+    if (el && cleanText(el.innerText || el.textContent)) {
+      hasError = true;
+      errorText = redactLine(el.innerText || el.textContent).slice(0, 300);
+      break;
+    }
+  }
+
+  const formActive = Boolean(
+    document.querySelector('form#application_form button[type="submit"], form.application-form button[type="submit"], #ashby-app form button[type="submit"], form input[type="file"], form button[type="submit"]')
+  );
+
+  const bodyRedacted = redactLine(document.body?.innerText || '').slice(0, 2000);
+  if (!hasError && /\b(error submitting|submission failed|could not submit|unable to submit)\b/i.test(bodyRedacted)) {
+    hasError = true;
+    errorText = bodyRedacted.slice(0, 300);
+  }
+
+  return {
+    href: String(window.location.href || ''),
+    form_still_active: formActive,
+    confirmation_selector: confSelector,
+    confirmation_text: confText || bodyRedacted,
+    has_error_banner: hasError,
+    error_text: errorText || null,
+  };
+}
+"""
+
 
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -96,6 +166,27 @@ class AutofillExecutionResult:
     last_step_label: str | None = None
     warnings: list[str] = field(default_factory=list)
     field_outcomes: list[FieldExecutionOutcome] = field(default_factory=list)
+
+
+@dataclass
+class PostSubmitInspectionResult:
+    browser_live: bool
+    browser_lost: bool = False
+    final_origin: str | None = None
+    final_url_redacted: str | None = None
+    observed_post_count: int = 0
+    observed_post_same_origin: bool = False
+    observed_post_status: int | None = None
+    form_still_active: bool = True
+    confirmation_selector: str | None = None
+    confirmation_text: str = ""
+    has_error_banner: bool = False
+    error_text: str | None = None
+    capture_mode: str | None = None  # targeted_region | viewport_fallback
+    redaction_status: str | None = None
+    screenshot_sha256: str | None = None
+    screenshot_size_bytes: int | None = None
+    capture_warning: str | None = None
 
 
 class _PlaywrightSessionActor:
@@ -978,6 +1069,145 @@ class AutofillBrowserRegistry:
             warnings=warnings,
             field_outcomes=outcomes,
         )
+
+    def arm_single_submission_observation(
+        self,
+        *,
+        session_id: int,
+        allowed_origin: str,
+        allowed_path: str | None = None,
+    ) -> bool:
+        """Authorize ONE manual human-initiated POST strictly matching exact ATS origin/action (zero body capture)."""
+        actor = self.get_actor(session_id)
+        if actor is None:
+            return False
+
+        def _arm(ctx: dict[str, Any]) -> bool:
+            a = ctx["actor"]
+            a.route_flags["allowed_submit_armed"] = True
+            a.route_flags["allowed_submit_origin"] = allowed_origin
+            a.route_flags["allowed_submit_path"] = allowed_path
+            a.route_flags["observed_post_count"] = 0
+            a.route_flags["observed_post_status"] = None
+            a.route_flags["observed_post_same_origin"] = False
+            a.route_flags["observed_post_url_redacted"] = None
+            return True
+
+        return bool(actor.call(_arm))
+
+    def inspect_post_submit_and_capture_proof(
+        self,
+        *,
+        session_id: int,
+        preview_abs_path: Path | None = None,
+    ) -> PostSubmitInspectionResult:
+        """Inspect current page cleanly after user Submit and capture a targeted confirmation preview PNG."""
+        actor = self.get_actor(session_id)
+        if actor is None:
+            return PostSubmitInspectionResult(
+                browser_live=False,
+                browser_lost=True,
+                capture_warning="Live browser window was closed or disconnected; inspect employer email/portal manually before retrying.",
+            )
+
+        def _inspect(ctx: dict[str, Any]) -> PostSubmitInspectionResult:
+            page = ctx["page"]
+            a = ctx["actor"]
+            try:
+                page.wait_for_load_state("domcontentloaded", timeout=3500)
+            except Exception:
+                pass
+            cur_url = str(page.url or "")
+            f_orig, f_red = redact_url_tokens(cur_url)
+            snap = page.evaluate(CONFIRMATION_INSPECT_JS) or {}
+            conf_sel = snap.get("confirmation_selector")
+            conf_text = str(snap.get("confirmation_text") or "")
+            form_active = bool(snap.get("form_still_active", False))
+            has_err = bool(snap.get("has_error_banner", False))
+            err_text = snap.get("error_text")
+
+            cap_mode: str | None = None
+            red_status: str | None = None
+            sha: str | None = None
+            sz: int | None = None
+            cap_warn: str | None = None
+
+            if preview_abs_path is not None:
+                preview_abs_path.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    # Hide personal form inputs & nav elements temporarily while capturing confirmation box cleanly
+                    page.evaluate(
+                        """() => {
+                            document.querySelectorAll('input, textarea, select, [data-pii]').forEach((el) => {
+                                el.dataset._prevVis = el.style.visibility || '';
+                                el.style.visibility = 'hidden';
+                            });
+                        }"""
+                    )
+                    if conf_sel:
+                        loc = page.locator(conf_sel).first
+                        if loc.count() == 1 and loc.is_visible():
+                            loc.screenshot(path=str(preview_abs_path), type="png")
+                            cap_mode = "targeted_region"
+                            red_status = "cropped_confirmation_only"
+                    if not cap_mode:
+                        page.screenshot(
+                            path=str(preview_abs_path),
+                            type="png",
+                            clip={"x": 0, "y": 0, "width": 1200, "height": 540},
+                        )
+                        cap_mode = "viewport_fallback"
+                        red_status = "pii_minimized_region"
+                except Exception as exc:
+                    cap_warn = f"Could not capture targeted screenshot automatically ({exc}); upload manual proof instead."
+                finally:
+                    try:
+                        page.evaluate(
+                            """() => {
+                                document.querySelectorAll('input, textarea, select, [data-pii]').forEach((el) => {
+                                    el.style.visibility = el.dataset._prevVis || '';
+                                    delete el.dataset._prevVis;
+                                });
+                            }"""
+                        )
+                    except Exception:
+                        pass
+                if preview_abs_path.is_file():
+                    data = preview_abs_path.read_bytes()
+                    sha = hashlib.sha256(data).hexdigest()
+                    sz = len(data)
+
+            # Disarm single POST observation immediately after inspection!
+            a.route_flags["allowed_submit_armed"] = False
+            return PostSubmitInspectionResult(
+                browser_live=True,
+                browser_lost=False,
+                final_origin=f_orig,
+                final_url_redacted=f_red,
+                observed_post_count=int(a.route_flags.get("observed_post_count") or 0),
+                observed_post_same_origin=bool(a.route_flags.get("observed_post_same_origin", False)),
+                observed_post_status=a.route_flags.get("observed_post_status"),
+                form_still_active=form_active,
+                confirmation_selector=conf_sel,
+                confirmation_text=conf_text,
+                has_error_banner=has_err,
+                error_text=err_text,
+                capture_mode=cap_mode,
+                redaction_status=red_status,
+                screenshot_sha256=sha,
+                screenshot_size_bytes=sz,
+                capture_warning=cap_warn,
+            )
+
+        try:
+            return actor.call(_inspect)
+        except Exception as exc:
+            self.close_session(session_id)
+            return PostSubmitInspectionResult(
+                browser_live=False,
+                browser_lost=True,
+                capture_warning=f"Browser session crashed or closed during verification ({exc}); do not resubmit before manually checking portal/email.",
+            )
 
 
 GLOBAL_AUTOFILL_REGISTRY = AutofillBrowserRegistry()

@@ -9,6 +9,7 @@ from app.api.v1.analytics import router as analytics_router
 from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
 from app.api.v1.autofill import router as autofill_router
+from app.api.v1.submissions import router as submissions_router
 from app.api.v1.benchmarks import router as benchmarks_router
 from app.api.v1.certifications import router as certifications_router
 from app.api.v1.companies import router as companies_router
@@ -76,5 +77,6 @@ api_v1_router.include_router(contacts_router)
 api_v1_router.include_router(outreach_router)
 api_v1_router.include_router(form_analyzer_router)
 api_v1_router.include_router(autofill_router)
+api_v1_router.include_router(submissions_router)
 api_v1_router.include_router(agents_router)
 api_v1_router.include_router(benchmarks_router)

@@ -156,7 +156,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 ### Phase 11 — Approval-Gated Application Automation
 - [x] `P11.01` — Strictly read-only Playwright ATS form analyzer (Greenhouse/Lever/Ashby schemas & Career Vault mappings) — **Verified** (`0039`, `/api/v1/automation/form-analyzer*`, `/jobs/:id` & `/applications`, [Playwright Form Analyzer](docs/PLAYWRIGHT_FORM_ANALYZER.md))
 - [x] `P11.02` — `approval_gated` autofill runner (per-field/document approvals, single-use token binding, OTP/CAPTCHA/legal/schema-drift pauses, stops before Submit) — **Verified** (`0040`, `/api/v1/automation/autofill*`, `/jobs/:id` & `/applications`, [Application Autofill](docs/APPLICATION_AUTOFILL.md))
-- [ ] `P11.03` — Submission verification, screenshot proof & confirmation ID capture — **Next**
+- [x] `P11.03` — Submission verification, screenshot proof & confirmation ID capture (pre-submit review, URL-only false-positive rejection, preview-before-save Vault archival & duplicate guard) — **Verified** (`0041`, `/api/v1/automation/submissions*`, `/jobs/:id` & `/applications`, [Submission Verification](docs/SUBMISSION_VERIFICATION.md))
 
 ### Phase 12 — Analytics, Backups & Hardening
 - [ ] `P12.01` — Conversion, role/source/resume-version & response-time analytics — **Planned**
@@ -200,6 +200,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Outreach Message Drafter (`P10.02`)](docs/OUTREACH_MESSAGE_DRAFTER.md)
 - [Playwright Form Analyzer (`P11.01`)](docs/PLAYWRIGHT_FORM_ANALYZER.md)
 - [Application Autofill Runner (`P11.02`)](docs/APPLICATION_AUTOFILL.md)
+- [Submission Verification & Proof (`P11.03`)](docs/SUBMISSION_VERIFICATION.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

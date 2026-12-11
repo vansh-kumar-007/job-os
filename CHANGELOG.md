@@ -8,7 +8,28 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 11 (`P11.03`):** Submission verification, confirmation ID capture, and privacy-minimized screenshot proof.
+- **Phase 12 (`P12.01`–`P12.03`):** Analytics, backup/restore drills, and final hardening.
+
+---
+
+## [0.11.2-p11.03] — 2026-12-11 (Milestone P11.03 — Verified)
+
+### Added
+- **Migration `0041_submission_verification.sql`:** Forward-only schema adding `submission_verifications`, `submission_proof_artifacts`, and trigger-immutable `submission_verification_events`.
+- **Submission Verification & Proof Engine (`P11.03`):**
+  - `backend/app/schemas/submission.py`, `backend/app/services/submission_verification_service.py`, `backend/app/api/v1/submissions.py` (`/api/v1/automation/submissions*`, 9 routes).
+  - Pre-submit human checklist summarizing approved fields, edited/skipped/unverified counts, P7.04/P7.05 approved document hashes, and manual-only reminder (work authorization, legal declarations, consent, e-signature, OTP/CAPTCHA).
+  - Human submission handoff (`autofill_handoff`) with single-request external POST observation and visible browser handoff; backend **never** auto-clicks Employer Submit/Apply/Next/Continue.
+  - Strict anti-false-positive post-submit verification: positive confirmation phrases/elements paired with ATS confirmation URL patterns and no blocking form/validation errors; conservative `unknown_needs_manual_check` and `submission_failed` outcomes when ambiguous.
+  - Explicit-regex confirmation ID extraction (`req-id`, `application id`, `confirmation id`, `reference number`, Greenhouse/Lever/Ashby patterns) without guessing numbers as IDs, plus manual confirmation-ID recording.
+  - Privacy-minimized proof screenshots stored only under `D:\JobOS_Data\Companies\<company_slug>\Applications\<app_id>\Proofs\` via Vault path safety; targeted confirmation container capture with temporary field/PII masking, optional unmasked approval gate (`approve`), manual screenshot/receipt upload (`manual-upload` base64 JSON), and gated application transition to `submitted` only with confirmed submission proof or explicit user verification + timestamp/confirmation note.
+  - Reusable `SubmissionVerificationPanel.tsx` and `frontend/src/api/submissions.ts` integrated into `JobDetailPage.tsx` and `ApplicationsPage.tsx`, plus `docs/SUBMISSION_VERIFICATION.md`.
+
+### Verified
+- `uv lock --check --offline`: resolved 30 packages cleanly.
+- Backend `pytest`: **149/149 passed** (including P11.01–P11.03 real Playwright verification E2E and anti-false-positive suites).
+- Frontend `vitest`: **41/41 test files (50/50 tests) passed**; `tsc -b && vite build` clean (`1740` modules built).
+- Live SQLite (`D:\JobOS_Data\System\job_os.db`) migrated cleanly to 41 migrations (`PRAGMA integrity_check = ok`, `PRAGMA foreign_key_check = []`, zero synthetic rows).
 
 ---
 
