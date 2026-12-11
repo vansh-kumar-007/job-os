@@ -8,6 +8,7 @@ from app.api.v1.agents import router as agents_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.career_analytics import router as career_analytics_router
 from app.api.v1.readiness import router as readiness_router
+from app.api.v1.system_hardening import router as system_hardening_router
 from app.api.v1.applications import router as applications_router
 from app.api.v1.ats import router as ats_router
 from app.api.v1.autofill import router as autofill_router
@@ -50,6 +51,7 @@ api_v1_router.include_router(settings_router)
 api_v1_router.include_router(learning_router)
 api_v1_router.include_router(career_analytics_router)
 api_v1_router.include_router(readiness_router)
+api_v1_router.include_router(system_hardening_router)
 api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(search_router)
 api_v1_router.include_router(profile_router)

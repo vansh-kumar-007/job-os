@@ -170,7 +170,9 @@ describe("JOB OS Frontend Foundation", () => {
     });
 
     fireEvent.click(screen.getByRole("link", { name: /Backups/i }));
-    expect(screen.getByText(/Planned · Phase 12/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Backups, Restore Drills, Data Export/i)).toBeInTheDocument();
+    });
 
     fireEvent.click(screen.getByRole("link", { name: /Settings/i }));
     await waitFor(() => {

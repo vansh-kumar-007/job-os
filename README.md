@@ -161,7 +161,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 ### Phase 12 — Analytics, Backups & Hardening
 - [x] `P12.01` — Conversion, role/source/resume-version & response-time analytics — **Verified** (`0042`, `/api/v1/analytics/career/*`, `/analytics`, [Analytics & Readiness](docs/ANALYTICS_AND_READINESS.md))
 - [x] `P12.02` — Transparent readiness indicators (Readiness, Competitiveness, Pipeline Health) — **Verified** (`0043`, `/api/v1/readiness/*`, `/analytics?tab=readiness`, [Analytics & Readiness](docs/ANALYTICS_AND_READINESS.md))
-- [ ] `P12.03` — Automated backup/restore drill, CSV/JSON export, security audit & full E2E release verification — **Planned**
+- [x] `P12.03` — Automated backup/restore drill, CSV/JSON export, security audit & full E2E release verification — **Verified** (`0044`, `/api/v1/system/*`, `/backups`, `python -m app.cli_backup`, [Backups, Restore & Export](docs/BACKUP_RESTORE_AND_EXPORT.md), [Security Audit & Release Verification](docs/SECURITY_AUDIT_AND_RELEASE_VERIFICATION.md))
 
 ---
 
@@ -202,6 +202,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [Application Autofill Runner (`P11.02`)](docs/APPLICATION_AUTOFILL.md)
 - [Submission Verification & Proof (`P11.03`)](docs/SUBMISSION_VERIFICATION.md)
 - [Analytics & Readiness Indicators (`P12.01`–`P12.02`)](docs/ANALYTICS_AND_READINESS.md)
+- [Backups, Restore Drills & Portable Export (`P12.03`)](docs/BACKUP_RESTORE_AND_EXPORT.md)
+- [Security Audit & Release Verification (`P12.03`)](docs/SECURITY_AUDIT_AND_RELEASE_VERIFICATION.md)
 - [Agent & AI Provider Design](docs/AGENT_DESIGN.md)
 - [API Design](docs/API_DESIGN.md)
 - [UI & Design System](docs/UI_DESIGN.md)

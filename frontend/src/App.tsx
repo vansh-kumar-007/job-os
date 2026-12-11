@@ -7,6 +7,7 @@ import { AgentActivityPage } from "./pages/AgentActivityPage";
 import { AiAgentsPage } from "./pages/AiAgentsPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
+import { BackupsPage } from "./pages/BackupsPage";
 import { CertificationsPage } from "./pages/CertificationsPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
 import { CompanyResearchPage } from "./pages/CompanyResearchPage";
@@ -156,6 +157,10 @@ export function AppContent() {
         <Route
           path="/settings"
           element={<SettingsPage onThemeSync={(next) => setTheme(next)} />}
+        />
+        <Route
+          path="/backups"
+          element={<BackupsPage />}
         />
         {NAV_ITEMS.filter((item) => item.status === "planned").map((item) => (
           <Route

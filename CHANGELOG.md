@@ -7,8 +7,30 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 
 ## [Unreleased]
 
-### Planned Next
-- **Phase 12 (`P12.03`):** Automated hot SQLite/vault backups, restore drill, CSV/JSON export, security audit & full release E2E verification.
+### Notes
+- All Phase 0–12 engineering milestones implemented locally (`P7.01` Tectonic TeX bundle warm-up & original `.tex` resume upload remain explicit user/external prerequisites outside sandbox TLS).
+
+---
+
+## [0.12.2-p12.03] — 2026-12-11 (Milestone P12.03 — Verified)
+
+### Added
+- **Migration `0044_backups_exports_and_hardening.sql`:** Forward-only schema adding `backup_runs`, `restore_drills`, `export_history`, `security_audit_runs`, `security_audit_findings`, and `release_verification_runs`.
+- **Atomic Backups & Restore Drills (`backup_service.py`, `cli_backup.py`):**
+  - WAL-safe hot SQLite snapshots via `sqlite3.Connection.backup()`, SHA-256 artifact manifests (`manifest.json`), exclusion of `.venv`/`node_modules`/`__pycache__`/`.git`/Playwright caches/`cookies*`/`temp_proof_*`/`.env`, failed & disk-shortage protection preserving prior verified backups, configurable retention, non-overwriting `staging_drill`/`new_directory` restore verification, guarded `active_replacement` requiring confirmation phrase `"REPLACE ACTIVE VAULT"` + pre-restore safety backup + rollback snapshot, and `python -m app.cli_backup`.
+- **Formula-Safe PII-Gated CSV/JSON Export (`export_service.py`):**
+  - Non-recoverable exports across 12 entity groups (never exporting resume PDF/`.tex`, certificates, API tokens, or cookies), `=/+/-/@/\t/\r` spreadsheet formula prefix neutralization (`sanitize_csv_cell`), preview-first PII confirmation gate, and entity checksum manifests.
+- **Deterministic Local Security Audit & Release Verification (`security_audit_service.py`, `release_verification_service.py`):**
+  - 10-check static & runtime configuration audit (`sec_audit_v1.0`) with zero external network scans (`0` critical, `0` high findings) plus 5-state (`passed`/`failed`/`blocked`/`not_run`/`manual_verification_required`) release readiness runner.
+- **API & Frontend (`api/v1/system_hardening.py`, `systemHardening.ts`, `BackupsPage.tsx`):**
+  - Mounted `/api/v1/system/*` endpoints and activated `/backups` sidebar route.
+
+### Verified
+- `uv lock --check --offline`: resolved 30 packages cleanly.
+- Backend `pytest`: **156/156 passed** (including full 20-step Phase 2–12 Playwright E2E workflow).
+- Frontend `vitest`: **44/44 test files (`53/53` tests) passed**; `tsc -b && vite build` clean (`1746` modules transformed, `3.42s`).
+- Fresh disposable SQLite migration check (`0001..0044`): `44` applied, `integrity_check = ok`, `FK = []`, `wal`.
+- Live SQLite (`D:\JobOS_Data\System\job_os.db`): `44` migrations applied, `integrity_check = ok`, `FK = []`, zero synthetic rows; isolated `uvicorn` + `pnpm preview` HTTP smoke checks passed (`SMOKE_OK ok 0 sec_audit_v1.0 0 0 True`).
 
 ---
 

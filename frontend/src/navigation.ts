@@ -310,13 +310,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Backups",
     path: "/backups",
     group: "SYSTEM",
-    phaseLabel: "Phase 12",
-    status: "planned",
+    phaseLabel: "Phase 12 (Active · P12.03)",
+    status: "active",
     summary:
-      "Atomic SQLite hot backups, D:\\JobOS_Data snapshots, SHA-256 verification, and CSV/JSON export.",
+      "Atomic SQLite hot backups, D:\\JobOS_Data snapshots, SHA-256 restore drills, CSV/JSON export, security audit, and release verification.",
     plannedCapabilities: [
       "One-click backup creation & checksum verification",
-      "Database restore drill & CSV/JSON export",
+      "Database restore drill, CSV/JSON export & security audit",
     ],
   },
 ];
