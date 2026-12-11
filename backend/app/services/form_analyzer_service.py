@@ -52,6 +52,10 @@ _SENSITIVE_CANONICAL_TYPES = frozenset(
         "salary_expectation",
         "relocation",
         "availability",
+        "legal_declaration",
+        "consent_terms",
+        "electronic_signature",
+        "otp_verification",
     }
 )
 

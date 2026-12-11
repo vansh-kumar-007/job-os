@@ -27,6 +27,7 @@ import {
 import { fetchJobs, type JobItem } from "../api/jobs";
 import { PaginationBar } from "../components/list/PaginationBar";
 import { FormAnalyzerPanel } from "../components/FormAnalyzerPanel";
+import { AutofillRunnerPanel } from "../components/AutofillRunnerPanel";
 import { MetricCard } from "../components/MetricCard";
 import { EmptyState, ErrorState, TableSkeleton } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
@@ -1064,8 +1065,9 @@ export function ApplicationsPage() {
                     </ul>
                   </div>
 
-                  {/* P11.01 Read-Only Playwright Form Analyzer */}
+                  {/* P11.01 Read-Only Playwright Form Analyzer & P11.02 Approval-Gated Autofill */}
                   <FormAnalyzerPanel jobId={selected.job_id} applicationId={selected.id} />
+                  <AutofillRunnerPanel applicationId={selected.id} />
                 </div>
               )}
             </div>

@@ -8,7 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 11 (`P11.02`–`P11.03`):** `approval_gated` Playwright autofill runner (pausing cleanly on OTP/CAPTCHA/legal declarations) and submission proof capture.
+- **Phase 11 (`P11.03`):** Submission verification, confirmation ID capture, and privacy-minimized screenshot proof.
+
+---
+
+## [0.11.1-p11.02] — 2026-12-11 (Milestone P11.02 — Verified)
+
+### Added
+- Forward-only SQLite migration `0040_autofill_runner.sql` creating `autofill_sessions`, `autofill_session_fields`, `autofill_document_approvals`, and trigger-enforced append-only `autofill_session_events`.
+- Extended [form_dom_extractor.py](backend/app/services/form_dom_extractor.py) + [form_analyzer_service.py](backend/app/services/form_analyzer_service.py) with deterministic `dom_id`/`dom_name`/`autocomplete` locator metadata and strict detection for `otp_verification`, `legal_declaration`, `consent_terms`, and `electronic_signature`.
+- Implemented [autofill_browser_manager.py](backend/app/services/autofill_browser_manager.py), [autofill_service.py](backend/app/services/autofill_service.py), [schemas/autofill.py](backend/app/schemas/autofill.py), and `/api/v1/automation/autofill*` routes in [api/v1/autofill.py](backend/app/api/v1/autofill.py) mounted in [router.py](backend/app/api/v1/router.py) & wired into [main.py](backend/app/main.py) startup recovery / shutdown cleanup:
+  - Enforces non-carryover per-application review checklists bound to live `schema_sha256` and `candidate_data_fingerprint`, issuing 15-minute single-use `SHA-256`-hashed tokens invalidated on drift, edits, expiry, or replay.
+  - Strictly locks work authorization, sponsorship, consent checkboxes, legal declarations, signatures, OTP, and EEOC fields as `manual_required`, and verifies P7.04 PDF QA (`passed`/`passed_with_warnings`) + P7.05 status + exact disk `SHA-256` before document upload approval.
+  - Executes visible/isolated Playwright Chrome/Edge sessions stopping cleanly at `filled_pending_review` or `paused_for_human` (OTP, CAPTCHA, login wall, schema drift, validation errors, multi-step `Next` boundaries, or aborted unintended `POST` writes) without ever clicking Submit.
+- Built [AutofillRunnerPanel.tsx](frontend/src/components/AutofillRunnerPanel.tsx), [autofill.ts](frontend/src/api/autofill.ts), [AutofillRunnerPanel.test.tsx](frontend/src/components/AutofillRunnerPanel.test.tsx), integrated into [JobDetailPage.tsx](frontend/src/pages/JobDetailPage.tsx), [ApplicationsPage.tsx](frontend/src/pages/ApplicationsPage.tsx), and [navigation.ts](frontend/src/navigation.ts), authored [docs/APPLICATION_AUTOFILL.md](docs/APPLICATION_AUTOFILL.md), and synchronized project documentation.
+
+### Verified
+- Backend `uv lock --check --offline` + `pytest`: `147 passed` (`tests/test_p11_02_autofill.py` real Playwright autofill, OTP/schema-drift/network-POST trap/multi-step pauses + complete Phase 1–11 suite); live `D:\JobOS_Data\System\job_os.db` verified across `40` migrations (`integrity_check: ok`, `foreign_key_check: []`, `0` sessions/applications).
+- Frontend `vitest`: `40` test files, `49 passed`; `tsc -b && vite build`: `1,738` modules cleanly built in `3.06s`.
 
 ---
 

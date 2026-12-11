@@ -105,8 +105,8 @@ Per architectural refinement (ADR-004), the roadmap prioritizes **early daily us
 
 ## Phase 11 — Approval-Gated Application Automation (Dependencies: Phase 7, 9, 10) · *Complexity: Very High*
 - **`P11.01` [Verified]** — Strictly read-only Playwright ATS form analyzer (`0039_form_analyzer.sql`, `form_analyzer_browser.py`, `form_dom_extractor.py`, `form_analyzer_service.py`, `/api/v1/automation/form-analyzer*`, `FormAnalyzerPanel.tsx` in `/jobs/:id` & `/applications`, Greenhouse/Lever/Ashby DOM detection, SSRF/redirect guards, Career Vault suggestions, snapshot diffs & user review without filling or submitting, [docs/PLAYWRIGHT_FORM_ANALYZER.md](PLAYWRIGHT_FORM_ANALYZER.md)).
-- **`P11.02` [Next]** — `approval_gated` autofill runner (halts automatically on OTP, CAPTCHA, legal questions, or ineligible/duplicate jobs).
-- **`P11.03` [Planned]** — Submission verification, screenshot proof & portal confirmation ID capture.
+- **`P11.02` [Verified]** — Approval-gated Playwright autofill runner (`0040_autofill_runner.sql`, `autofill_browser_manager.py`, `autofill_service.py`, `/api/v1/automation/autofill*`, `AutofillRunnerPanel.tsx` in `/jobs/:id` & `/applications`, single-use application/hash-bound token, P7.04/P7.05 upload checks, mandatory OTP/CAPTCHA/legal/schema-drift/network-write pauses, never clicks Submit, [docs/APPLICATION_AUTOFILL.md](APPLICATION_AUTOFILL.md)).
+- **`P11.03` [Next]** — Submission verification, screenshot proof & portal confirmation ID capture.
 
 ---
 

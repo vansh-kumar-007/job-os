@@ -337,6 +337,7 @@ READONLY_FRAME_INSPECT_JS = r"""
       option_labels: optionLabels,
       container_text: cleanText(wrap?.textContent || ''),
       data_qa: cleanText(el.getAttribute('data-qa')) || null,
+      autocomplete: cleanText(el.getAttribute('autocomplete')) || null,
     });
   }
 
@@ -548,6 +549,66 @@ def _infer_canonical_and_group(
     if any(k in low for k in ("additional document", "supporting document", "transcript", "writing sample")):
         return "additional_documents", "document_uploads"
 
+    # OTP / Verification / Electronic Signatures / Legal & Consent gates
+    if any(
+        k in low
+        for k in (
+            "one-time",
+            "one time",
+            "otp",
+            "verification code",
+            "security code",
+            "2fa",
+            "mfa",
+            "passcode",
+        )
+    ):
+        return "otp_verification", "screening_questions"
+
+    if any(
+        k in low
+        for k in (
+            "electronic signature",
+            "e-signature",
+            "esignature",
+            "digital signature",
+            "type your full name to sign",
+            "sign below",
+        )
+    ):
+        return "electronic_signature", "additional_questions"
+
+    if any(
+        k in low or k in sec_low
+        for k in (
+            "privacy policy",
+            "terms of service",
+            "terms & conditions",
+            "terms and conditions",
+            "consent",
+            "i agree",
+            "i acknowledge",
+            "acknowledgment",
+            "acknowledgement",
+        )
+    ):
+        return "consent_terms", "additional_questions"
+
+    if any(
+        k in low or k in sec_low
+        for k in (
+            "hereby certify",
+            "i certify",
+            "attest",
+            "declaration",
+            "under penalty of perjury",
+            "accurate and complete",
+            "truthful and accurate",
+            "legal notice",
+        )
+    ):
+        return "legal_declaration", "additional_questions"
+
     # Work authorization / sponsorship
     if any(
         k in low
@@ -742,6 +803,9 @@ def normalize_extracted_controls(
                 str(ctrl.get("input_type") or ""),
                 ctrl.get("section_heading"),
             )
+            if str(ctrl.get("autocomplete") or "").lower() == "one-time-code":
+                canon_type = "otp_verification"
+                group_name = "screening_questions"
 
             # Determine required / optional / uncertain honestly!
             container_text = str(ctrl.get("container_text") or "")
@@ -795,6 +859,12 @@ def normalize_extracted_controls(
                 "input_type": ctrl.get("input_type"),
                 "label_source": label_source,
             }
+            if dom_id:
+                meta["dom_id"] = dom_id
+            if dom_name:
+                meta["dom_name"] = dom_name
+            if ctrl.get("autocomplete"):
+                meta["autocomplete"] = ctrl["autocomplete"]
             if ctrl.get("data_qa"):
                 meta["data_qa"] = ctrl["data_qa"]
             if ctrl.get("role"):

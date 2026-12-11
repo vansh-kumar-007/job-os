@@ -14,6 +14,8 @@ from app.core.exceptions import DatabaseError, register_exception_handlers
 from app.core.logging import configure_logging
 from app.db import DatabaseManager, apply_migrations
 from app.services.agents.orchestrator import AgentOrchestrator
+from app.services import autofill_service
+from app.services.autofill_browser_manager import GLOBAL_AUTOFILL_REGISTRY
 from app.services.vault import WorkspaceVaultManager
 
 
@@ -60,6 +62,12 @@ def create_app(
                         "Recovered interrupted agent runs on startup",
                         extra={"interrupted_run_ids": recovered},
                     )
+                rec_autofill = autofill_service.recover_interrupted_sessions_on_startup(db_manager)
+                if rec_autofill:
+                    logger.warning(
+                        "Recovered interrupted autofill sessions safely on startup",
+                        extra={"recovered_autofill_ids": rec_autofill},
+                    )
             except DatabaseError as exc:
                 logger.error("Database initialization failed: %s", exc.message)
         logger.info(
@@ -73,6 +81,7 @@ def create_app(
         try:
             yield
         finally:
+            GLOBAL_AUTOFILL_REGISTRY.close_all()
             orchestrator.shutdown()
             logger.info("JOB OS backend shutting down")
             for handler in list(logger.handlers):

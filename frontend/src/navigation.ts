@@ -54,14 +54,15 @@ export const NAV_ITEMS: NavItem[] = [
     label: "My Applications",
     path: "/applications",
     group: "CORE",
-    phaseLabel: "Phase 2 (Active) · P11.01 Form Analyzer",
+    phaseLabel: "Phase 2 (Active) · P11.01–P11.02 Form Analyzer & Autofill",
     status: "active",
     summary:
-      "16-state application lifecycle tracker with immutable application_events history, follow-up reminders, and read-only Playwright ATS form schema analyzer.",
+      "16-state application lifecycle tracker with immutable application_events history, follow-up reminders, read-only ATS form analyzer, and approval-gated Playwright autofill runner.",
     plannedCapabilities: [
       "State transition validation across 16 hiring stages",
       "Append-only application_events timeline & follow-up due date rules",
       "P11.01 read-only Greenhouse/Lever/Ashby form inspector & candidate mapping",
+      "P11.02 approval-gated autofill runner with manual intervention pauses",
     ],
   },
   {
