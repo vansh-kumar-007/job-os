@@ -21,6 +21,13 @@ Phase `P7.01` installs and integrates an isolated, zero-shell-escape LaTeX compi
 4. **Source Immutability:** Copies only approved asset extensions (`.tex`, `.cls`, `.sty`, `.bib`, `.bst`, images) into a disposable temp workspace under `E:\JobOS_Cache\latex_tmp` and checks source `.tex` SHA-256 before and after every compile.
 
 ## Current Bundle & Original Resume Prerequisites
+
+> **Exact Status Taxonomy (`P7.01`):**
+> - **Implementation completed:** Portable Tectonic runner, security scanner, and API/UI routes (`0025_latex_compiler.sql`, `/api/v1/resumes/compiler/*`) are complete.
+> - **Automated tests passed:** Isolated unit & smoke-compile tests pass (`test_p7_01_latex_compiler.py`).
+> - **Manual operational prerequisite pending:** TeXLive bundle warm-up on `E:\JobOS_Cache\tectonic` and upload of your original `.tex`/`.pdf` resume pair in `/resumes`.
+> - **Real-user baseline compilation not yet verified:** End-to-end compilation against your uploaded master resume will only be marked `Verified` after running **Test Original Resume** cleanly.
+
 1. **TeXLive Bundle Cache Warm-Up (`bundle_cached: false` in sandbox):** Inside the Windows agent sandbox, Tectonic's Windows Schannel TLS cannot validate the temporary HTTPS proxy certificate when fetching `https://relay.fullyjustified.net/default_bundle_v33.tar.index.gz`. Run one normal non-sandboxed PowerShell compile once to populate `E:\JobOS_Cache\tectonic`:
    ```powershell
    $env:TECTONIC_CACHE_DIR="E:\JobOS_Cache\tectonic"

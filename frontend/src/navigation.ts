@@ -255,13 +255,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Market Insights",
     path: "/insights",
     group: "INTELLIGENCE",
-    phaseLabel: "Phase 8 · Phase 12",
-    status: "planned",
+    phaseLabel: "Phase 8 + Phase 12 (Active)",
+    status: "active",
     summary:
-      "Recurring skill demand and requirement patterns aggregated directly from saved job descriptions.",
+      "Recurring skill demand, role-category breakdown, vault gap checks, and structured requirement patterns aggregated from tracked JDs.",
     plannedCapabilities: [
-      "Most requested languages, frameworks, and tools",
-      "Repeated skill gaps across eligible roles",
+      "Most requested canonical skills (mandatory vs preferred) across analyzed jobs",
+      "Role demand, structured eligibility patterns, and learning track links",
     ],
   },
   {

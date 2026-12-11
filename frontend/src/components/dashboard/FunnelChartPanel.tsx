@@ -27,9 +27,12 @@ export function FunnelChartPanel({
           <h3 className="font-serif-heading text-base font-semibold text-[var(--text-primary)]">
             Recruitment Pipeline Funnel
           </h3>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p
+            title="Conversion percentages divide distinct applications reaching stage N by the baseline stage from recorded application_events. Zero-denominator stages display as Unavailable rather than 0%."
+            className="text-xs text-[var(--text-secondary)]"
+          >
             Distinct Jobs (Stages 1–3) cleanly separated from distinct Application Attempts traced via{" "}
-            <code className="font-mono-tabular">application_events</code> (Stages 4–10).
+            <code className="font-mono-tabular">application_events</code> (Stages 4–10). Unrecorded transitions never appear as fake conversions.
           </p>
         </div>
         <StatusBadge label="Event-History Traced" tone="forest" />

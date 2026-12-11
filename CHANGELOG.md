@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Notes
-- All Phase 0–12 engineering milestones implemented locally (`P7.01` Tectonic TeX bundle warm-up & original `.tex` resume upload remain explicit user/external prerequisites outside sandbox TLS).
+- All Phase 0–12 milestones & post-release polish are complete (`P7.01` remains `Implemented — Manual Bundle Warm-Up & Original Resume Upload Pending` outside sandbox TLS).
+
+---
+
+## [0.12.3-post-release] — 2026-12-11 (Dashboard, Market Insights & Documentation Consistency)
+
+### Added & Fixed
+- **Consistent `P7.01` Status Across Docs:** Updated `README.md` (`[x] P7.01`), `docs/ROADMAP.md`, `docs/IMPLEMENTATION_STATUS.md`, and `docs/LATEX_COMPILER_SETUP.md` to clearly distinguish completed implementation & automated tests from the remaining manual Tectonic TeX bundle warm-up and original resume upload prerequisites.
+- **Functional Market Insights (`/insights`):** Activated `NAV_ITEMS.insights` (`status: "active"`), added `backend/app/schemas/insights.py`, `backend/app/services/market_insights_service.py`, `backend/app/api/v1/insights.py` (`GET /api/v1/insights/market`), `frontend/src/api/insights.ts`, and `MarketInsightsPage.tsx` reusing P7.02 extracted requirements, P8.01 alias/evidence checks, P8.02 learning track links, and P12.01 role/source resolution cleanly without duplicating analytics engines or inflating unextracted denominators.
+- **Data-Driven Overview Onboarding & Explanations (`/`):** Added `GET /api/v1/analytics/onboarding`, `GettingStartedPanel.tsx` (17 ordered steps across `essential`, `essential_when_applying`, `recommended`, `optional`, and `ongoing_maintenance` strictly derived from live DB & compiler states), Quick Jump shortcuts, empty-vault reassurance, KPI tooltips (`MetricCard.tsx`), and funnel conversion explanation (`FunnelChartPanel.tsx`).
+- **Documentation & Handover Cleanup:** Updated root `README.md` (`Phase 0–12` summary & authoritative `D:\JobOS\backend\.venv` startup command), tracked `FINAL_HANDOVER.md`, added `docs/GETTING_STARTED.md`, and updated `docs/API_DESIGN.md`.
+
+### Verified
+- `uv lock --check --offline`: resolved 30 packages cleanly.
+- Backend `pytest`: **159/159 passed** (including `tests/test_post_release_insights_and_onboarding.py`).
+- Frontend `vitest`: **45/45 test files (`55/55` tests) passed**; `tsc -b && vite build` clean (`1749` modules built).
+- Isolated `uvicorn` + `pnpm preview` smoke check: `SMOKE_POST_OK ok 17 False False 0 True`.
 
 ---
 

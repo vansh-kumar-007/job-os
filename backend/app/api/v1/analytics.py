@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query, Request
 
+from app.core.config import Settings
 from app.db import DatabaseManager
 from app.schemas.analytics import (
     AnalyticsKPIResponse,
@@ -14,6 +15,8 @@ from app.schemas.analytics import (
     WeeklyActivityResponse,
 )
 from app.schemas.followups import DashboardActionQueueResponse
+from app.schemas.insights import DashboardOnboardingChecklistResponse
+from app.services import market_insights_service
 from app.services.analytics_service import (
     get_analytics_overview,
     get_eligible_job_queue,
@@ -116,3 +119,10 @@ def read_recent_application_activity(
 ) -> list[RecentApplicationActivityItem]:
     db: DatabaseManager = request.app.state.db
     return get_recent_application_activity(db, limit=limit)
+
+
+@router.get("/onboarding", response_model=DashboardOnboardingChecklistResponse)
+def read_dashboard_onboarding(request: Request) -> DashboardOnboardingChecklistResponse:
+    db: DatabaseManager = request.app.state.db
+    settings: Settings = request.app.state.settings
+    return market_insights_service.get_dashboard_onboarding_checklist(db, settings)

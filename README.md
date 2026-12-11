@@ -1,7 +1,8 @@
 # JOB OS — Personal AI-Powered Career & Placement Operating System
 
-> **Status:** Phase 2 (`P2.01`–`P2.07` Verified, implementing `P2.08`–`P2.09`: 16-State Applications & Follow-ups).  
-> **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.
+> **Status:** All 12 Planned Phases (`P0.01`–`P12.03`) Implemented Locally · **`P7.01` Status:** `Implemented — Manual Bundle Warm-Up & Original Resume Upload Pending`.  
+> **Cost Constraint:** Strictly **₹0** — 100% local-first software with zero paid dependencies, subscriptions, or billing-linked cloud APIs.  
+> **Start Here:** See [Final Operational Handover](FINAL_HANDOVER.md) and [Getting Started Guide](docs/GETTING_STARTED.md).
 
 ---
 
@@ -30,10 +31,11 @@ Status taxonomy used across all JOB OS trackers:
 
 | Area | Current State | Notes |
 | :--- | :--- | :--- |
-| **Phase 0: Architecture & Blueprint Docs** | **Verified** | All 12 `docs/` specifications, ADRs, `.gitignore`, `.env.example`, and `FREE_SERVICES_REGISTER.md` completed under `P0.01`. |
-| **Phase 1: Project Foundation** | **Verified** | All milestones `P1.01`–`P1.06` verified: Python 3.13 `.venv`, FastAPI `/health` & `/settings`, SQLite WAL migrations, secure `D:\JobOS_Data` vault, Heritage & Forest React UI, and live E2E smoke test. |
-| **Phase 2–3: Early Usable Career Core & Dashboard** | **In progress** | `P2.01`–`P2.04` Career Vault & Job Core verified (Profile, Skills `L0`–`L5` + evidence, Safe URL/JD import, Auto `Companies/` workspaces). Next: `P2.05`–`P2.09`. |
-| **Phase 4–12: Discovery, GitHub, Resume, Learning, Interview, Automation, Analytics** | **Planned** | Incremental verified milestones detailed in [docs/ROADMAP.md](docs/ROADMAP.md). |
+| **Phase 0–1: Architecture & Local Foundation** | **Verified** | Complete docs blueprint, `.gitignore`, `backend\.venv` (Python 3.13), FastAPI WAL SQLite + `0001`–`0044` forward migrations, `D:\JobOS_Data` `PathGuard`, Heritage & Forest React shell. |
+| **Phase 2–3: Career Vault, Pipeline & Command Center** | **Verified** | Profile/Education CRUD, `L0`–`L5` skills + evidence, Job Import/Requirements/Eligibility/Fit Scoring, 16-state Tracker, Follow-ups, Overview KPIs/Funnel/Onboarding, Global FTS5 Search (`Ctrl+K`). |
+| **Phase 4–6: Discovery, GitHub & Company Intelligence** | **Verified** | Greenhouse/Lever/Ashby connectors, Remotive/Himalayas/Jobicy/CSV/Dedup, Resume/Cert vault, GitHub shallow clone & static analyzer, Central Orchestrator + PII Gate, Ollama Benchmarks, Quarantined Research, Workspace Sync. |
+| **Phase 7–9: Resume Tailoring, Learning & Interviews** | **Verified (`P7.01` Manual Prereq Pending)** | Evidence mapping, format-preserving LaTeX tailoring, Offline PDF QA, Approval ledger, Cover Letters, Skill Gaps, Market Insights (`/insights`), Shared Learning Tracks, Assessments/Planner, Project Deep-Dives, Mock Interviewer & Weak Topics. **`P7.01` implementation/tests pass; manual Tectonic bundle warm-up & original `.tex`/`.pdf` upload pending.** |
+| **Phase 10–12: Outreach, Approval Automation & Hardening** | **Verified** | Contacts & Truthful Outreach, Read-Only Form Analyzer, Approval-Gated Autofill & Submission Verification (manual final Submit), Conversion Analytics, Readiness Indicators, Atomic Hot Backups/Restore Drills/CSV-JSON Export & Security Audit. |
 
 ---
 
@@ -67,15 +69,15 @@ E:\JobOS_Cache\              # Heavy caches (configured via env vars, never hard
 E:\JobOS_Models\             # OLLAMA_MODELS (local LLM weights)
 ```
 
-### Planned Technology Stack (Evaluated for Local Windows 11 + ₹0)
-- **Backend:** Python 3.13 (isolated in `D:\JobOS\.venv` via `uv`, keeping global Python 3.14.5 untouched), FastAPI, Pydantic v2, SQLite 3.50.4 (`WAL` + `FTS5`).
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS, Recharts (MIT), TanStack Query, **Heritage & Forest** palette (`#292D28`, `#354C3C`, `#879078`, `#E9E2D0`, `#754B39`).
+### Implemented Technology Stack (Local Windows 11 + ₹0)
+- **Backend:** Python 3.13 (authoritative `uv` environment in `D:\JobOS\backend\.venv` with all 30 locked packages; legacy `D:\JobOS\.venv` is deprecated and lacks `playwright`), FastAPI, Pydantic v2, SQLite 3.51+ (`WAL` + `FTS5`).
+- **Frontend:** React, Vite, TypeScript, Tailwind CSS, **Heritage & Forest** palette (`#292D28`, `#354C3C`, `#879078`, `#E9E2D0`, `#754B39`).
 - **AI Providers:**
-  1. **Deterministic Python Engine (Baseline):** Rules, scoring, state transitions, ATS readability & math run with zero AI dependency.
-  2. **Local Ollama (Default AI):** Runs locally for private candidate data, resume tailoring, and private repos (model selection benchmarked against local RTX 3050 6 GB VRAM / 15.71 GB RAM before locking defaults).
-  3. **Gemini API Free Tier (Opt-In Cloud Assist):** Google AI Studio free models (`gemini-3.5-flash-lite` / Gemini 3.x Flash family) with billing disabled, Search Grounding disabled, local quota tracking, fallback to Ollama/Deterministic, and explicit PII warning/approval gate.
-- **Resume Engine:** Preserves user's original `.tex` layout & typography via portable LaTeX (`MiKTeX Portable` or `Tectonic` on `E:`) + PDF visual/text/link verification (`pdfplumber`, `pypdfium2`, `poppler`).
-- **Automation:** Playwright (Chromium cached on `E:`), strictly `approval_gated` by default.
+  1. **Deterministic Python Engine (Baseline):** Rules, scoring, state transitions, PDF QA & analytics run with zero AI dependency.
+  2. **Local Ollama (Default AI):** Optional local inference (`E:\JobOS_Models`); benchmarkable on RTX 3050 6 GB VRAM via `P6.02`. Falls back cleanly to Deterministic mode when Ollama is absent.
+  3. **Gemini API Free Tier (Opt-In Cloud Assist):** Google AI Studio free model (`gemini-3.5-flash-lite`) with billing disabled, Search Grounding disabled, local quota tracking, and mandatory per-request PII approval gate.
+- **Resume Engine:** Preserves user's original `.tex` layout & typography via portable `Tectonic 0.17.0` on `E:\JobOS_Tools\Tectonic\tectonic.exe` + offline PDF checks (`pypdf`, `poppler`, `pyspellchecker`).
+- **Automation:** `playwright==1.65.3` reusing local Windows Chrome/Edge (`approval_gated`; strictly read-only analysis in `P11.01` and manual human Submit in `P11.02`–`P11.03`).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md), [docs/AGENT_DESIGN.md](docs/AGENT_DESIGN.md), and [docs/FREE_SERVICES_REGISTER.md](docs/FREE_SERVICES_REGISTER.md) for complete specifications.
 
@@ -132,7 +134,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P6.04` — Resource manager & company workspace file synchronization — **Verified** (`0024`, `/api/v1/resources/*`, `/api/v1/companies/{id}/workspace-sync`, `/resources`, [Resource Manager](docs/RESOURCE_MANAGER.md), [Workspace Sync](docs/WORKSPACE_SYNC.md))
 
 ### Phase 7 — Resume Intelligence (Original LaTeX Format Preservation)
-- [ ] `P7.01` — Portable LaTeX compiler setup (`Tectonic 0.17.0` on `E:`) — **Implemented · Awaiting Manual Bundle Warm-Up & Original `.tex` Upload** (`0025`, `/api/v1/resumes/compiler/*`, [LaTeX Compiler Setup](docs/LATEX_COMPILER_SETUP.md))
+- [x] `P7.01` — Portable LaTeX compiler setup (`Tectonic 0.17.0` on `E:`) — **Implemented — Manual Bundle Warm-Up & Original Resume Upload Pending** (`0025`, `/api/v1/resumes/compiler/*`, [LaTeX Compiler Setup](docs/LATEX_COMPILER_SETUP.md))
+
+> **Manual `P7.01` Activation Status Note:**
+> - **Implementation completed & automated tests pass** (`Tectonic 0.17.0` binary verified on `E:\JobOS_Tools\Tectonic\tectonic.exe`, `E:` cache/temp paths configured, `--untrusted` security checks passing).
+> - **Manual operational prerequisites pending:** (1) one-time TeXLive bundle warm-up into `E:\JobOS_Cache\tectonic` outside sandbox TLS; (2) upload of your original `.tex` + `.pdf` master resume pair in `/resumes`.
+> - **Real-user baseline compilation not yet verified** and is intentionally NOT labeled `Verified` until the manual prerequisites succeed against your actual resume.
 - [x] `P7.02` — JD keyword/responsibility extraction & evidence mapping — **Verified** (`0026`, `/api/v1/jobs/{job_id}/resume-intelligence*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
 - [x] `P7.03` — Evidence-backed `.tex` tailoring preserving original template typography & structure — **Verified** (`0027`, `/api/v1/jobs/{job_id}/resume-tailoring*`, [Resume Intelligence Architecture](docs/RESUME_INTELLIGENCE.md))
 - [x] `P7.04` — PDF QA suite (text extraction, hyperlink validation, 1-page/length check, spelling check, keyword coverage report) — **Verified** (`0028`, `/api/v1/resumes/qa/*`, [Resume PDF QA](docs/RESUME_PDF_QA.md))
@@ -140,7 +147,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 - [x] `P7.05B` — Evidence-backed job-specific Cover Letter generator — **Verified** (`0030`, `/api/v1/jobs/{job_id}/cover-letters*`, [Cover Letter Generator](docs/COVER_LETTER_GENERATOR.md))
 
 ### Phase 8 — Skills, Gap Analysis & Shared Learning Tracks
-- [x] `P8.01` — Cross-job recurring skill gap aggregator — **Verified** (`0031`, `/api/v1/skills/gaps/*`, `/learning`, [Skill Gap Analysis](docs/SKILL_GAP_ANALYSIS.md))
+- [x] `P8.01` — Cross-job recurring skill gap aggregator — **Verified** (`0031`, `/api/v1/skills/gaps/*`, `/api/v1/insights/market`, `/learning`, `/insights`, [Skill Gap Analysis](docs/SKILL_GAP_ANALYSIS.md))
 - [x] `P8.02` — Shared learning tracks engine (one skill track linked to all matching jobs) — **Verified** (`0032`, `/api/v1/learning/tracks*`, `/learning?tab=tracks`, [Learning Tracks](docs/LEARNING_TRACKS.md))
 - [x] `P8.03` — Skill assessments/quizzes & daily/weekly adaptive study planner — **Verified** (`0033`, `/api/v1/learning/{assessments,planner,progress}*`, `/learning?tab=assessments|planner|progress`, [Assessments & Study Planner](docs/ASSESSMENTS_AND_STUDY_PLANNER.md))
 
@@ -167,6 +174,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ## Documentation Index
 
+- [Final Operational Handover](FINAL_HANDOVER.md)
+- [Getting Started User Guide](docs/GETTING_STARTED.md)
 - [Project Vision](docs/PROJECT_VISION.md)
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [System Architecture & ADRs](docs/ARCHITECTURE.md)
@@ -218,22 +227,25 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs
 
 ## Installation & Running
 
-> **Phase 1 Foundation Operational:** Both backend (`FastAPI`) and frontend (`React + Vite`) run locally using `D:\JobOS\.venv`, `D:\JobOS_Data\`, and `E:\JobOS_Cache\*`.
+> **All 12 Phases Implemented Locally:** Backend (`FastAPI`), SQLite WAL database (`D:\JobOS_Data\System\job_os.db`), and frontend (`React + Vite`) run locally using **`D:\JobOS\backend\.venv`**, `D:\JobOS_Data\`, and `E:\JobOS_Cache\*`. See [FINAL_HANDOVER.md](FINAL_HANDOVER.md) for the complete operational runbook.
 
-1. **Environment:** Ensure `.env` exists (copied from `.env.example`) and User environment variables point `JOBOS_DATA_DIR=D:\JobOS_Data` and heavy caches to `E:\JobOS_Cache\*`.
-2. **Backend (Terminal 1):**
+1. **Environment:** Ensure `.env` exists (copied from `.env.example`) and Windows environment variables point `JOBOS_DATA_DIR=D:\JobOS_Data` and heavy caches to `E:\JobOS_Cache\*` (`TECTONIC_CACHE_DIR=E:\JobOS_Cache\tectonic`, `LATEX_TEMP_DIR=E:\JobOS_Cache\latex_tmp`).
+2. **Backend (Terminal 1 — `http://127.0.0.1:8000`):**
    ```powershell
-   D:\JobOS\.venv\Scripts\Activate.ps1
+   Set-Location D:\JobOS\backend
+   D:\JobOS\backend\.venv\Scripts\Activate.ps1
    uvicorn app.main:app --app-dir D:\JobOS\backend --host 127.0.0.1 --port 8000
    ```
-3. **Frontend (Terminal 2):**
+   *(Note: Use **`D:\JobOS\backend\.venv`**, which holds all 30 locked packages including `playwright`; the legacy root `D:\JobOS\.venv` lacks `playwright`.)*
+3. **Frontend (Terminal 2 — `http://127.0.0.1:5173`):**
    ```powershell
    pnpm --dir D:\JobOS\frontend dev
    ```
-4. Open **`http://127.0.0.1:5173`** in your browser (`Vite` proxies `/api` to `http://127.0.0.1:8000`).
+4. Open **`http://127.0.0.1:5173`** in your browser (`Vite` proxies `/api` to `http://127.0.0.1:8000`), and follow the **Getting Started** checklist on Overview (`/`).
 
-## Known Limitations (Post-Phase 1 State)
+## Known Limitations & Operational Prerequisites
 
-- Career modules (Profile CRUD, Job Import, Eligibility/Fit Scoring, Company Intelligence, Resume Tailoring, Learning, Interviews, Automation, Analytics) are **Planned** for Phases 2–12; sidebar views show truthful `Planned` roadmap cards until built.
-- Major Indian job portals (Naukri, LinkedIn, Indeed, Wellfound, Internshala, Unstop, Foundit, Cutshort) lack free open candidate APIs and forbid scraping; permanent manual URL/JD/CSV import arrives in Phase 2 (`P2.03`).
-- `C:` drive free space (~`2.18`–`2.22 GB` free) requires keeping all caches (`UV_CACHE_DIR`, `pnpm_config_*`, `PLAYWRIGHT_BROWSERS_PATH`, `OLLAMA_MODELS`, `JOBOS_LATEX_CACHE_DIR`) on `E:`.
+- **Manual `P7.01` LaTeX Warm-Up & Master Resume Upload:** Tectonic compilation against real candidate files requires a one-time manual bundle cache warm-up on `E:\JobOS_Cache\tectonic` outside sandbox TLS and uploading your original `.tex` + `.pdf` resume pair on `/resumes`.
+- **Blocked/Manual External Portals:** Major Indian job portals (Naukri, LinkedIn, Indeed, Wellfound, Internshala, Unstop, Foundit, Cutshort) lack free open candidate APIs and prohibit scraping; use Manual URL / JD Paste / CSV import (`P2.03`/`P4.03`). The Muse API (`403` Cloudflare) remains disabled cleanly. Final ATS form `Submit` clicks and outreach message sends remain strictly manual by design.
+- **Optional Local AI (`Ollama`):** Not installed automatically; deterministic Python workflows operate cleanly offline without an LLM.
+- **System Storage (`C:` Protection):** Keep all caches (`UV_CACHE_DIR`, `pnpm_config_*`, `PLAYWRIGHT_BROWSERS_PATH`, `OLLAMA_MODELS`, `TECTONIC_CACHE_DIR`, `LATEX_TEMP_DIR`) on `E:` to preserve limited `C:` space.

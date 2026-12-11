@@ -27,6 +27,7 @@ from app.api.v1.followups import router as followups_router
 from app.api.v1.form_analyzer import router as form_analyzer_router
 from app.api.v1.github import router as github_router
 from app.api.v1.health import router as health_router
+from app.api.v1.insights import router as insights_router
 from app.api.v1.interviews import router as interviews_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.latex import router as latex_router
@@ -53,6 +54,7 @@ api_v1_router.include_router(career_analytics_router)
 api_v1_router.include_router(readiness_router)
 api_v1_router.include_router(system_hardening_router)
 api_v1_router.include_router(analytics_router)
+api_v1_router.include_router(insights_router)
 api_v1_router.include_router(search_router)
 api_v1_router.include_router(profile_router)
 api_v1_router.include_router(skills_router)

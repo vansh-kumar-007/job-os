@@ -19,6 +19,10 @@ import {
   fetchFollowUpQueue,
   type DashboardActionQueueResponse,
 } from "../api/followups";
+import {
+  fetchOnboardingChecklist,
+  type DashboardOnboardingChecklistResponse,
+} from "../api/insights";
 import type { HealthResponse } from "../api/system";
 import { MetricCard } from "../components/MetricCard";
 import {
@@ -30,10 +34,23 @@ import {
 } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 import { FunnelChartPanel } from "../components/dashboard/FunnelChartPanel";
+import { GettingStartedPanel } from "../components/dashboard/GettingStartedPanel";
 import {
   WeeklyActivityChart,
   type ActivitySeriesKey,
 } from "../components/dashboard/WeeklyActivityChart";
+
+const QUICK_SHORTCUTS = [
+  { label: "Jobs", to: "/jobs" },
+  { label: "Applications", to: "/applications" },
+  { label: "Resume Vault", to: "/resumes" },
+  { label: "Learning", to: "/learning" },
+  { label: "Interviews", to: "/interviews" },
+  { label: "Networking", to: "/networking" },
+  { label: "Market Insights", to: "/insights" },
+  { label: "Analytics", to: "/analytics" },
+  { label: "Backups", to: "/backups" },
+];
 
 interface OverviewPageProps {
   health: HealthResponse | null;
@@ -118,6 +135,10 @@ export function OverviewPage({
 
   const [recentActivity, setRecentActivity] = useState<RecentApplicationActivityItem[]>([]);
   const [recentError, setRecentError] = useState<string | null>(null);
+
+  const [onboarding, setOnboarding] = useState<DashboardOnboardingChecklistResponse | null>(null);
+  const [onboardingLoading, setOnboardingLoading] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
   const [showDiagnostics, setShowDiagnostics] = useState(true);
 
@@ -204,6 +225,21 @@ export function OverviewPage({
     }
   }, []);
 
+  const loadOnboarding = useCallback(async () => {
+    setOnboardingLoading(true);
+    setOnboardingError(null);
+    try {
+      const data = await fetchOnboardingChecklist();
+      setOnboarding(data);
+    } catch (err) {
+      setOnboardingError(
+        err instanceof Error ? err.message : "Failed to load onboarding checklist.",
+      );
+    } finally {
+      setOnboardingLoading(false);
+    }
+  }, []);
+
   const refreshAllSections = useCallback(() => {
     onRefresh();
     void Promise.allSettled([
@@ -213,8 +249,9 @@ export function OverviewPage({
       loadEligible(),
       loadFollowUps(),
       loadRecent(),
+      loadOnboarding(),
     ]);
-  }, [onRefresh, loadKpis, loadFunnel, loadActivity, loadEligible, loadFollowUps, loadRecent]);
+  }, [onRefresh, loadKpis, loadFunnel, loadActivity, loadEligible, loadFollowUps, loadRecent, loadOnboarding]);
 
   useEffect(() => {
     if (health && health.status === "ok") {
@@ -225,9 +262,10 @@ export function OverviewPage({
         loadEligible(),
         loadFollowUps(),
         loadRecent(),
+        loadOnboarding(),
       ]);
     }
-  }, [health, loadKpis, loadFunnel, loadActivity, loadEligible, loadFollowUps, loadRecent]);
+  }, [health, loadKpis, loadFunnel, loadActivity, loadEligible, loadFollowUps, loadRecent, loadOnboarding]);
 
   const handleToggleSeries = (key: ActivitySeriesKey) => {
     setSelectedSeries((prev) => {
@@ -311,6 +349,31 @@ export function OverviewPage({
 
       {health && health.status === "ok" && (
         <>
+          {/* Quick Command Shortcuts */}
+          <nav
+            aria-label="Dashboard quick shortcuts"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs"
+          >
+            <span className="font-semibold text-[var(--text-secondary)]">Quick Jump:</span>
+            {QUICK_SHORTCUTS.map((sc) => (
+              <Link
+                key={sc.to}
+                to={sc.to}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-medium text-[#354C3C] hover:bg-[#354C3C] hover:text-[#E9E2D0] transition"
+              >
+                {sc.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Collapsible Data-Driven Getting Started Panel */}
+          <GettingStartedPanel
+            onboarding={onboarding}
+            loading={onboardingLoading}
+            error={onboardingError}
+            onRetry={() => void loadOnboarding()}
+          />
+
           {/* Section 1: Main 6 KPI Cards */}
           {kpisLoading && !kpis ? (
             <DashboardSkeleton />
@@ -322,10 +385,21 @@ export function OverviewPage({
             />
           ) : kpis && kpis.jobs ? (
             <div className="space-y-3">
+              {kpis.jobs.total_jobs === 0 && kpis.applications.total_applications === 0 && (
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                  <strong className="text-[var(--text-primary)]">No Career Data Recorded Yet:</strong> All pipeline counters show <code className="font-mono-tabular">0</code> strictly from your live SQLite database rather than simulated numbers. Follow the Getting Started checklist above or{" "}
+                  <Link to="/jobs" className="font-semibold text-[#354C3C] underline">
+                    import your first job
+                  </Link>{" "}
+                  to populate KPIs.
+                </div>
+              )}
+
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 <MetricCard
                   title="Total Jobs"
                   value={String(kpis.jobs.total_jobs)}
+                  tooltip="Jobs discovered or manually imported in JOB OS (live recorded rows only; 0 when empty)."
                   subtitle={`${kpis.jobs.active_jobs} active · ${kpis.jobs.unassessed_jobs} unassessed`}
                   badge={(() => {
                     const d = formatDeltaBadge(kpis.comparisons.jobs_imported);
@@ -335,12 +409,14 @@ export function OverviewPage({
                 <MetricCard
                   title="Eligible Jobs"
                   value={String(kpis.jobs.eligible_jobs)}
+                  tooltip="Jobs passing your deterministic profile criteria (degree, batch, CGPA, YOE). Missing data stays under review."
                   subtitle={`${kpis.jobs.jobs_awaiting_application} awaiting apply · ${kpis.jobs.needs_review_jobs} review`}
                   badge={<StatusBadge label="Deterministic" tone="forest" />}
                 />
                 <MetricCard
                   title="Submitted Apps"
                   value={String(kpis.applications.submitted_count)}
+                  tooltip="Distinct application attempts that reached Applied or downstream stages; tracked separately from pre-submit drafts."
                   subtitle={`${kpis.applications.total_applications} total attempts · ${kpis.applications.active_applications} active`}
                   badge={(() => {
                     const d = formatDeltaBadge(kpis.comparisons.applications_submitted);
@@ -350,6 +426,7 @@ export function OverviewPage({
                 <MetricCard
                   title="Interviews Reached"
                   value={String(kpis.applications.interviews_reached)}
+                  tooltip="Cumulative applications that reached any interview stage based on immutable application_events history, alongside recruiter responses."
                   subtitle={`${kpis.applications.interviews_current} in round · ${kpis.applications.recruiter_responses} responses`}
                   badge={(() => {
                     const d = formatDeltaBadge(kpis.comparisons.interviews_scheduled);
@@ -359,12 +436,14 @@ export function OverviewPage({
                 <MetricCard
                   title="Offers"
                   value={String(kpis.applications.offers_reached)}
+                  tooltip="Cumulative applications that recorded an offer stage in application_events."
                   subtitle={`${kpis.applications.offers_current} active · ${kpis.applications.rejections} rejected`}
                   badge={<StatusBadge label="Cumulative" tone="forest" />}
                 />
                 <MetricCard
                   title="Follow-Ups Due"
                   value={String(kpis.follow_ups.due_today + kpis.follow_ups.overdue)}
+                  tooltip="Open reminders due today or overdue evaluated in your configured timezone (Asia/Kolkata by default)."
                   subtitle={`${kpis.follow_ups.overdue} overdue · ${kpis.follow_ups.upcoming} upcoming`}
                   badge={
                     kpis.follow_ups.overdue > 0 ? (
@@ -375,19 +454,6 @@ export function OverviewPage({
                   }
                 />
               </div>
-
-              {kpis.unavailable_modules.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    Future Module Counters (Not Yet Active):
-                  </span>
-                  {kpis.unavailable_modules.map((m) => (
-                    <span key={m.key} title={m.reason}>
-                      {m.label} ({m.planned_phase})
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           ) : null}
 

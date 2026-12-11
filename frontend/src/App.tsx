@@ -17,6 +17,7 @@ import { InterviewsPage } from "./pages/InterviewsPage";
 import { JobDetailPage } from "./pages/JobDetailPage";
 import { JobDiscoveryPage } from "./pages/JobDiscoveryPage";
 import { LearningPage } from "./pages/LearningPage";
+import { MarketInsightsPage } from "./pages/MarketInsightsPage";
 import { ModuleRoadmapPage } from "./pages/ModuleRoadmapPage";
 import { NetworkingPage } from "./pages/NetworkingPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -125,6 +126,10 @@ export function AppContent() {
         <Route
           path="/learning"
           element={<LearningPage />}
+        />
+        <Route
+          path="/insights"
+          element={<MarketInsightsPage />}
         />
         <Route
           path="/resumes"

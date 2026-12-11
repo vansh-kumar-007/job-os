@@ -25,6 +25,41 @@ const MOCK_HEALTH = {
   timestamp: "2026-12-02T12:00:00Z",
 };
 
+const MOCK_EMPTY_ONBOARDING = {
+  completed_count: 0,
+  total_steps: 17,
+  essential_completed_count: 0,
+  essential_total_count: 7,
+  p701_bundle_cached: false,
+  p701_tex_uploaded: false,
+  p701_baseline_verified: false,
+  empty_career_vault: true,
+  items: [
+    {
+      step_number: 1,
+      key: "profile",
+      title: "Complete Candidate Profile",
+      description: "Set batch, degree, CGPA, targets.",
+      importance: "essential" as const,
+      status: "not_started" as const,
+      status_detail: "Candidate profile not saved yet.",
+      route_path: "/profile",
+      action_label: "Open Profile",
+    },
+    {
+      step_number: 9,
+      key: "tailor_resume",
+      title: "Tailor and Approve Job-Specific Resumes",
+      description: "Preserve original LaTeX layout.",
+      importance: "essential_when_applying" as const,
+      status: "blocked_manual" as const,
+      status_detail: "Tectonic bundle warm-up pending on E:.",
+      route_path: "/resumes",
+      action_label: "Check LaTeX Setup",
+    },
+  ],
+};
+
 const MOCK_KPIS = {
   timezone: "Asia/Kolkata",
   today_local: "2026-12-02",
@@ -483,6 +518,9 @@ describe("OverviewPage Command Center (P3.02)", () => {
       if (url.startsWith("/api/v1/analytics/recent-activity")) {
         return new Response(JSON.stringify([]), { status: 200 });
       }
+      if (url.startsWith("/api/v1/analytics/onboarding")) {
+        return new Response(JSON.stringify(MOCK_EMPTY_ONBOARDING), { status: 200 });
+      }
       return new Response("Not Found", { status: 404 });
     });
 
@@ -493,6 +531,11 @@ describe("OverviewPage Command Center (P3.02)", () => {
     );
 
     expect(await screen.findByText("No Pipeline Data in Selected Window")).toBeInTheDocument();
+    expect(screen.getByText("Getting Started with JOB OS")).toBeInTheDocument();
+    expect(screen.getByText("Manual Prerequisite")).toBeInTheDocument();
+    expect(screen.getByText(/Fresh Vault Detected:/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("About Total Jobs")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Market Insights" })).toHaveAttribute("href", "/insights");
     expect(screen.getByText("No Recorded Activity in Selected Weeks")).toBeInTheDocument();
     expect(screen.getByText("All Caught Up — Zero Due Actions")).toBeInTheDocument();
     expect(screen.getByText("No Jobs Imported Yet")).toBeInTheDocument();

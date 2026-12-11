@@ -164,12 +164,12 @@ describe("JOB OS Frontend Foundation", () => {
     expect(screen.getByText("WRITABLE")).toBeInTheDocument();
     expect(await screen.findByText("Follow up on ML Engineer submission")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("link", { name: /Analytics/i }));
+    fireEvent.click(screen.getAllByRole("link", { name: /Analytics/i })[0]);
     await waitFor(() => {
       expect(screen.getByText(/Career & Pipeline Analytics/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("link", { name: /Backups/i }));
+    fireEvent.click(screen.getAllByRole("link", { name: /Backups/i })[0]);
     await waitFor(() => {
       expect(screen.getByText(/Backups, Restore Drills, Data Export/i)).toBeInTheDocument();
     });
@@ -276,6 +276,38 @@ describe("JOB OS Frontend Foundation", () => {
             }),
           );
         }
+        if (url.includes("/insights/market")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                scope_disclaimer: "Tracked jobs only",
+                has_data: false,
+                total_jobs_tracked: 0,
+                filtered_jobs_count: 0,
+                analyzed_jobs_count: 0,
+                excluded_unextracted_jobs_count: 0,
+                stale_extraction_jobs_count: 0,
+                excluded_jobs: [],
+                applied_filters: {
+                  job_scope: "all",
+                  role_category: null,
+                  source: null,
+                  classification_filter: "all",
+                  date_from: null,
+                  date_to: null,
+                  timezone: "Asia/Kolkata",
+                },
+                available_roles: [],
+                available_sources: [],
+                top_skills: [],
+                role_demands: [],
+                recurring_gaps: [],
+                requirement_patterns: [],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          );
+        }
         return Promise.resolve(new Response("{}", { status: 404 }));
       }),
     );
@@ -297,6 +329,6 @@ describe("JOB OS Frontend Foundation", () => {
     });
     const quickJumpMatches = screen.getAllByText("Market Insights");
     fireEvent.click(quickJumpMatches[quickJumpMatches.length - 1]);
-    expect(screen.getByText(/Planned · Phase 8/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Market Insights \(Tracked JD Demand\)/i)).toBeInTheDocument();
   });
 });

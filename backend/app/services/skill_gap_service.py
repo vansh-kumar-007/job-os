@@ -309,6 +309,8 @@ def _resolve_alias_in_conn(
     subcategory: str,
     candidate_skills_by_canon: dict[str, sqlite3.Row],
     now: str,
+    *,
+    write_ambiguous: bool = True,
 ) -> dict[str, Any]:
     """Deterministically normalize a requirement phrase, surfacing ambiguous bundles rather than conflating distinct tech."""
     clean_raw = raw_phrase.strip()
@@ -332,41 +334,52 @@ def _resolve_alias_in_conn(
             "alias_row": existing_alias,
         }
 
-    # 2. Ambiguous bundle / vague phrasing -> flag explicitly for manual review (persisted once)
+    # 2. Ambiguous bundle / vague phrasing -> flag explicitly for manual review (persisted once on write runs)
     if _looks_ambiguous_phrase(clean_raw, norm_raw):
         amb_key = f"ambiguous_{slug or 'term'}"
-        conn.execute(
-            """
-            INSERT OR IGNORE INTO skill_normalization_aliases (
-                raw_phrase, normalized_raw_phrase, canonical_key, canonical_display,
-                linked_skill_id, category, review_status, mapping_confidence,
-                source, notes, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, NULL, ?, 'needs_review', 'low', 'ambiguous_flagged',
-                'Ambiguous or multi-technology phrasing flagged for explicit candidate mapping.', ?, ?);
-            """,
-            (
-                clean_raw,
-                norm_raw,
-                amb_key,
-                clean_raw,
-                _map_req_subcategory_to_skill_category(subcategory),
-                now,
-                now,
-            ),
-        )
-        row = conn.execute(
-            "SELECT * FROM skill_normalization_aliases WHERE normalized_raw_phrase = ?;",
-            (norm_raw,),
-        ).fetchone()
+        if write_ambiguous:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO skill_normalization_aliases (
+                    raw_phrase, normalized_raw_phrase, canonical_key, canonical_display,
+                    linked_skill_id, category, review_status, mapping_confidence,
+                    source, notes, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, NULL, ?, 'needs_review', 'low', 'ambiguous_flagged',
+                    'Ambiguous or multi-technology phrasing flagged for explicit candidate mapping.', ?, ?);
+                """,
+                (
+                    clean_raw,
+                    norm_raw,
+                    amb_key,
+                    clean_raw,
+                    _map_req_subcategory_to_skill_category(subcategory),
+                    now,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM skill_normalization_aliases WHERE normalized_raw_phrase = ?;",
+                (norm_raw,),
+            ).fetchone()
+            return {
+                "alias_id": int(row["id"]) if row else None,
+                "canonical_key": str(row["canonical_key"]) if row else amb_key,
+                "display_name": clean_raw,
+                "linked_skill_id": None,
+                "category": _map_req_subcategory_to_skill_category(subcategory),
+                "review_status": "needs_review",
+                "matched_via": "ambiguous_flagged",
+                "alias_row": row,
+            }
         return {
-            "alias_id": int(row["id"]) if row else None,
-            "canonical_key": str(row["canonical_key"]) if row else amb_key,
+            "alias_id": None,
+            "canonical_key": amb_key,
             "display_name": clean_raw,
             "linked_skill_id": None,
             "category": _map_req_subcategory_to_skill_category(subcategory),
             "review_status": "needs_review",
             "matched_via": "ambiguous_flagged",
-            "alias_row": row,
+            "alias_row": None,
         }
 
     # 3. Controlled canonical rule lookup (look up both lowercase raw and underscore slug)
