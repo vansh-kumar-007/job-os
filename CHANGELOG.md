@@ -8,7 +8,23 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), syn
 ## [Unreleased]
 
 ### Planned Next
-- **Phase 12 (`P12.02`–`P12.03`):** Transparent Readiness, Competitiveness & Pipeline Health indicators (`P12.02`); automated hot SQLite/vault backups, restore drill, CSV/JSON export, security audit & full release E2E (`P12.03`).
+- **Phase 12 (`P12.03`):** Automated hot SQLite/vault backups, restore drill, CSV/JSON export, security audit & full release E2E verification.
+
+---
+
+## [0.12.1-p12.02] — 2026-12-11 (Milestone P12.02 — Verified)
+
+### Added
+- **Migration `0043_readiness_indicators.sql`:** Forward-only schema adding `readiness_indicator_snapshots` and `readiness_recommendation_states`.
+- **Transparent Readiness Indicators (`P12.02`):**
+  - `backend/app/schemas/readiness.py`, `backend/app/services/readiness_service.py`, `backend/app/api/v1/readiness.py` (`/api/v1/readiness/{overview,snapshots/capture,pipeline-config,recommendations/*}`).
+  - Three intentionally non-combined indicators: `readiness_v1.0` (6-component prep completeness keeping unassessed/stale items honest without treating unverified courses or drafts as released/verified), `competitiveness_v1.0` (role-specific JD alignment with 7 evidence tiers, `Not enough data` fallback, and explicit non-ATS disclaimer), and `pipeline_health_v1.0` (pause-safe neutral hygiene + `no_response_recorded` vs `no_response_received` vs `response_unknown` distinction).
+  - `frontend/src/api/readiness.ts` and `ReadinessIndicatorsPanel.tsx` integrated cleanly under `/analytics?tab=readiness`.
+
+### Verified
+- `uv lock --check --offline`: resolved 30 packages cleanly.
+- Backend `pytest`: **153/153 passed**; Frontend `vitest`: **43/43 test files (52/52 tests) passed**; `tsc -b && vite build` clean (`1744` modules built).
+- Live SQLite (`D:\JobOS_Data\System\job_os.db`): 43 migrations applied cleanly, `PRAGMA integrity_check = ok`, zero FK errors, zero synthetic rows.
 
 ---
 

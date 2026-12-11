@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import {
   fetchCareerAnalyticsDashboard,
@@ -10,6 +11,7 @@ import {
   type RoleCategoryChoice,
 } from "../api/careerAnalytics";
 import { MetricCard } from "../components/MetricCard";
+import { ReadinessIndicatorsPanel } from "../components/ReadinessIndicatorsPanel";
 import { EmptyState, ErrorState, LoadingState } from "../components/StatePanels";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -41,6 +43,8 @@ function formatRate(rate: RateRatioOut): string {
 }
 
 export function AnalyticsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "readiness" ? "readiness" : "analytics";
   const [preset, setPreset] = useState<PeriodPresetChoice>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -143,6 +147,36 @@ export function AnalyticsPage() {
         </div>
       </div>
 
+      {/* Sub-navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
+        <button
+          type="button"
+          onClick={() => setSearchParams({ tab: "analytics" })}
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+            activeTab === "analytics"
+              ? "bg-[var(--accent-forest)] text-[#E9E2D0]"
+              : "border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          Pipeline &amp; Conversion Analytics (P12.01)
+        </button>
+        <button
+          type="button"
+          onClick={() => setSearchParams({ tab: "readiness" })}
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+            activeTab === "readiness"
+              ? "bg-[var(--accent-forest)] text-[#E9E2D0]"
+              : "border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          Readiness, Competitiveness &amp; Pipeline Health (P12.02)
+        </button>
+      </div>
+
+      {activeTab === "readiness" ? (
+        <ReadinessIndicatorsPanel />
+      ) : (
+        <>
       {/* Filters & Boundaries */}
       <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -649,6 +683,8 @@ export function AnalyticsPage() {
           </div>
         </>
       ) : null}
+        </>
+      )}
     </div>
   );
 }

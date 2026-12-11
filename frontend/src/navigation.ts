@@ -269,13 +269,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Analytics",
     path: "/analytics",
     group: "INTELLIGENCE",
-    phaseLabel: "Phase 12 (Active · P12.01)",
+    phaseLabel: "Phase 12 (Active · P12.01–P12.02)",
     status: "active",
     summary:
-      "Application funnel conversion, role/source/resume-version performance, response times, and transparent readiness indicators.",
+      "Application funnel conversion, role/source/resume-version performance, response times, and transparent Readiness/Competitiveness/Pipeline Health indicators.",
     plannedCapabilities: [
       "Conversion rates with numerators, denominators & coverage",
-      "Role/source/resume-version analytics & response-time distributions",
+      "Readiness, Competitiveness, and Pipeline Health indicators",
     ],
   },
   {
